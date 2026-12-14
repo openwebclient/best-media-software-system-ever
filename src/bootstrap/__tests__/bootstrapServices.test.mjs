@@ -6,8 +6,8 @@ import {
   createInMemoryBackendAdapter,
 } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
-import { createMediaServices } from '../createMediaServices.js';
-import { hydrateFromBackend } from '../hydrateBackend.js';
+import { createMediaServices } from '../createMediaServices.ts';
+import { hydrateFromBackend } from '../hydrateBackend.ts';
 
 describe('Bootstrap Services & Hydration', () => {
   let eventBus;

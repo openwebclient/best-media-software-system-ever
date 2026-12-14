@@ -15,8 +15,8 @@ import {
   createStreamingOttBackendAdapter,
 } from 'shared-browser-client-components';
 
-import { createMediaApp } from '../src/index.js';
-import { composeTargetRelease } from '../src/release/composeRelease.js';
+import { createMediaApp } from '../src/index.ts';
+import { composeTargetRelease } from '../src/release/composeRelease.ts';
 import viteConfig from '../vite.config.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

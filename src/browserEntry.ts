@@ -1,0 +1,75 @@
+import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
+import {
+  createInMemoryBackendAdapter,
+  createJellyfinBackendAdapter,
+  createStreamingOttBackendAdapter,
+} from 'shared-browser-client-components';
+
+import { createMediaApp } from './createMediaApp.ts';
+import type { ComposedBackendAdapter, TargetConfig } from './types.ts';
+import { mountMediaViews } from './views/index.ts';
+
+let unmountViews: (() => void) | null = null;
+let stopApp: (() => void) | null = null;
+let cachedTargetConfig: TargetConfig | null = null;
+
+function createSelectedBackend(
+  mode: string,
+  serverOverride: string | null,
+): ComposedBackendAdapter {
+  if (mode === 'jellyfin-live') {
+    return createJellyfinBackendAdapter({
+      serverUrl: serverOverride || 'http://localhost:8096',
+    }) as unknown as ComposedBackendAdapter;
+  }
+  if (mode === 'ott-live') {
+    return createStreamingOttBackendAdapter({
+      baseUrl: serverOverride || 'https://api.ott.example.com',
+    }) as unknown as ComposedBackendAdapter;
+  }
+  return createInMemoryBackendAdapter({
+    flavor: mode === 'ott' ? 'ott' : 'jellyfin',
+  }) as unknown as ComposedBackendAdapter;
+}
+
+async function startWithMode(mode: string, serverOverride: string | null = null): Promise<void> {
+  if (unmountViews) unmountViews();
+  if (stopApp) stopApp();
+  if (!cachedTargetConfig) return;
+
+  const backend = createSelectedBackend(mode, serverOverride);
+  const app = createMediaApp({ targetConfig: cachedTargetConfig, backend });
+  const handle = await app.boot();
+  stopApp = handle.stop;
+
+  const root = document.getElementById('app');
+  if (root) {
+    unmountViews = mountMediaViews(app, root, {
+      onSwitchBackend: (nextMode: string) => {
+        void startWithMode(nextMode);
+      },
+    });
+  }
+}
+
+async function bootstrapBrowserApp(): Promise<void> {
+  const targetUrl = resolveStaticAssetUrl('/release-target.json');
+  const res = await fetch(targetUrl);
+  if (!res.ok) {
+    throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
+  }
+  cachedTargetConfig = (await res.json()) as TargetConfig;
+
+  const params = new URLSearchParams(window.location.search);
+  const initialMode = params.get('backend') || 'jellyfin';
+  const serverOverride = params.get('server') || null;
+  await startWithMode(initialMode, serverOverride);
+}
+
+bootstrapBrowserApp().catch((err: unknown) => {
+  const root = document.getElementById('app');
+  if (root) {
+    root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  console.error(err);
+});

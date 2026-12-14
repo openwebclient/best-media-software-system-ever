@@ -1,0 +1,116 @@
+import {
+  createAppAnalyticsPlugin,
+  createPlayerAnalyticsPlugin,
+  createPlayerQoSPlugin,
+  createPluginRegistry,
+  createSkipCuesPlugin,
+  createWatchHistoryPlugin,
+  type DeviceContext,
+  type EventBus,
+  type TelemetryEnvelope,
+} from 'shared-browser-client-components';
+import { createMediaServices } from '../bootstrap/createMediaServices.ts';
+import type { ComposedBackendAdapter, TargetConfig } from '../types.ts';
+
+export interface InitStoreAndPluginsOptions {
+  targetConfig?: TargetConfig;
+  backend?: ComposedBackendAdapter;
+  deviceContext?: DeviceContext;
+  eventBus?: EventBus;
+  telemetrySinks?: ReadonlyArray<(envelope: TelemetryEnvelope) => void>;
+  recordStage?: (stage: string, detail?: Record<string, unknown>) => void;
+}
+
+export function initStoreAndPlugins({
+  targetConfig,
+  backend,
+  deviceContext,
+  eventBus,
+  telemetrySinks = [],
+  recordStage,
+}: InitStoreAndPluginsOptions) {
+  if (!targetConfig || !backend || !deviceContext || !eventBus) {
+    throw new TypeError(
+      'initStoreAndPlugins: targetConfig, backend, deviceContext, and eventBus are required',
+    );
+  }
+
+  const services = createMediaServices({
+    targetConfig,
+    backend,
+    deviceContext,
+    eventBus,
+    telemetrySinks,
+  });
+
+  const pluginRegistry = createPluginRegistry({
+    eventBus,
+    store: services.store,
+  });
+
+  pluginRegistry.register(
+    createWatchHistoryPlugin({
+      reportProgress: async ({ videoId, checkpointSec }) =>
+        backend.playback.reportProgress({
+          itemId: videoId,
+          positionSec: checkpointSec,
+          state: 'playing',
+        }),
+      intervalMs: 0,
+    }),
+  );
+
+  pluginRegistry.register(
+    createPlayerAnalyticsPlugin({
+      track: (eventName, payload) =>
+        services.telemetry.track(eventName, {
+          ...(payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}),
+          backendId: backend.id,
+        }),
+    }),
+  );
+
+  pluginRegistry.register(
+    createPlayerQoSPlugin({
+      recordMetric: (metricName, payload) =>
+        services.telemetry.track(`qos:${metricName}`, {
+          ...(payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}),
+          backendId: backend.id,
+        }),
+    }),
+  );
+
+  pluginRegistry.register(
+    createAppAnalyticsPlugin({
+      track: (eventName, payload) =>
+        services.telemetry.track(eventName, {
+          ...payload,
+          backendId: backend.id,
+        }),
+    }),
+  );
+
+  pluginRegistry.register(
+    createSkipCuesPlugin({
+      fetchSkipCues: async (itemId) => {
+        const info = await backend.playback.resolvePlaybackInfo(itemId, {
+          lowMemoryMode: deviceContext.playbackProfile?.lowMemoryMode,
+        });
+        return Array.isArray(info?.skipSegments) ? info.skipSegments : [];
+      },
+    }),
+  );
+
+  if (typeof recordStage === 'function') {
+    recordStage('reactive-services', {
+      backendId: backend.id,
+      flags: services.featureFlags.getAll(),
+      plugins: pluginRegistry.list(),
+    });
+  }
+
+  return {
+    ...services,
+    pluginRegistry,
+  };
+}

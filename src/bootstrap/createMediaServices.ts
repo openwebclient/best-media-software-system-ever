@@ -1,0 +1,92 @@
+import {
+  createAccessibilityAnnouncer,
+  createAdBreakManager,
+  createAudioQueue,
+  createCastController,
+  createDefaultClientState,
+  createDownloadManager,
+  createDrmController,
+  createErrorManager,
+  createFeatureFlags,
+  createI18n,
+  createPlaybackEngine,
+  createReactiveStore,
+  createSyncPlayController,
+  createTelemetryPipeline,
+  type DeviceContext,
+  type EventBus,
+  type TelemetryEnvelope,
+} from 'shared-browser-client-components';
+import type {
+  ComposedBackendAdapter,
+  ComposerState,
+  MediaServicesBundle,
+  TargetConfig,
+} from '../types.ts';
+
+export interface CreateMediaServicesOptions {
+  targetConfig: TargetConfig;
+  backend: ComposedBackendAdapter;
+  deviceContext: DeviceContext;
+  eventBus: EventBus;
+  telemetrySinks?: ReadonlyArray<(envelope: TelemetryEnvelope) => void>;
+}
+
+export function createMediaServices({
+  targetConfig,
+  backend,
+  deviceContext,
+  eventBus,
+  telemetrySinks = [],
+}: CreateMediaServicesOptions): MediaServicesBundle {
+  const base = createDefaultClientState();
+  const initialState: ComposerState = {
+    ...base,
+    featureFlags: { ...(targetConfig.featureFlags || {}) },
+    libraries: [],
+    liveTv: { channels: [], programs: [], timers: [] },
+    adminInfo: null,
+    maturityUnlocked: false,
+    privacy: { doNotSell: false },
+    selectedPlanId: 'free',
+  };
+
+  const store = createReactiveStore<ComposerState>({ initialState, eventBus });
+  const featureFlags = createFeatureFlags({
+    defaults: { multiProfile: true, skipIntro: true, upNext: true },
+    platformOverrides: targetConfig.featureFlags || {},
+    eventBus,
+  });
+  const i18n = createI18n({ locale: 'en-US', eventBus });
+  const telemetry = createTelemetryPipeline({
+    deviceContext,
+    sinks: telemetrySinks,
+    eventBus,
+    initialContext: { backendId: backend.id },
+  });
+  const announcer = createAccessibilityAnnouncer({ eventBus });
+  const errorManager = createErrorManager({ eventBus, store });
+  const drm = createDrmController({ deviceContext, eventBus });
+  const adBreakManager = createAdBreakManager({ eventBus });
+  const playback = createPlaybackEngine({ deviceContext, eventBus, store });
+  const audioQueue = createAudioQueue({ eventBus });
+  const syncPlay = createSyncPlayController({ backend, eventBus });
+  const downloads = createDownloadManager({ backend, eventBus });
+  const cast = createCastController({ backend, eventBus });
+
+  return {
+    store,
+    featureFlags,
+    i18n,
+    telemetry,
+    announcer,
+    errorManager,
+    drm,
+    adBreakManager,
+    playback,
+    audioQueue,
+    syncPlay,
+    downloads,
+    cast,
+  };
+}

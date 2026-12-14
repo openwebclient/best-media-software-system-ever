@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
-import { createMediaApp } from '../../createMediaApp.js';
+import { createMediaApp } from '../../createMediaApp.ts';
 
 describe('MediaActionsController (Full Actions & Analytics Coverage)', () => {
   let events;

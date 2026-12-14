@@ -1,19 +1,22 @@
 {
   "name": "best-media-software-system-ever",
   "version": "0.1.0",
-  "description": "Framework-agnostic, plain-JavaScript event-based media application composer stitching shared-browser-client-components into viable releases for desktop/mobile browsers, Smart TVs, and game consoles — powered by build-once-spa-platform.",
+  "description": "Framework-agnostic, strict-TypeScript event-based media application composer stitching shared-browser-client-components into viable releases for desktop/mobile browsers, Smart TVs, and game consoles — powered by build-once-spa-platform.",
   "type": "module",
-  "main": "./src/index.js",
+  "main": "./dist-lib/index.js",
+  "types": "./dist-lib/index.d.ts",
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "build": "node scripts/compose-release.mjs --target desktop-web",
-    "build:all-targets": "node scripts/compose-release.mjs --target all",
+    "typecheck": "tsc --noEmit",
+    "build:lib": "tsc",
+    "build": "npm run build:lib && node scripts/compose-release.ts --target desktop-web",
+    "build:all-targets": "npm run build:lib && node scripts/compose-release.ts --target all",
     "quality:check": "npx build-once-spa check-quality --root .",
     "deploy:plan": "npx build-once-spa plan --mode preview --dist dist --bucket media-app-bucket --pr 1 --site-url https://media.example.com",
-    "dev:edge": "node ../build-once-spa-platform/tools/local-edge-server/server.mjs --dist dist",
-    "test": "node --test src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/*.test.mjs"
+    "dev:edge": "node ../build-once-spa-platform/tools/local-edge-server/server.ts --dist dist",
+    "test": "npm run build:lib && node --test src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/*.test.mjs"
   },
   "dependencies": {
     "@build-once-spa/cdk-spa-preview": "file:../build-once-spa-platform/packages/cdk-spa-preview",
@@ -22,9 +25,13 @@
     "@build-once-spa/vite": "file:../build-once-spa-platform/packages/vite-adapter",
     "shared-browser-client-components": "file:../shared-browser-client-components"
   },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.9.3"
+  },
   "keywords": [
     "media-composer",
-    "vanilla-js",
+    "typescript",
     "web-components",
     "event-driven",
     "smart-tv",

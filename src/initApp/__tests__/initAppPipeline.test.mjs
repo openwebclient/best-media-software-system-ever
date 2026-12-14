@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
-import { createMediaApp } from '../../createMediaApp.js';
-import { createMediaActionsController } from '../../controllers/mediaActionsController.js';
-import { initDeviceInfo, initStoreAndPlugins } from '../index.js';
+import { createMediaApp } from '../../createMediaApp.ts';
+import { createMediaActionsController } from '../../controllers/mediaActionsController.ts';
+import { initDeviceInfo, initStoreAndPlugins } from '../index.ts';
 
 describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
   let backend;

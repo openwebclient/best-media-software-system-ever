@@ -1,0 +1,48 @@
+import type { BackendCapabilities, I18nInstance, RouteDefinition, SideNavItem } from 'shared-browser-client-components';
+
+export const APP_ROUTES: ReadonlyArray<RouteDefinition> = Object.freeze([
+  { path: '/', view: 'home' },
+  { path: '/libraries', view: 'libraries' },
+  { path: '/browse', view: 'browse' },
+  { path: '/items/:id', view: 'details' },
+  { path: '/watch/:id', view: 'player' },
+  { path: '/search', view: 'search' },
+  { path: '/watchlist', view: 'watchlist' },
+  { path: '/history', view: 'history' },
+  { path: '/live-tv', view: 'live-tv' },
+  { path: '/syncplay', view: 'syncplay' },
+  { path: '/downloads', view: 'downloads' },
+  { path: '/cast', view: 'cast' },
+  { path: '/profiles', view: 'profiles' },
+  { path: '/plans', view: 'plans' },
+  { path: '/settings', view: 'settings' },
+  { path: '/admin', view: 'admin' },
+  { path: '/auth', view: 'auth' },
+  { path: '/error', view: 'error' },
+  { path: '*', view: 'error' },
+]);
+
+/**
+ * Builds the capability-driven primary navigation rail based on the
+ * injected `MediaBackendContract.capabilities` and active `i18n` locale.
+ */
+export function buildNavItems(
+  capabilities: Readonly<BackendCapabilities>,
+  i18n: Pick<I18nInstance, 't'>,
+): SideNavItem[] {
+  return [
+    { path: '/', label: i18n.t('nav.home') },
+    ...(capabilities.multiLibrary ? [{ path: '/libraries', label: i18n.t('nav.libraries') }] : []),
+    { path: '/browse', label: i18n.t('nav.browse') },
+    ...(capabilities.liveTvEpg ? [{ path: '/live-tv', label: i18n.t('nav.liveTv') }] : []),
+    { path: '/search', label: i18n.t('nav.search') },
+    { path: '/watchlist', label: i18n.t('nav.watchlist') },
+    ...(capabilities.syncPlay ? [{ path: '/syncplay', label: i18n.t('nav.syncplay') }] : []),
+    ...(capabilities.offlineDownloads ? [{ path: '/downloads', label: i18n.t('nav.downloads') }] : []),
+    ...(capabilities.remoteCast ? [{ path: '/cast', label: i18n.t('nav.cast') }] : []),
+    ...(capabilities.multiProfile ? [{ path: '/profiles', label: i18n.t('nav.profiles') }] : []),
+    ...(!capabilities.serverAdmin ? [{ path: '/plans', label: i18n.t('nav.plans') }] : []),
+    { path: '/settings', label: i18n.t('nav.settings') },
+    ...(capabilities.serverAdmin ? [{ path: '/admin', label: i18n.t('nav.admin') }] : []),
+  ];
+}

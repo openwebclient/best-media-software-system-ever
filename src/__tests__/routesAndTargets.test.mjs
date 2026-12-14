@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createI18n } from 'shared-browser-client-components';
-import { renderTizenConfigXml, renderWebosAppInfo } from '../release/oemManifests.js';
-import { APP_ROUTES, buildNavItems } from '../routes.js';
+import { renderTizenConfigXml, renderWebosAppInfo } from '../release/oemManifests.ts';
+import { APP_ROUTES, buildNavItems } from '../routes.ts';
 import { loadTargetJson } from './fixtures.mjs';
 
 describe('Routes, Target Configs & OEM Release Manifests', () => {

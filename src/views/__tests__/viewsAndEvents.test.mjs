@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
-import { createMediaApp } from '../../createMediaApp.js';
-import { bindViewEvents } from '../bindViewEvents.js';
-import { renderActiveView } from '../renderActiveView.js';
-import { VIEW_RENDERERS } from '../renderers/index.js';
+import { createMediaApp } from '../../createMediaApp.ts';
+import { bindViewEvents } from '../bindViewEvents.ts';
+import { renderActiveView } from '../renderActiveView.ts';
+import { VIEW_RENDERERS } from '../renderers/index.ts';
 
 function createMockEventTarget() {
   const listeners = new Map();

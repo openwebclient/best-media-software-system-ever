@@ -10,7 +10,7 @@ import {
   selectSelectedItem,
   selectWatchHistory,
   selectWatchlist,
-} from '../index.js';
+} from '../index.ts';
 
 describe('Composer Atomic Selectors', () => {
   it('returns safe fallbacks on empty or undefined state', () => {
