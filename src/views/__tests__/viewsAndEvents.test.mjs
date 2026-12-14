@@ -57,10 +57,15 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
       'watchlist',
       'history',
       'profiles',
+      'profile-customize',
       'plans',
       'settings',
       'admin',
       'auth',
+      'tos',
+      'force-update',
+      'session-expired',
+      'onboarding',
     ]) {
       assert.equal(typeof VIEW_RENDERERS[viewName], 'function', `missing renderer for ${viewName}`);
     }
@@ -149,5 +154,36 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
     assert.ok(app.store.getState().notifications.some((n) => n.message.includes('Live broadcast ended')));
 
     unbind();
+  });
+
+  it('handles P1 compliance TOS resume, onboarding completion, OEM IAP checkout, and profile customization', async () => {
+    const root = createMockEventTarget();
+    const unbind = bindViewEvents(app, root, () => {});
+
+    app.deepLinks.capture('/watch/item-1?t=45');
+    await root.dispatch('sbc-compliance-action', { kind: 'tos', action: 'accept-tos', tosVersion: '2026-01' });
+    assert.equal(app.router.getCurrent().path, '/watch/item-1');
+    assert.equal(app.router.getCurrent().query.t, '45');
+
+    await root.dispatch('sbc-compliance-action', { kind: 'session-expired', action: 'reauthenticate' });
+    assert.equal(app.router.getCurrent().path, '/auth');
+
+    await root.dispatch('sbc-onboarding-action', { action: 'complete' });
+    assert.equal(app.router.getCurrent().path, '/');
+
+    await root.dispatch('sbc-iap-checkout', { planId: 'premium', trialDays: 14 });
+    await root.dispatch('sbc-iap-restore', {});
+    await root.dispatch('sbc-profile-customize', { action: 'save', profileId: 'p1', avatarId: 'avatar-nova' });
+
+    assert.ok(tracked.includes('compliance:action'));
+    assert.ok(tracked.includes('onboarding:action'));
+    assert.ok(tracked.includes('billing:iap_checkout'));
+    assert.ok(tracked.includes('billing:iap_restore'));
+    assert.ok(tracked.includes('profile:customize'));
+
+    unbind();
+    for (const set of root.listeners.values()) {
+      assert.equal(set.size, 0, 'Expected all P1 DOM listeners to be removed on unbind()');
+    }
   });
 });

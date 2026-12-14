@@ -8,6 +8,7 @@ import type {
   SbcEndSlate,
   SbcLiveCountdown,
   SbcLiveTvGuide,
+  SbcPaywallPlans,
   SbcProfileManager,
   SbcSettingsRouter,
   SbcSubtitlePreviewer,
@@ -56,8 +57,10 @@ export function renderProfilesView({ state, viewHost }: ViewRendererContext): vo
   viewHost.appendChild(mgr);
 }
 
-export function renderPlansView({ viewHost }: ViewRendererContext): void {
-  viewHost.appendChild(document.createElement('sbc-paywall-plans'));
+export function renderPlansView({ app, viewHost }: ViewRendererContext): void {
+  const paywall = document.createElement('sbc-paywall-plans') as SbcPaywallPlans;
+  paywall.billingProvider = app.billing.provider;
+  viewHost.appendChild(paywall);
 }
 
 export function renderSettingsView({ app, state, viewHost }: ViewRendererContext): void {

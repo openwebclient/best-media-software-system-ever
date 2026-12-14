@@ -18,7 +18,7 @@ flowchart TD
     InitStore --> Services
     Services --> Controllers["MediaActionsController (Playback, Catalog, Account, Privacy, Admin)"]
     Controllers --> Views["mountMediaViews + VIEW_RENDERERS + bindViewEvents"]
-    Views --> SBC["28 sbc-* Web Components"]
+    Views --> SBC["31 sbc-* Web Components"]
 ```
 
 ---
@@ -30,7 +30,7 @@ flowchart TD
 1. **Tier-A Config Validation:** Rejects missing required target configuration with explicit `TypeError` failures before booting.
 2. **Runtime Base Path (`initRuntimeBasePath.ts`):** Resolves hosted root, PR subpath (`/previews/pr-*`), or packaged `file://` origin via `@build-once-spa/runtime-base-path`.
 3. **Device Capabilities (`initDeviceInfo.ts`):** Builds `DeviceContext` and `VideoCapabilityProfile` from the target manifest and isolated platform detectors.
-4. **Router (`initAppRouter.ts`):** Mounts `APP_ROUTES` (`src/routes.ts`), including `/`, `/browse`, `/libraries`, `/items/:id`, `/watch/:id`, `/end-slate`, `/live-tv`, `/live-countdown/:id`, `/syncplay`, `/downloads`, `/cast`, `/search`, `/watchlist`, `/history`, `/profiles`, `/plans`, `/settings`, `/admin`, and `/auth`.
+4. **Router, Deep-Links & Page State (`initAppRouter.ts`, `createMediaServices.ts`):** Mounts `APP_ROUTES` (`src/routes.ts`), including `/`, `/browse`, `/libraries`, `/items/:id`, `/watch/:id`, `/end-slate`, `/live-tv`, `/live-countdown/:id`, `/syncplay`, `/downloads`, `/cast`, `/search`, `/watchlist`, `/history`, `/profiles`, `/profile-customize`, `/plans`, `/settings`, `/admin`, `/auth`, `/tos`, `/force-update`, `/session-expired`, and `/onboarding`, backed by `createDeepLinkCoordinator`, `createPageStateSaver`, and `createIapBillingAdapter`.
 5. **Reactive Store & 6 EventBus Plugins (`initStoreAndPlugins.ts`):**
    - `app-analytics` (`createAppAnalyticsPlugin`)
    - `playback-analytics` (`createPlaybackAnalyticsPlugin`)

@@ -3,12 +3,15 @@ import {
   createAdBreakManager,
   createAudioQueue,
   createCastController,
+  createDeepLinkCoordinator,
   createDefaultClientState,
   createDownloadManager,
   createDrmController,
   createErrorManager,
   createFeatureFlags,
   createI18n,
+  createIapBillingAdapter,
+  createPageStateSaver,
   createPlaybackEngine,
   createReactiveStore,
   createSyncPlayController,
@@ -73,6 +76,9 @@ export function createMediaServices({
   const syncPlay = createSyncPlayController({ backend, eventBus });
   const downloads = createDownloadManager({ backend, eventBus });
   const cast = createCastController({ backend, eventBus });
+  const deepLinks = createDeepLinkCoordinator({ eventBus });
+  const pageState = createPageStateSaver();
+  const billing = createIapBillingAdapter({ targetId: targetConfig.targetId });
 
   return {
     store,
@@ -88,5 +94,8 @@ export function createMediaServices({
     syncPlay,
     downloads,
     cast,
+    deepLinks,
+    pageState,
+    billing,
   };
 }

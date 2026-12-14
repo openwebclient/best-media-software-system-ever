@@ -1,5 +1,6 @@
 import type { ProfileRecord } from 'shared-browser-client-components';
 import type { ComposerApp } from '../types.ts';
+import { bindLifecycleEvents } from './bindLifecycleEvents.ts';
 
 export function bindEcosystemEvents(
   app: ComposerApp,
@@ -113,7 +114,10 @@ export function bindEcosystemEvents(
     renderView();
   });
 
+  const unbindLifecycle = bindLifecycleEvents(app, rootContainer, renderView);
+
   return function unbindEcosystemEvents(): void {
+    unbindLifecycle();
     for (const [eventName, handler] of listeners) {
       rootContainer.removeEventListener(eventName, handler);
     }
