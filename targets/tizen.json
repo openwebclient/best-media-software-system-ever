@@ -1,0 +1,22 @@
+{
+  "targetId": "tizen",
+  "displayName": "OpenClient Media — Smart TV (Tizen)",
+  "deliveryMode": "packaged-or-hosted",
+  "packaging": {
+    "format": "wgt",
+    "packageId": "org.openclient.media.tizen",
+    "tizenVersion": "4.0"
+  },
+  "authMode": "pin",
+  "enabledViews": ["home", "browse", "details", "search", "watchlist", "history", "player", "profiles", "settings", "auth"],
+  "featureFlags": {
+    "multiProfile": true,
+    "skipIntro": true,
+    "upNext": true,
+    "virtualKeyboard": true,
+    "trickplayScrubbing": true
+  },
+  "deviceOverrides": {
+    "safeAreaInsetPx": 32
+  }
+}

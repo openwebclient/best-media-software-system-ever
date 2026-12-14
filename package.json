@@ -1,0 +1,36 @@
+{
+  "name": "best-media-software-system-ever",
+  "version": "0.1.0",
+  "description": "Framework-agnostic, plain-JavaScript event-based media application composer stitching shared-browser-client-components into viable releases for desktop/mobile browsers, Smart TVs, and game consoles — powered by build-once-spa-platform.",
+  "type": "module",
+  "main": "./src/index.js",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node scripts/compose-release.mjs --target desktop-web",
+    "build:all-targets": "node scripts/compose-release.mjs --target all",
+    "quality:check": "npx build-once-spa check-quality --root .",
+    "deploy:plan": "npx build-once-spa plan --mode preview --dist dist --bucket media-app-bucket --pr 1 --site-url https://media.example.com",
+    "dev:edge": "node ../build-once-spa-platform/tools/local-edge-server/server.mjs --dist dist",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@build-once-spa/cdk-spa-preview": "file:../build-once-spa-platform/packages/cdk-spa-preview",
+    "@build-once-spa/deploy-cli": "file:../build-once-spa-platform/packages/deploy-cli",
+    "@build-once-spa/runtime-base-path": "file:../build-once-spa-platform/packages/runtime-base-path",
+    "@build-once-spa/vite": "file:../build-once-spa-platform/packages/vite-adapter",
+    "shared-browser-client-components": "file:../shared-browser-client-components"
+  },
+  "keywords": [
+    "media-composer",
+    "vanilla-js",
+    "web-components",
+    "event-driven",
+    "smart-tv",
+    "game-console",
+    "build-once-spa",
+    "aws-cdk"
+  ],
+  "license": "MIT"
+}

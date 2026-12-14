@@ -1,0 +1,17 @@
+{
+  "targetId": "vidaa",
+  "displayName": "OpenClient Media — Smart TV (VIDAA)",
+  "deliveryMode": "hosted-https",
+  "authMode": "pin",
+  "enabledViews": ["home", "browse", "details", "search", "watchlist", "history", "player", "profiles", "settings", "auth"],
+  "featureFlags": {
+    "multiProfile": true,
+    "skipIntro": true,
+    "upNext": true,
+    "virtualKeyboard": true,
+    "trickplayScrubbing": false
+  },
+  "deviceOverrides": {
+    "safeAreaInsetPx": 32
+  }
+}

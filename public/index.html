@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>OpenClient Media — Composed Release</title>
+    <!-- __BUILD_ONCE_BOOTSTRAP__ -->
+    <script type="importmap">
+      {
+        "imports": {
+          "@build-once-spa/runtime-base-path": "./vendor/runtime-base-path/index.js",
+          "shared-browser-client-components": "./vendor/shared-browser-client-components/index.js"
+        }
+      }
+    </script>
+    <style>
+      body {
+        margin: 0;
+        background: #020617;
+        color: #f8fafc;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      .bmsse-shell {
+        display: grid;
+        grid-template-columns: 185px 1fr;
+        min-height: 100vh;
+        box-sizing: border-box;
+      }
+      .bmsse-main {
+        padding: 1.2rem 1.5rem;
+        display: grid;
+        gap: 1rem;
+        align-content: start;
+      }
+      .bmsse-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        border-bottom: 1px solid #1e293b;
+        padding-bottom: 0.75rem;
+      }
+      .bmsse-sub {
+        color: #94a3b8;
+        font-size: 0.82rem;
+        margin-top: 0.25rem;
+      }
+      code {
+        background: #0f172a;
+        padding: 0.1rem 0.35rem;
+        border-radius: 4px;
+        color: #7dd3fc;
+      }
+      pre {
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        border-radius: 8px;
+        padding: 0.85rem;
+        color: #7dd3fc;
+        font-size: 0.8rem;
+        overflow-x: auto;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">Loading composed media release...</div>
+    <script type="module" src="./browserEntry.js"></script>
+  </body>
+</html>

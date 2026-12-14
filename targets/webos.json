@@ -1,0 +1,22 @@
+{
+  "targetId": "webos",
+  "displayName": "OpenClient Media — Smart TV (webOS)",
+  "deliveryMode": "packaged-or-hosted",
+  "packaging": {
+    "format": "ipk",
+    "appId": "org.openclient.media.webos",
+    "vendor": "OpenClient Contributors"
+  },
+  "authMode": "qr",
+  "enabledViews": ["home", "browse", "details", "search", "watchlist", "history", "player", "profiles", "settings", "auth"],
+  "featureFlags": {
+    "multiProfile": true,
+    "skipIntro": true,
+    "upNext": true,
+    "virtualKeyboard": true,
+    "trickplayScrubbing": true
+  },
+  "deviceOverrides": {
+    "safeAreaInsetPx": 32
+  }
+}

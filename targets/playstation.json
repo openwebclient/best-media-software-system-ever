@@ -1,0 +1,17 @@
+{
+  "targetId": "playstation",
+  "displayName": "OpenClient Media — Game Console (PlayStation)",
+  "deliveryMode": "hosted-https",
+  "authMode": "qr",
+  "enabledViews": ["home", "browse", "details", "search", "watchlist", "history", "player", "profiles", "settings", "auth"],
+  "featureFlags": {
+    "multiProfile": true,
+    "skipIntro": true,
+    "upNext": true,
+    "virtualKeyboard": true,
+    "trickplayScrubbing": true
+  },
+  "deviceOverrides": {
+    "safeAreaInsetPx": 40
+  }
+}

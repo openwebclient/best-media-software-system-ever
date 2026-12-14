@@ -1,0 +1,17 @@
+{
+  "targetId": "mobile-web",
+  "displayName": "OpenClient Media — Mobile Browser",
+  "deliveryMode": "hosted-https",
+  "authMode": "email",
+  "enabledViews": ["home", "browse", "details", "search", "watchlist", "history", "player", "profiles", "settings", "auth"],
+  "featureFlags": {
+    "multiProfile": true,
+    "skipIntro": true,
+    "upNext": true,
+    "virtualKeyboard": false,
+    "trickplayScrubbing": false
+  },
+  "deviceOverrides": {
+    "safeAreaInsetPx": 0
+  }
+}
