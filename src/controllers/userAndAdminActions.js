@@ -1,15 +1,18 @@
 import {
   selectIsItemInWatchlist,
   selectLiveTvState,
-  selectProfilesState,
 } from '../selectors/index.js';
 
-export function createUserAndAdminActions({ backend, store, i18n }) {
+export function createUserAndAdminActions({ backend, store, i18n, telemetry }) {
   async function toggleWatchlist(item) {
     const currentlySaved = selectIsItemInWatchlist(store.getState(), item.id);
     await backend.userData.toggleWatchlist(item.id, !currentlySaved);
     const updated = await backend.userData.getWatchlist();
     store.dispatch('STATE/PATCH', { watchlist: updated });
+    telemetry?.track(currentlySaved ? 'watchlist:remove' : 'watchlist:add', {
+      itemId: item.id,
+      backendId: backend.id,
+    });
     store.dispatch('NOTIFICATION/PUSH', {
       message: `${!currentlySaved ? 'Added to' : 'Removed from'} watchlist: ${item.title}`,
     });
@@ -26,41 +29,43 @@ export function createUserAndAdminActions({ backend, store, i18n }) {
     store.dispatch('STATE/PATCH', {
       liveTv: { ...selectLiveTvState(store.getState()), timers },
     });
+    telemetry?.track('livetv:record_schedule', {
+      programId,
+      channelId,
+      timerId: timer?.id ?? null,
+      backendId: backend.id,
+    });
     store.dispatch('NOTIFICATION/PUSH', {
       message: `Scheduled DVR timer: ${name}`,
     });
     return timer;
   }
 
-  async function triggerLibraryScan() {
-    const res = await backend.admin.triggerLibraryRefresh();
-    const adminInfo = await backend.admin.getServerInfo();
-    store.dispatch('STATE/PATCH', { adminInfo });
+  async function cancelRecording(timerId) {
+    const res = await backend.liveTv.cancelTimer(timerId);
+    const timers = await backend.liveTv.listTimers();
+    store.dispatch('STATE/PATCH', {
+      liveTv: { ...selectLiveTvState(store.getState()), timers },
+    });
+    telemetry?.track('livetv:record_cancel', {
+      timerId,
+      backendId: backend.id,
+    });
     store.dispatch('NOTIFICATION/PUSH', {
-      message: 'Library scan started on server.',
+      message: 'Cancelled DVR timer.',
     });
     return res;
   }
 
-  async function upsertProfile(profile) {
-    const created = await backend.profiles.upsert(profile);
-    const items = await backend.profiles.list();
-    store.dispatch('STATE/PATCH', {
-      profiles: { ...selectProfilesState(store.getState()), items },
-    });
+  async function triggerLibraryScan() {
+    const res = await backend.admin.triggerLibraryRefresh();
+    const adminInfo = await backend.admin.getServerInfo();
+    store.dispatch('STATE/PATCH', { adminInfo });
+    telemetry?.track('admin:library_scan', { backendId: backend.id });
     store.dispatch('NOTIFICATION/PUSH', {
-      message: `Saved profile: ${created.name}`,
+      message: 'Library scan started on server.',
     });
-    return created;
-  }
-
-  async function removeProfile(profileId) {
-    await backend.profiles.remove(profileId);
-    const items = await backend.profiles.list();
-    store.dispatch('STATE/PATCH', {
-      profiles: { ...selectProfilesState(store.getState()), items },
-    });
-    return items;
+    return res;
   }
 
   function setLocale(nextLocale) {
@@ -72,22 +77,11 @@ export function createUserAndAdminActions({ backend, store, i18n }) {
     return result;
   }
 
-  async function clearWatchHistory() {
-    const res = await backend.userData.clearWatchHistory();
-    store.dispatch('HISTORY/CLEAR');
-    store.dispatch('NOTIFICATION/PUSH', {
-      message: 'Watch history cleared.',
-    });
-    return res;
-  }
-
   return {
     toggleWatchlist,
     scheduleRecording,
+    cancelRecording,
     triggerLibraryScan,
-    upsertProfile,
-    removeProfile,
     setLocale,
-    clearWatchHistory,
   };
 }

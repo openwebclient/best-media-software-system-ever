@@ -1,4 +1,5 @@
 import {
+  createAppAnalyticsPlugin,
   createPlayerAnalyticsPlugin,
   createPlayerQoSPlugin,
   createPluginRegistry,
@@ -71,8 +72,23 @@ export function initStoreAndPlugins({
   );
 
   pluginRegistry.register(
+    createAppAnalyticsPlugin({
+      track: (eventName, payload) =>
+        services.telemetry.track(eventName, {
+          ...payload,
+          backendId: backend.id,
+        }),
+    }),
+  );
+
+  pluginRegistry.register(
     createSkipCuesPlugin({
-      fetchSkipCues: async () => [],
+      fetchSkipCues: async (itemId) => {
+        const info = await backend.playback.resolvePlaybackInfo(itemId, {
+          lowMemoryMode: deviceContext.playbackProfile?.lowMemoryMode,
+        });
+        return Array.isArray(info?.skipSegments) ? info.skipSegments : [];
+      },
     }),
   );
 

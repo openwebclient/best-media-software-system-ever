@@ -32,8 +32,11 @@ export function renderActiveView({
     return;
   }
 
-  playerContext.el = null;
-  playerContext.loadedStreamUrl = null;
+  if (playerContext.el) {
+    app.stopPlayback?.();
+    playerContext.el = null;
+    playerContext.loadedStreamUrl = null;
+  }
   viewHost.innerHTML = '';
 
   const renderer = VIEW_RENDERERS[view];

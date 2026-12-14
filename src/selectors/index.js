@@ -22,8 +22,16 @@ export const selectWatchlist = (state) =>
 export const selectIsItemInWatchlist = (state, itemId) =>
   selectWatchlist(state).some((entry) => entry?.id === itemId);
 
+export const selectWatchHistory = (state) =>
+  Array.isArray(state?.watchHistory) ? state.watchHistory : [];
+
 export const selectProfilesState = (state) =>
   state?.profiles ?? { items: [], activeProfileId: null };
+
+export const selectActiveProfile = (state) => {
+  const profiles = selectProfilesState(state);
+  return profiles.items.find((p) => p.id === profiles.activeProfileId) || null;
+};
 
 export const selectLiveTvState = (state) =>
   state?.liveTv ?? { channels: [], programs: [], timers: [] };

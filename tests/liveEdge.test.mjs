@@ -1,6 +1,6 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -13,7 +13,8 @@ import { createLocalEdgeServer } from '../../build-once-spa-platform/tools/local
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-test('composed media app passes happy & sad paths under BOTH Jellyfin DI and OTT DI on gated local PR preview', async (t) => {
+describe('Live Edge Preview E2E (CloudFront+S3 Simulator & Headless Chromium)', () => {
+  it('verifies happy and sad paths under BOTH Jellyfin DI and OTT DI on gated local PR preview', async (t) => {
   const distDir = path.join(REPO_ROOT, 'dist');
   const server = createLocalEdgeServer({
     stableRoot: distDir,
@@ -78,4 +79,5 @@ test('composed media app passes happy & sad paths under BOTH Jellyfin DI and OTT
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+  });
 });

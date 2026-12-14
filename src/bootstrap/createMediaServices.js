@@ -1,5 +1,6 @@
 import {
   createAccessibilityAnnouncer,
+  createAdBreakManager,
   createAudioQueue,
   createCastController,
   createDefaultClientState,
@@ -30,6 +31,9 @@ export function createMediaServices({
   initialState.libraries = [];
   initialState.liveTv = { channels: [], programs: [], timers: [] };
   initialState.adminInfo = null;
+  initialState.maturityUnlocked = false;
+  initialState.privacy = { doNotSell: false };
+  initialState.selectedPlanId = 'free';
 
   const store = createReactiveStore({ initialState, eventBus });
   const featureFlags = createFeatureFlags({
@@ -38,10 +42,16 @@ export function createMediaServices({
     eventBus,
   });
   const i18n = createI18n({ locale: 'en-US', eventBus });
-  const telemetry = createTelemetryPipeline({ deviceContext, sinks: telemetrySinks, eventBus });
+  const telemetry = createTelemetryPipeline({
+    deviceContext,
+    sinks: telemetrySinks,
+    eventBus,
+    initialContext: { backendId: backend.id },
+  });
   const announcer = createAccessibilityAnnouncer({ eventBus });
   const errorManager = createErrorManager({ eventBus, store });
   const drm = createDrmController({ deviceContext, eventBus });
+  const adBreakManager = createAdBreakManager({ eventBus });
   const playback = createPlaybackEngine({ deviceContext, eventBus, store });
   const audioQueue = createAudioQueue({ eventBus });
   const syncPlay = createSyncPlayController({ backend, eventBus });
@@ -56,6 +66,7 @@ export function createMediaServices({
     announcer,
     errorManager,
     drm,
+    adBreakManager,
     playback,
     audioQueue,
     syncPlay,

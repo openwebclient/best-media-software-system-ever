@@ -1,8 +1,8 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
@@ -28,7 +28,8 @@ async function loadTarget(targetId) {
   );
 }
 
-test('framework-agnostic & strict build-once-spa-platform delegation invariants hold', async () => {
+describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packaging)', () => {
+  it('enforces framework-agnostic and strict build-once-spa-platform delegation invariants', async () => {
   const pkg = JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'package.json'), 'utf8'));
   const allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
 
@@ -55,7 +56,7 @@ test('framework-agnostic & strict build-once-spa-platform delegation invariants 
   assert.equal(plan.targetUrl, 'https://media.example.com/previews/pr-77/');
 });
 
-test('composer runs full Jellyfin workflow (DirectPlay, Transcode on TV, Audio Queue, DVR, SyncPlay, Cast, Admin, RTL)', async () => {
+  it('runs full Jellyfin workflow (DirectPlay, Transcode on TV, Audio Queue, DVR, SyncPlay, Cast, Admin, RTL)', async () => {
   const desktopCfg = await loadTarget('desktop-web');
   const tizenCfg = await loadTarget('tizen');
 
@@ -103,7 +104,7 @@ test('composer runs full Jellyfin workflow (DirectPlay, Transcode on TV, Audio Q
   assert.equal(tizenPlay.hardwareConfig.maxBitrateKbps, 6000);
 });
 
-test('composer runs full Streaming OTT workflow (Multi-Profile CRUD, Watchlist, History Clear, Downloads, Gamepad)', async () => {
+  it('runs full Streaming OTT workflow (Multi-Profile CRUD, Watchlist, History Clear, Downloads, Gamepad)', async () => {
   const psCfg = await loadTarget('playstation');
   const ottApp = createMediaApp({
     targetConfig: psCfg,
@@ -132,7 +133,7 @@ test('composer runs full Streaming OTT workflow (Multi-Profile CRUD, Watchlist, 
   assert.equal(results[0].id, 'doc-005');
 });
 
-test('composer boots cleanly with real HTTP Jellyfin & OTT REST adapters injected via DI', async () => {
+  it('boots cleanly with real HTTP Jellyfin and OTT REST adapters injected via DI', async () => {
   const desktopCfg = await loadTarget('desktop-web');
 
   const mockJf = createJellyfinBackendAdapter({
@@ -167,7 +168,7 @@ test('composer boots cleanly with real HTTP Jellyfin & OTT REST adapters injecte
   assert.equal(appOtt.store.getState().catalog.hero.title, 'Live OTT Hero');
 });
 
-test('composeTargetRelease produces valid hosted and packaged Smart TV (.wgt / .ipk) releases', async () => {
+  it('produces valid hosted and packaged Smart TV (.wgt / .ipk) releases', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bmsse-compose-'));
   try {
     const tizenRes = await composeTargetRelease({
@@ -192,4 +193,5 @@ test('composeTargetRelease produces valid hosted and packaged Smart TV (.wgt / .
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
+  });
 });

@@ -1,3 +1,4 @@
+import { createSpatialDomNavigator } from 'shared-browser-client-components';
 import { buildNavItems } from '../routes.js';
 import { bindViewEvents } from './bindViewEvents.js';
 import { renderActiveView } from './renderActiveView.js';
@@ -5,7 +6,7 @@ import { renderActiveView } from './renderActiveView.js';
 export function mountMediaViews(
   app,
   rootContainer,
-  { onSwitchBackend = null } = {},
+  { onSwitchBackend = null, windowRef = typeof window !== 'undefined' ? window : null } = {},
 ) {
   if (!rootContainer) {
     throw new TypeError('mountMediaViews requires a root DOM container.');
@@ -55,17 +56,27 @@ export function mountMediaViews(
   const diagEl = rootContainer.querySelector('#diagnostics');
   const backendSel = rootContainer.querySelector('#bmsse-backend-select');
 
+  const onBackendChange = () => onSwitchBackend?.(backendSel.value);
   if (backendSel && onSwitchBackend) {
-    backendSel.addEventListener('change', () => onSwitchBackend(backendSel.value));
+    backendSel.addEventListener('change', onBackendChange);
   }
 
   navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
   const playerContext = { el: null, loadedStreamUrl: null };
+  const spatialNav = createSpatialDomNavigator({
+    rootContainer,
+    eventBus: app.eventBus,
+  });
 
   function renderView() {
     const route = app.router.getCurrent();
     const state = app.store.getState();
     const view = route.matched?.view || 'home';
+    const docEl = rootContainer.ownerDocument?.documentElement;
+    if (docEl) {
+      docEl.dir = state.settings?.textDirection || 'ltr';
+      docEl.lang = state.settings?.appLanguage || 'en-US';
+    }
 
     navEl.activePath = route.path;
     notifsEl.notifications = state.notifications;
@@ -91,12 +102,29 @@ export function mountMediaViews(
     );
   }
 
-  bindViewEvents(app, rootContainer, renderView);
+  function handleKeyDown(event) {
+    const result = app.inputManager.handleKeyEvent(event);
+    const action = result?.action;
+    if (!action) return;
+    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
+      spatialNav.move(action);
+    } else if (action === 'back' && app.router.getCurrent().path !== '/') {
+      app.router.navigate('/');
+    }
+  }
+
+  windowRef?.addEventListener?.('keydown', handleKeyDown);
+  const unbindEvents = bindViewEvents(app, rootContainer, renderView);
   const unsubRouter = app.router.subscribe(renderView);
   const unsubStore = app.store.subscribe(renderView);
   renderView();
 
   return () => {
+    windowRef?.removeEventListener?.('keydown', handleKeyDown);
+    if (backendSel && onSwitchBackend) {
+      backendSel.removeEventListener('change', onBackendChange);
+    }
+    unbindEvents();
     unsubRouter();
     unsubStore();
   };

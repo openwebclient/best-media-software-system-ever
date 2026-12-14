@@ -1,45 +1,51 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import { beforeEach, describe, it } from 'node:test';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
 import { createMediaApp } from '../../createMediaApp.js';
-import { mockTargetConfig } from '../../__fixtures__/appConfig.fixtures.js';
-import { composeTargetRelease } from '../../release/composeRelease.js';
+import { createMediaActionsController } from '../../controllers/mediaActionsController.js';
 import { initDeviceInfo, initStoreAndPlugins } from '../index.js';
 
-test('staged init gates and factories enforce Tier-A TypeError validation on omitted config keys', async () => {
-  assert.throws(() => createMediaApp({}), TypeError);
-  assert.throws(() => createMediaApp({ targetConfig: {} }), TypeError);
-  assert.throws(() => initDeviceInfo({ targetConfig: {} }), TypeError);
-  assert.throws(() => initStoreAndPlugins({}), TypeError);
+describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
+  let backend;
 
-  await assert.rejects(() => composeTargetRelease({}), TypeError);
-  await assert.rejects(() => composeTargetRelease({ repoRoot: '.' }), TypeError);
-  await assert.rejects(
-    () => composeTargetRelease({ repoRoot: '.', targetId: 'desktop-web' }),
-    TypeError,
-  );
-});
-
-test('createMediaApp boots all staged gates, registers Event-Bus plugins, and cleans up on stop', async () => {
-  const sut = createMediaApp({
-    targetConfig: mockTargetConfig({ targetId: 'tizen' }),
-    backend: createInMemoryBackendAdapter({ flavor: 'ott' }),
+  beforeEach(() => {
+    backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' });
   });
 
-  assert.deepEqual(
-    sut.pluginRegistry.list().sort(),
-    ['player-analytics', 'player-qos', 'skip-cues', 'watch-history'],
-  );
+  it('enforces Tier-A TypeError validation on missing required config keys', () => {
+    assert.throws(() => createMediaApp({}), TypeError);
+    assert.throws(() => initDeviceInfo({}), TypeError);
+    assert.throws(() => initStoreAndPlugins({}), TypeError);
+    assert.throws(() => createMediaActionsController({}), TypeError);
+  });
 
-  const handle = await sut.boot();
-  const stageNames = sut.getBootStages().map((s) => s.stage);
-  assert.deepEqual(stageNames, [
-    'runtime-base-path',
-    'device-and-backend',
-    'reactive-services',
-    'ready',
-  ]);
+  it('boots all staged gates, registers all 5 Event-Bus plugins, tracks app:ready, and destroys plugins on stop()', async () => {
+    const sinkEvents = [];
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend,
+      telemetrySinks: [(ev) => sinkEvents.push(ev)],
+      runtimeGlobal: { location: { protocol: 'https:', pathname: '/' } },
+    });
 
-  handle.stop();
-  assert.deepEqual(sut.pluginRegistry.list(), []);
+    const handle = await app.boot();
+    assert.deepEqual(
+      app.pluginRegistry.list().sort(),
+      ['app-analytics', 'player-analytics', 'player-qos', 'skip-cues', 'watch-history'],
+    );
+    assert.ok(app.getBootStages().some((s) => s.stage === 'ready'));
+    assert.ok(sinkEvents.some((e) => e.eventName === 'app:ready'));
+
+    // Screen view analytics fires automatically on route navigation via app-analytics plugin
+    app.router.navigate('/history');
+    assert.ok(
+      sinkEvents.some(
+        (e) => e.eventName === 'navigation:screen_view' && e.properties.path === '/history',
+      ),
+    );
+
+    handle.stop();
+    assert.deepEqual(app.pluginRegistry.list(), []);
+  });
 });

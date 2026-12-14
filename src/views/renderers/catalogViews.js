@@ -1,6 +1,7 @@
 import {
   selectCatalogState,
   selectSelectedItem,
+  selectWatchHistory,
   selectWatchlist,
 } from '../../selectors/index.js';
 
@@ -56,5 +57,13 @@ export function renderWatchlistView({ state, viewHost }) {
   const carousel = document.createElement('sbc-carousel');
   carousel.titleText = `Watchlist (${watchlist.length})`;
   carousel.items = watchlist;
+  viewHost.appendChild(carousel);
+}
+
+export function renderHistoryView({ state, viewHost }) {
+  const history = selectWatchHistory(state);
+  const carousel = document.createElement('sbc-carousel');
+  carousel.titleText = `Watch History (${history.length})`;
+  carousel.items = history;
   viewHost.appendChild(carousel);
 }

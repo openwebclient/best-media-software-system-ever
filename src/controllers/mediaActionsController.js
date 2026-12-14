@@ -1,3 +1,4 @@
+import { createAccountAndPrivacyActions } from './accountAndPrivacyActions.js';
 import { createPlaybackAndCatalogActions } from './playbackAndCatalogActions.js';
 import { createUserAndAdminActions } from './userAndAdminActions.js';
 
@@ -11,5 +12,6 @@ export function createMediaActionsController(deps) {
   return Object.freeze({
     ...createPlaybackAndCatalogActions(deps),
     ...createUserAndAdminActions(deps),
+    ...createAccountAndPrivacyActions(deps),
   });
 }

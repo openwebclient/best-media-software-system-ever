@@ -1,5 +1,6 @@
 import {
   renderDetailsView,
+  renderHistoryView,
   renderHomeOrBrowse,
   renderLibrariesView,
   renderSearchView,
@@ -28,6 +29,7 @@ export const VIEW_RENDERERS = Object.freeze({
   cast: renderCastView,
   search: renderSearchView,
   watchlist: renderWatchlistView,
+  history: renderHistoryView,
   profiles: renderProfilesView,
   plans: renderPlansView,
   settings: renderSettingsView,
