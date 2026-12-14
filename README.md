@@ -50,6 +50,8 @@ npm run build:all-targets   # Composes all 7 platform releases into dist/targets
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
 npm test                    # Runs unit, DI backend, multi-target release, live edge & Chromium smoke tests
 npm run test:e2e            # Runs cross-route headless Chromium E2E & visual layout matrix suite
+npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
+npm run registry:sync       # Resolves & verifies published @openclient/sbc-* component packages from the injected registry
 npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
 ```
 
@@ -104,7 +106,8 @@ In the browser build, switch live between adapters via `?backend=jellyfin`, `?ba
 | Runtime base-path, subpath routing & packaged `file://` fallback | `@build-once-spa/runtime-base-path` | `src/initApp/initRuntimeBasePath.ts`, `src/browserEntry.ts` |
 | Synchronous `<head>` runtime bootstrap & Vite integration | `@build-once-spa/vite` | `src/release/composeRelease.ts`, `vite.config.mjs` |
 | AWS S3 + CloudFront OAC + preview gating + canary cache variance | `@build-once-spa/cdk-spa-preview` (`BuildOnceSpaConstruct`) | `infra/createMediaHostingStack.mjs` |
-| `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdgePreview.test.mjs` |
+| `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdge.test.mjs` |
+| Injectable npm registry `.npmrc` rendering & published `@openclient/sbc-*` component dependency sync | `@build-once-spa/npm-publisher` | `src/release/componentRegistry.ts`, `scripts/sync-component-registry.ts`, `package.json` |
 | Reusable CI/CD PR preview & release promotion | `bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` | `.github/workflows/preview-release.yml` |
 
 ---

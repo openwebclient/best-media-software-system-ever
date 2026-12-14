@@ -5,6 +5,7 @@ import { stampVersionManifest } from '@build-once-spa/deploy-cli';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
 
 import type { TargetConfig } from '../types.ts';
+import { buildComponentRegistryProvenance } from './componentRegistry.ts';
 import { renderTizenConfigXml, renderWebosAppInfo } from './oemManifests.ts';
 
 async function copyDir(src: string, dest: string): Promise<void> {
@@ -85,7 +86,13 @@ export async function composeTargetRelease({
     }
   }
 
-  await fs.writeFile(path.join(outDir, 'release-target.json'), JSON.stringify(targetConfig, null, 2), 'utf8');
+  const releaseMetadata = {
+    ...targetConfig,
+    componentRegistry: buildComponentRegistryProvenance({
+      registryUrl: process.env['NPM_REGISTRY_URL'],
+    }),
+  };
+  await fs.writeFile(path.join(outDir, 'release-target.json'), JSON.stringify(releaseMetadata, null, 2), 'utf8');
   const { manifest } = await stampVersionManifest(outDir, { commitSha, ref, appName: `bmsse-${targetId}` });
 
   const packagingFiles: string[] = [];

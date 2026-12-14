@@ -3,3 +3,10 @@ export {
   type ComposeTargetReleaseOptions,
 } from './composeRelease.ts';
 export { renderTizenConfigXml, renderWebosAppInfo } from './oemManifests.ts';
+export {
+  buildComponentRegistryProvenance,
+  renderComposerNpmrc,
+  resolveComposerComponentRegistry,
+  type ComponentRegistryProvenance,
+  type ResolveComposerComponentRegistryOptions,
+} from './componentRegistry.ts';
