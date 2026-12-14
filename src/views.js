@@ -69,6 +69,7 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
     ...(caps.offlineDownloads ? [{ path: '/downloads', label: app.i18n.t('nav.downloads') }] : []),
     ...(caps.remoteCast ? [{ path: '/cast', label: app.i18n.t('nav.cast') }] : []),
     ...(caps.multiProfile ? [{ path: '/profiles', label: app.i18n.t('nav.profiles') }] : []),
+    ...(!caps.serverAdmin ? [{ path: '/plans', label: app.i18n.t('nav.plans') }] : []),
     { path: '/settings', label: app.i18n.t('nav.settings') },
     ...(caps.serverAdmin ? [{ path: '/admin', label: app.i18n.t('nav.admin') }] : []),
   ];
@@ -91,7 +92,7 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
         viewHost.appendChild(hero);
       }
       for (const rail of state.catalog.rails || []) {
-        const carousel = document.createElement('sbc-carousel');
+        const carousel = document.createElement(view === 'browse' ? 'sbc-recycler-rail' : 'sbc-carousel');
         carousel.titleText = rail.title;
         carousel.items = rail.items;
         viewHost.appendChild(carousel);
@@ -141,11 +142,15 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
       carousel.items = state.watchlist;
       viewHost.appendChild(carousel);
     } else if (view === 'profiles') {
-      const switcher = document.createElement('sbc-profile-switcher');
-      switcher.profiles = state.profiles.items;
-      viewHost.appendChild(switcher);
+      const mgr = document.createElement('sbc-profile-manager');
+      mgr.profiles = state.profiles.items;
+      mgr.activeProfileId = state.profiles.activeProfileId;
+      viewHost.appendChild(mgr);
+    } else if (view === 'plans') {
+      const plans = document.createElement('sbc-paywall-plans');
+      viewHost.appendChild(plans);
     } else if (view === 'settings') {
-      const settings = document.createElement('sbc-settings-panel');
+      const settings = document.createElement('sbc-settings-router');
       settings.settings = state.settings;
       settings.deviceInfo = {
         targetId: app.deviceContext.targetId,
@@ -159,6 +164,15 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
       const ccPrev = document.createElement('sbc-subtitle-previewer');
       ccPrev.subtitleStyle = app.playback.getState().subtitleStyle;
       viewHost.appendChild(ccPrev);
+    } else if (view === 'error') {
+      const errEl = document.createElement('sbc-error-screen');
+      errEl.errorInfo = state.activeError || {
+        code: 'ERR_NOT_FOUND',
+        category: 'unknown',
+        message: `Route not found: ${route.path}`,
+        retryable: false,
+      };
+      viewHost.appendChild(errEl);
     } else if (view === 'admin') {
       const dash = document.createElement('sbc-admin-dashboard');
       dash.serverInfo = state.adminInfo;
@@ -262,8 +276,34 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
     app.store.dispatch('PROFILE/SELECT', e.detail.profileId);
     app.router.navigate('/');
   });
+  rootContainer.addEventListener('sbc-profile-manage', async (e) => {
+    const { action, profileId, profile } = e.detail;
+    if (action === 'select') {
+      await app.backend.profiles.select(profileId);
+      app.store.dispatch('PROFILE/SELECT', profileId);
+      app.router.navigate('/');
+    } else if (action === 'create' && profile?.name) {
+      await app.upsertProfile(profile);
+    } else if (action === 'remove' && profileId) {
+      await app.removeProfile(profileId);
+    }
+    renderView();
+  });
   rootContainer.addEventListener('sbc-setting-change', (e) => {
-    app.store.dispatch('SETTINGS/UPDATE', { [e.detail.key]: e.detail.value });
+    if (e.detail.key === 'appLanguage') {
+      app.setLocale(e.detail.value);
+    } else {
+      app.store.dispatch('SETTINGS/UPDATE', { [e.detail.key]: e.detail.value });
+    }
+  });
+  rootContainer.addEventListener('sbc-privacy-action', async (e) => {
+    if (e.detail.action === 'clear-watch-history') await app.clearWatchHistory();
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-error-recovery', (e) => {
+    app.errorManager.clear();
+    if (e.detail.action === 'reauth') app.router.navigate('/auth');
+    else app.router.navigate('/');
   });
   rootContainer.addEventListener('sbc-dismiss-notification', (e) => {
     app.store.dispatch('NOTIFICATION/DISMISS', e.detail.id);

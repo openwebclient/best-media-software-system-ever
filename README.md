@@ -68,3 +68,13 @@ npm run build:all-targets   # Composes all 7 platform releases into dist/targets
 npm test                    # Runs DI backend, multi-target release, live edge HTTP & headless Chromium smoke tests
 npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
 ```
+
+## Connecting to a Live Local Jellyfin Server
+
+Spin up a real Jellyfin server locally and inject `createJellyfinBackendAdapter` straight into the composed app:
+
+```bash
+docker compose -f docker-compose.jellyfin.yml up -d
+npm run build && npm run dev:edge
+# Open http://127.0.0.1:4173/?backend=jellyfin-live&server=http://localhost:8096
+```

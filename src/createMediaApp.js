@@ -11,6 +11,7 @@ import {
   createDefaultClientState,
   createDeviceContext,
   createDownloadManager,
+  createDrmController,
   createErrorManager,
   createEventBus,
   createFeatureFlags,
@@ -38,9 +39,11 @@ export const APP_ROUTES = Object.freeze([
   { path: '/downloads', view: 'downloads' },
   { path: '/cast', view: 'cast' },
   { path: '/profiles', view: 'profiles' },
+  { path: '/plans', view: 'plans' },
   { path: '/settings', view: 'settings' },
   { path: '/admin', view: 'admin' },
   { path: '/auth', view: 'auth' },
+  { path: '/error', view: 'error' },
   { path: '*', view: 'error' },
 ]);
 
@@ -107,27 +110,12 @@ export function createMediaApp({
   });
   const i18n = createI18n({
     locale: 'en-US',
-    dictionaries: {
-      'en-US': {
-        'nav.home': 'Home',
-        'nav.libraries': 'Libraries',
-        'nav.browse': 'Browse',
-        'nav.liveTv': 'Live TV & EPG',
-        'nav.search': 'Search',
-        'nav.watchlist': 'Watchlist',
-        'nav.syncplay': 'SyncPlay',
-        'nav.downloads': 'Downloads',
-        'nav.cast': 'Cast',
-        'nav.profiles': 'Profiles',
-        'nav.settings': 'Settings',
-        'nav.admin': 'Server Admin',
-      },
-    },
     eventBus,
   });
   const telemetry = createTelemetryPipeline({ deviceContext, sinks: telemetrySinks, eventBus });
   const announcer = createAccessibilityAnnouncer({ eventBus });
   const errorManager = createErrorManager({ eventBus, store });
+  const drm = createDrmController({ deviceContext, eventBus });
   const playback = createPlaybackEngine({ deviceContext, eventBus, store });
   const audioQueue = createAudioQueue({ eventBus });
   const syncPlay = createSyncPlayController({ backend: activeBackend, eventBus });
@@ -270,6 +258,38 @@ export function createMediaApp({
     return res;
   }
 
+  async function upsertProfile(profile) {
+    const created = await activeBackend.profiles.upsert(profile);
+    const items = await activeBackend.profiles.list();
+    store.dispatch('STATE/PATCH', {
+      profiles: { ...store.getState().profiles, items },
+    });
+    store.dispatch('NOTIFICATION/PUSH', { message: `Saved profile: ${created.name}` });
+    return created;
+  }
+
+  async function removeProfile(profileId) {
+    await activeBackend.profiles.remove(profileId);
+    const items = await activeBackend.profiles.list();
+    store.dispatch('STATE/PATCH', {
+      profiles: { ...store.getState().profiles, items },
+    });
+    return items;
+  }
+
+  function setLocale(nextLocale) {
+    const result = i18n.setLocale(nextLocale);
+    store.dispatch('SETTINGS/UPDATE', { appLanguage: result.locale, textDirection: result.dir });
+    return result;
+  }
+
+  async function clearWatchHistory() {
+    const res = await activeBackend.userData.clearWatchHistory();
+    store.dispatch('HISTORY/CLEAR');
+    store.dispatch('NOTIFICATION/PUSH', { message: 'Watch history cleared.' });
+    return res;
+  }
+
   async function boot() {
     const registeredTags = registerAllComponents();
     await hydrateFromBackend();
@@ -310,6 +330,7 @@ export function createMediaApp({
     telemetry,
     announcer,
     errorManager,
+    drm,
     inputManager,
     playback,
     audioQueue,
@@ -325,6 +346,10 @@ export function createMediaApp({
     searchCatalog,
     scheduleRecording,
     triggerLibraryScan,
+    upsertProfile,
+    removeProfile,
+    setLocale,
+    clearWatchHistory,
     resolveAsset: (assetPath) => resolveStaticAssetUrl(assetPath, { runtimeGlobal }),
     getBootStages: () => bootStages.slice(),
   });
