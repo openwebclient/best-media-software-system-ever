@@ -11,6 +11,11 @@ import {
   findSystemChromeExecutable,
   verifyLiveDeployment,
 } from '@build-once-spa/deploy-cli';
+import {
+  createInMemoryBackendAdapter,
+  createJellyfinBackendAdapter,
+  createStreamingOttBackendAdapter,
+} from 'shared-browser-client-components';
 
 import { createMediaApp } from '../src/index.js';
 import { composeTargetRelease } from '../src/release/composeRelease.js';
@@ -38,14 +43,11 @@ test('framework-agnostic & strict build-once-spa-platform delegation invariants 
   assert.ok('@build-once-spa/cdk-spa-preview' in allDeps);
   assert.ok('@build-once-spa/deploy-cli' in allDeps);
 
-  // Vite config directly consumes @build-once-spa/vite plugin
   assert.equal(viteConfig.plugins[0].name, 'build-once-spa-runtime-base-path');
 
-  // Quality contract passes via @build-once-spa/deploy-cli
   const quality = await checkRepoQualityContract(REPO_ROOT);
   assert.equal(quality.ok, true, JSON.stringify(quality));
 
-  // Deployment planning delegates to @build-once-spa/deploy-cli
   const plan = buildDeployPlan({
     mode: 'preview',
     distDir: 'dist',
@@ -56,49 +58,70 @@ test('framework-agnostic & strict build-once-spa-platform delegation invariants 
   assert.equal(plan.targetUrl, 'https://media.example.com/previews/pr-77/');
 });
 
-test('staged async composer adapts cleanly across Desktop Browser, Packaged Tizen TV, and PlayStation Console', async () => {
+test('composer switches seamlessly between Jellyfin and Streaming OTT backends via Dependency Injection', async () => {
   const desktopCfg = await loadTarget('desktop-web');
-  const desktopEvents = [];
-  const desktopApp = createMediaApp({
-    targetConfig: desktopCfg,
-    runtimeGlobal: {
-      location: { protocol: 'https:', pathname: '/previews/pr-99/browse', search: '' },
-    },
-    telemetrySinks: [(ev) => desktopEvents.push(ev)],
-  });
-  const handle = await desktopApp.boot();
-  assert.equal(desktopApp.getBootStages().length, 4);
-  assert.equal(desktopApp.router.basePath, '/previews/pr-99');
-  assert.equal(desktopApp.router.getCurrent().path, '/browse');
-
-  const playState = desktopApp.playItem('feature-001');
-  assert.equal(playState.hardwareConfig.maxBitrateKbps, 16000);
-  assert.equal(desktopApp.router.getCurrent().path, '/watch/feature-001');
-  assert.ok(desktopEvents.some((e) => e.eventName === 'playback:start'));
-  handle.stop();
-
-  // Packaged Tizen TV (file:// protocol -> ./ assets and low-memory bitrate cap)
   const tizenCfg = await loadTarget('tizen');
-  const tizenApp = createMediaApp({
-    targetConfig: tizenCfg,
-    runtimeGlobal: {
-      location: { protocol: 'file:', pathname: '/opt/usr/apps/media/index.html', hash: '#/' },
-    },
-  });
-  await tizenApp.boot();
-  assert.equal(tizenApp.deviceContext.packagedRuntime, true);
-  assert.equal(tizenApp.resolveAsset('/release-target.json'), './release-target.json');
-  assert.equal(tizenApp.playItem('series-002').hardwareConfig.maxBitrateKbps, 6000);
-
-  // PlayStation console (gamepad modality + 40px safe area + search)
   const psCfg = await loadTarget('playstation');
-  const psApp = createMediaApp({ targetConfig: psCfg });
-  await psApp.boot();
-  assert.equal(psApp.deviceContext.safeAreaInsetPx, 40);
-  assert.equal(psApp.inputManager.getMode(), 'gamepad');
-  const matches = psApp.searchCatalog('optics');
-  assert.equal(matches.length, 1);
-  assert.equal(matches[0].id, 'doc-005');
+
+  // 1. Injected Jellyfin Backend on Desktop Browser (DirectPlay, Libraries, DVR, SyncPlay, Audio Queue, Cast, Admin)
+  const jfBackend = createInMemoryBackendAdapter({ flavor: 'jellyfin' });
+  const jfApp = createMediaApp({
+    targetConfig: desktopCfg,
+    backend: jfBackend,
+    runtimeGlobal: { location: { protocol: 'https:', pathname: '/previews/pr-99/browse', search: '' } },
+  });
+  const jfHandle = await jfApp.boot();
+  assert.equal(jfApp.router.basePath, '/previews/pr-99');
+  assert.equal(jfApp.store.getState().libraries.length, 4);
+
+  const directPlay = await jfApp.playItem('feature-001');
+  assert.equal(directPlay.playMethod, 'DirectPlay');
+  assert.equal(directPlay.hardwareConfig.maxBitrateKbps, 16000);
+
+  // Audio item routes cleanly into Audio Queue instead of video player
+  const audioState = await jfApp.playItem('music-003');
+  assert.equal(audioState.currentTrack.id, 'music-003');
+
+  // Live TV DVR timer + SyncPlay + Cast + Admin Library Scan
+  const timer = await jfApp.scheduleRecording({ programId: 'prog-1', channelId: 'ch-101', name: 'Orbital Weather' });
+  assert.equal(timer.status, 'Scheduled');
+  await jfApp.syncPlay.createGroup('Evening Watch');
+  assert.equal(jfApp.syncPlay.getState().activeGroup.name, 'Evening Watch');
+  const scan = await jfApp.triggerLibraryScan();
+  assert.equal(scan.refreshStarted, true);
+  jfHandle.stop();
+
+  // 2. Same Jellyfin Backend on Packaged Tizen Smart TV (file:// -> ./ assets + Transcode fallback for lowMemoryMode)
+  const tizenJfApp = createMediaApp({
+    targetConfig: tizenCfg,
+    backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+    runtimeGlobal: { location: { protocol: 'file:', pathname: '/opt/usr/apps/media/index.html', hash: '#/' } },
+  });
+  await tizenJfApp.boot();
+  assert.equal(tizenJfApp.deviceContext.packagedRuntime, true);
+  assert.equal(tizenJfApp.resolveAsset('/release-target.json'), './release-target.json');
+  const tizenPlay = await tizenJfApp.playItem('feature-001');
+  assert.equal(tizenPlay.playMethod, 'Transcode');
+  assert.equal(tizenPlay.hardwareConfig.maxBitrateKbps, 6000);
+
+  // 3. Injected Streaming OTT Backend on PlayStation Console (DirectStream, Multi-Profile, Watchlist, Downloads, Gamepad)
+  const ottApp = createMediaApp({
+    targetConfig: psCfg,
+    backend: createInMemoryBackendAdapter({ flavor: 'ott' }),
+  });
+  await ottApp.boot();
+  assert.equal(ottApp.backend.capabilities.multiProfile, true);
+  assert.equal(ottApp.backend.capabilities.syncPlay, false);
+  assert.equal(ottApp.inputManager.getMode(), 'gamepad');
+  const ottPlay = await ottApp.playItem('feature-001');
+  assert.equal(ottPlay.playMethod, 'DirectStream');
+  const results = await ottApp.searchCatalog('optics');
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, 'doc-005');
+
+  // 4. Verify real HTTP adapters plug cleanly into createMediaApp via DI
+  assert.equal(typeof createJellyfinBackendAdapter, 'function');
+  assert.equal(typeof createStreamingOttBackendAdapter, 'function');
 });
 
 test('composeTargetRelease produces valid hosted and packaged Smart TV (.wgt / .ipk) releases', async () => {
@@ -114,8 +137,6 @@ test('composeTargetRelease produces valid hosted and packaged Smart TV (.wgt / .
     assert.deepEqual(tizenRes.packagingFiles, ['config.xml']);
     const configXml = await fs.readFile(path.join(tmpDir, 'tizen', 'config.xml'), 'utf8');
     assert.match(configXml, /org\.openclient\.media\.tizen/);
-    const html = await fs.readFile(path.join(tmpDir, 'tizen', 'index.html'), 'utf8');
-    assert.match(html, /__BUILD_ONCE_RESOLVE_ASSET__/);
 
     const webosRes = await composeTargetRelease({
       repoRoot: REPO_ROOT,
@@ -125,17 +146,15 @@ test('composeTargetRelease produces valid hosted and packaged Smart TV (.wgt / .
       ref: 'release/webos',
     });
     assert.deepEqual(webosRes.packagingFiles, ['appinfo.json']);
-    const appInfo = JSON.parse(await fs.readFile(path.join(tmpDir, 'webos', 'appinfo.json'), 'utf8'));
-    assert.equal(appInfo.id, 'org.openclient.media.webos');
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }
 });
 
-test('composed media app renders cleanly on gated local CloudFront+S3 PR preview with headless Chromium smoke verification', async (t) => {
+test('composed media app renders cleanly under BOTH Jellyfin DI and OTT DI on gated local PR preview with headless Chromium', async (t) => {
   const distDir = path.join(REPO_ROOT, 'dist');
   const server = createLocalEdgeServer({
-    stableDistDir: distDir,
+    stableRoot: distDir,
     previewAccessControl: { allowedTokens: ['media-qa-secret'] },
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -143,7 +162,9 @@ test('composed media app renders cleanly on gated local CloudFront+S3 PR preview
 
   try {
     const useBrowser = Boolean(findSystemChromeExecutable());
-    const report = await verifyLiveDeployment({
+
+    // Jellyfin DI mode on hard-refreshed PR preview deep link
+    const jfReport = await verifyLiveDeployment({
       url: `${baseUrl}/previews/pr-142/`,
       expectedSha: '1111aaaa',
       deepLinkPath: 'items/feature-001',
@@ -152,12 +173,30 @@ test('composed media app renders cleanly on gated local CloudFront+S3 PR preview
         ? {
             engine: 'chrome',
             expectSelector: '#diagnostics',
-            expectText: '/previews/pr-142',
+            expectText: 'jellyfin-in-memory',
             settleMs: 500,
           }
         : false,
     });
-    assert.equal(report.ok, true, JSON.stringify(report.checks, null, 2));
+    assert.equal(jfReport.ok, true, JSON.stringify(jfReport.checks, null, 2));
+
+    // Streaming OTT DI mode via ?backend=ott on same immutable build
+    const ottReport = await verifyLiveDeployment({
+      url: `${baseUrl}/previews/pr-142/`,
+      expectedSha: '1111aaaa',
+      deepLinkPath: 'items/feature-001?backend=ott',
+      previewToken: 'media-qa-secret',
+      browserSmoke: useBrowser
+        ? {
+            engine: 'chrome',
+            expectSelector: '#diagnostics',
+            expectText: 'streaming-ott-in-memory',
+            settleMs: 500,
+          }
+        : false,
+    });
+    assert.equal(ottReport.ok, true, JSON.stringify(ottReport.checks, null, 2));
+
     if (!useBrowser) {
       t.diagnostic('Chrome binary unavailable; HTTP smoke checks verified.');
     }

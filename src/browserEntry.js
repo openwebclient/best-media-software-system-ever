@@ -1,7 +1,26 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
+import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 
 import { createMediaApp } from './src/createMediaApp.js';
 import { mountMediaViews } from './src/views.js';
+
+let unmountViews = null;
+let stopApp = null;
+let cachedTargetConfig = null;
+
+async function startWithFlavor(flavor) {
+  if (unmountViews) unmountViews();
+  if (stopApp) stopApp();
+
+  const backend = createInMemoryBackendAdapter({ flavor });
+  const app = createMediaApp({ targetConfig: cachedTargetConfig, backend });
+  const handle = await app.boot();
+  stopApp = handle.stop;
+
+  unmountViews = mountMediaViews(app, document.getElementById('app'), {
+    onSwitchBackend: (nextFlavor) => startWithFlavor(nextFlavor),
+  });
+}
 
 async function bootstrapBrowserApp() {
   const targetUrl = resolveStaticAssetUrl('/release-target.json');
@@ -9,18 +28,10 @@ async function bootstrapBrowserApp() {
   if (!res.ok) {
     throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
   }
-  const targetConfig = await res.json();
-
-  const app = createMediaApp({ targetConfig });
-  await app.boot();
-  mountMediaViews(app, document.getElementById('app'));
-
-  window.addEventListener('keydown', (e) => {
-    app.inputManager.handleKeyEvent(e);
-  });
-  window.addEventListener('pointermove', () => {
-    app.inputManager.handlePointerActivity();
-  });
+  cachedTargetConfig = await res.json();
+  const initialFlavor =
+    new URLSearchParams(window.location.search).get('backend') === 'ott' ? 'ott' : 'jellyfin';
+  await startWithFlavor(initialFlavor);
 }
 
 bootstrapBrowserApp().catch((err) => {

@@ -67,6 +67,13 @@
   </head>
   <body>
     <div id="app">Loading composed media release...</div>
-    <script type="module" src="./browserEntry.js"></script>
+    <script>
+      (function () {
+        var s = document.createElement('script');
+        s.type = 'module';
+        s.src = window.__BUILD_ONCE_RESOLVE_ASSET__('browserEntry.js');
+        document.body.appendChild(s);
+      })();
+    </script>
   </body>
 </html>

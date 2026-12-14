@@ -1,8 +1,8 @@
 # Best Media Software System Ever (`best-media-software-system-ever`)
 
-> **Framework-agnostic, plain-JavaScript, event-based media application composer that stitches [`shared-browser-client-components`](../shared-browser-client-components) into viable, deployable app releases for any targeted browser, Smart TV, or game console platform—powered natively by [`Build-Once-SPA-Platform`](https://github.com/bbcawodu/Build-Once-SPA-Platform).**
+> **Framework-agnostic, plain-JavaScript, event-based media application composer that stitches [`shared-browser-client-components`](../shared-browser-client-components) and ANY Dependency-Injected backend (`createStreamingOttBackendAdapter` OR `createJellyfinBackendAdapter`) into viable, deployable app releases for desktop/mobile browsers, Smart TVs, and game consoles—powered natively by [`Build-Once-SPA-Platform`](https://github.com/bbcawodu/Build-Once-SPA-Platform).**
 
-MIT-licensed, unbranded ("OpenClient Media"), **zero React and zero Vue**.
+MIT-licensed, boring unbranded ("OpenClient Media"), **zero React and zero Vue**.
 
 ---
 
@@ -10,16 +10,43 @@ MIT-licensed, unbranded ("OpenClient Media"), **zero React and zero Vue**.
 
 ```mermaid
 flowchart LR
-    Targets["Declarative Target Manifests<br/>(desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Plain-JS App & Release Composer<br/>(src/createMediaApp.js + composeRelease.js)"]
-    SBC["shared-browser-client-components<br/>(Web Components, Reactive Store, Input, Playback)"] --> Composer
+    Targets["Declarative Target Profiles<br/>(desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Plain-JS App & Release Composer<br/>(createMediaApp + composeRelease)"]
+    Backends["Injected Backend Adapter (DI)<br/>Streaming OTT API ⇄ Jellyfin Server API"] --> Composer
+    SBC["shared-browser-client-components<br/>(21 Web Components, Reactive Store, Input, Media/SyncPlay/LiveTV/Cast)"] --> Composer
     BOSP["build-once-spa-platform<br/>(@build-once-spa/runtime-base-path, vite, cdk-spa-preview, deploy-cli)"] --> Composer
     Composer --> Hosted["Hosted HTTPS Releases<br/>(S3 + CloudFront OAC + PR Previews + Canary)"]
     Composer --> Packaged["Packaged Smart TV Bundles<br/>(Tizen config.xml / webOS appinfo.json + file:// fallback)"]
 ```
 
-## Strict Delegation to `build-once-spa-platform` (Zero Re-Implementation)
+## Backend Dependency Injection (OTT ⇄ Jellyfin Parity)
 
-This repository contains **zero custom base-path parsers, zero hand-rolled S3/CloudFront CDK templates, zero custom CloudFront Functions, and zero bespoke deploy/verify scripts**:
+Inject any adapter implementing `MediaBackendContract` into `createMediaApp({ targetConfig, backend })`:
+
+```js
+import {
+  createJellyfinBackendAdapter,
+  createStreamingOttBackendAdapter,
+} from 'shared-browser-client-components';
+import { createMediaApp } from './src/index.js';
+
+// Run the exact same composed app against a Jellyfin server:
+const jellyfinApp = createMediaApp({
+  targetConfig,
+  backend: createJellyfinBackendAdapter({ serverUrl: 'https://jellyfin.example.com' }),
+});
+
+// Or swap in a production Streaming OTT / SVOD backend with zero UI changes:
+const ottApp = createMediaApp({
+  targetConfig,
+  backend: createStreamingOttBackendAdapter({ baseUrl: 'https://api.ott.example.com' }),
+});
+```
+
+Views, navigation links, auth flows (`email` / `pin` / `qr` / `quick-connect`), playback negotiation (`DirectPlay`/`Transcode`/`DirectStream`), Live TV EPG + DVR timers, SyncPlay Watch Parties, Audio Queue Mini-Player, Offline Downloads, Remote Cast sessions, and Server Admin controls automatically adapt to `backend.capabilities`—and in the browser build you can switch live via `?backend=jellyfin` or `?backend=ott` (or the header switcher).
+
+---
+
+## Strict Delegation to `build-once-spa-platform` (Zero Re-Implementation)
 
 | Operational Requirement | Delegated Directly To | Integration Point |
 | :--- | :--- | :--- |
@@ -31,20 +58,6 @@ This repository contains **zero custom base-path parsers, zero hand-rolled S3/Cl
 
 ---
 
-## Supported Release Targets (`targets/*.json`)
-
-| Target | Client Class | Auth Mode | Delivery / Packaging |
-| :--- | :--- | :--- | :--- |
-| `desktop-web` | `browser` | `email` | Hosted HTTPS (`dist/`) |
-| `mobile-web` | `browser` | `email` | Hosted HTTPS (`dist/`) |
-| `tizen` | `smart-tv` | `pin` | Hosted HTTPS or Packaged `.wgt` (`config.xml` + `file://` `./` fallback) |
-| `webos` | `smart-tv` | `qr` | Hosted HTTPS or Packaged `.ipk` (`appinfo.json` + `file://` `./` fallback) |
-| `vidaa` | `smart-tv` | `pin` | Hosted HTTPS (low-memory playback profile) |
-| `playstation` | `console` | `qr` | Hosted HTTPS (Gamepad API + 40px overscan safe area) |
-| `xbox` | `console` | `qr` | Hosted HTTPS (Gamepad API + 40px overscan safe area) |
-
----
-
 ## Quick Start
 
 ```bash
@@ -52,6 +65,6 @@ npm install
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
 npm run build               # Composes default desktop-web release + stamps version.json
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
-npm test                    # Runs unit, multi-target composition, live edge HTTP & headless Chromium smoke tests
+npm test                    # Runs DI backend, multi-target release, live edge HTTP & headless Chromium smoke tests
 npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
 ```

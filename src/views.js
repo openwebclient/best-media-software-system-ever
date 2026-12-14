@@ -1,13 +1,16 @@
 /**
- * Plain-JavaScript reactive view renderer stitching `sbc-*` Web Components
- * into active screens based on router state and DeviceContext capabilities.
+ * Plain-JavaScript reactive view renderer stitching all 21 `sbc-*` Web Components
+ * dynamically according to the active route, `DeviceContext`, and injected
+ * `backend.capabilities` (Streaming OTT or Jellyfin Server).
  */
-export function mountMediaViews(app, rootContainer) {
+export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } = {}) {
   if (!rootContainer) {
     throw new Error('mountMediaViews requires a root DOM container.');
   }
 
   const inset = app.deviceContext.safeAreaInsetPx || 0;
+  const caps = app.backend.capabilities;
+
   rootContainer.innerHTML = `
     <div class="bmsse-shell" style="padding: ${inset}px;">
       <sbc-side-nav id="bmsse-nav"></sbc-side-nav>
@@ -17,14 +20,28 @@ export function mountMediaViews(app, rootContainer) {
             <strong>${app.targetConfig.displayName}</strong>
             <div class="bmsse-sub">
               Target: <code>${app.deviceContext.targetId}</code> ·
-              Class: <code>${app.deviceContext.clientClass}</code> ·
+              Backend DI: <code>${app.backend.id}</code> ·
               BasePath: <code>${app.router.basePath}</code>
             </div>
           </div>
-          <sbc-app-version></sbc-app-version>
+          <div style="display:flex;gap:0.65rem;align-items:center;flex-wrap:wrap;">
+            ${
+              onSwitchBackend
+                ? `<label style="font-size:0.82rem;color:#cbd5e1;">
+                     Injected Backend:
+                     <select id="bmsse-backend-select" style="background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:0.25rem 0.5rem;">
+                       <option value="jellyfin" ${app.backend.flavor === 'jellyfin' ? 'selected' : ''}>Jellyfin Server (DI)</option>
+                       <option value="ott" ${app.backend.flavor === 'ott' ? 'selected' : ''}>Streaming OTT / SVOD (DI)</option>
+                     </select>
+                   </label>`
+                : ''
+            }
+            <sbc-app-version></sbc-app-version>
+          </div>
         </header>
         <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
         <section id="bmsse-view"></section>
+        <sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player>
         <pre id="diagnostics"></pre>
       </main>
     </div>
@@ -33,16 +50,29 @@ export function mountMediaViews(app, rootContainer) {
   const navEl = rootContainer.querySelector('#bmsse-nav');
   const notifsEl = rootContainer.querySelector('#bmsse-notifs');
   const viewHost = rootContainer.querySelector('#bmsse-view');
+  const audioBar = rootContainer.querySelector('#bmsse-audio-bar');
   const diagEl = rootContainer.querySelector('#diagnostics');
+  const backendSel = rootContainer.querySelector('#bmsse-backend-select');
 
-  navEl.items = [
+  if (backendSel && onSwitchBackend) {
+    backendSel.addEventListener('change', () => onSwitchBackend(backendSel.value));
+  }
+
+  const navItems = [
     { path: '/', label: app.i18n.t('nav.home') },
+    ...(caps.multiLibrary ? [{ path: '/libraries', label: app.i18n.t('nav.libraries') }] : []),
     { path: '/browse', label: app.i18n.t('nav.browse') },
+    ...(caps.liveTvEpg ? [{ path: '/live-tv', label: app.i18n.t('nav.liveTv') }] : []),
     { path: '/search', label: app.i18n.t('nav.search') },
     { path: '/watchlist', label: app.i18n.t('nav.watchlist') },
-    { path: '/profiles', label: app.i18n.t('nav.profiles') },
+    ...(caps.syncPlay ? [{ path: '/syncplay', label: app.i18n.t('nav.syncplay') }] : []),
+    ...(caps.offlineDownloads ? [{ path: '/downloads', label: app.i18n.t('nav.downloads') }] : []),
+    ...(caps.remoteCast ? [{ path: '/cast', label: app.i18n.t('nav.cast') }] : []),
+    ...(caps.multiProfile ? [{ path: '/profiles', label: app.i18n.t('nav.profiles') }] : []),
     { path: '/settings', label: app.i18n.t('nav.settings') },
+    ...(caps.serverAdmin ? [{ path: '/admin', label: app.i18n.t('nav.admin') }] : []),
   ];
+  navEl.items = navItems;
 
   function renderView() {
     const route = app.router.getCurrent();
@@ -51,20 +81,27 @@ export function mountMediaViews(app, rootContainer) {
 
     navEl.activePath = route.path;
     notifsEl.notifications = state.notifications;
+    audioBar.queueState = app.audioQueue.getState();
     viewHost.innerHTML = '';
 
     if (view === 'home' || view === 'browse') {
-      if (view === 'home') {
+      if (view === 'home' && state.catalog.hero) {
         const hero = document.createElement('sbc-hero');
         hero.item = state.catalog.hero;
         viewHost.appendChild(hero);
       }
-      for (const rail of state.catalog.rails) {
+      for (const rail of state.catalog.rails || []) {
         const carousel = document.createElement('sbc-carousel');
         carousel.titleText = rail.title;
         carousel.items = rail.items;
         viewHost.appendChild(carousel);
       }
+    } else if (view === 'libraries') {
+      const libs = state.libraries || [];
+      const carousel = document.createElement('sbc-carousel');
+      carousel.titleText = `Media Libraries (${libs.length})`;
+      carousel.items = libs.map((l) => ({ id: l.id, title: l.name, kind: l.kind, rating: 'LIB', durationLabel: '' }));
+      viewHost.appendChild(carousel);
     } else if (view === 'details') {
       const details = document.createElement('sbc-content-details');
       details.item = state.catalog.selectedItem || state.catalog.hero;
@@ -73,6 +110,25 @@ export function mountMediaViews(app, rootContainer) {
       const player = document.createElement('sbc-video-player');
       player.playerState = app.playback.getState();
       viewHost.appendChild(player);
+    } else if (view === 'live-tv') {
+      const guide = document.createElement('sbc-live-tv-guide');
+      guide.channels = state.liveTv.channels;
+      guide.programs = state.liveTv.programs;
+      guide.timers = state.liveTv.timers;
+      guide.supportsDvr = caps.dvrTimers;
+      viewHost.appendChild(guide);
+    } else if (view === 'syncplay') {
+      const sp = document.createElement('sbc-syncplay-panel');
+      sp.syncState = app.syncPlay.getState();
+      viewHost.appendChild(sp);
+    } else if (view === 'downloads') {
+      const dl = document.createElement('sbc-downloads-panel');
+      dl.downloads = app.downloads.list();
+      viewHost.appendChild(dl);
+    } else if (view === 'cast') {
+      const cp = document.createElement('sbc-cast-picker');
+      cp.castState = app.cast.getState();
+      viewHost.appendChild(cp);
     } else if (view === 'search') {
       const search = document.createElement('sbc-search-view');
       search.query = state.catalog.query;
@@ -94,20 +150,23 @@ export function mountMediaViews(app, rootContainer) {
       settings.deviceInfo = {
         targetId: app.deviceContext.targetId,
         clientClass: app.deviceContext.clientClass,
-        inputMode: app.inputManager.getMode(),
+        backendId: app.backend.id,
+        capabilities: app.backend.capabilities,
         basePath: app.router.basePath,
-        packaged: app.router.packaged,
-        playbackProfile: app.deviceContext.playbackProfile,
       };
       viewHost.appendChild(settings);
+
+      const ccPrev = document.createElement('sbc-subtitle-previewer');
+      ccPrev.subtitleStyle = app.playback.getState().subtitleStyle;
+      viewHost.appendChild(ccPrev);
+    } else if (view === 'admin') {
+      const dash = document.createElement('sbc-admin-dashboard');
+      dash.serverInfo = state.adminInfo;
+      viewHost.appendChild(dash);
     } else if (view === 'auth') {
       const auth = document.createElement('sbc-auth-gate');
-      auth.setAttribute('mode', app.targetConfig.authMode || 'email');
+      auth.setAttribute('mode', caps.quickConnect ? 'quick-connect' : app.targetConfig.authMode || 'email');
       viewHost.appendChild(auth);
-    } else {
-      const fallback = document.createElement('div');
-      fallback.textContent = `Route not found: ${route.path}`;
-      viewHost.appendChild(fallback);
     }
 
     diagEl.textContent = JSON.stringify(
@@ -115,6 +174,7 @@ export function mountMediaViews(app, rootContainer) {
         app: 'best-media-software-system-ever',
         targetId: app.deviceContext.targetId,
         clientClass: app.deviceContext.clientClass,
+        backendId: app.backend.id,
         route: route.path,
         view,
         basePath: app.router.basePath,
@@ -127,38 +187,78 @@ export function mountMediaViews(app, rootContainer) {
     );
   }
 
-  // Event-driven delegation from Web Components back to composer actions
-  rootContainer.addEventListener('sbc-navigate', (e) => {
-    app.router.navigate(e.detail.path);
-  });
+  rootContainer.addEventListener('sbc-navigate', (e) => app.router.navigate(e.detail.path));
   rootContainer.addEventListener('sbc-hero-action', (e) => {
     if (e.detail.action === 'play') app.playItem(e.detail.item.id);
     else if (e.detail.action === 'details') app.openItemDetails(e.detail.item.id);
-    else if (e.detail.action === 'watchlist') {
-      app.store.dispatch('WATCHLIST/TOGGLE', e.detail.item);
-      app.store.dispatch('NOTIFICATION/PUSH', { message: `Updated watchlist: ${e.detail.item.title}` });
-    }
+    else if (e.detail.action === 'watchlist') app.toggleWatchlist(e.detail.item);
   });
   rootContainer.addEventListener('sbc-select-item', (e) => {
     if (e.detail.id) app.openItemDetails(e.detail.id);
   });
   rootContainer.addEventListener('sbc-details-action', (e) => {
     if (e.detail.action === 'play') app.playItem(e.detail.item.id);
-    else if (e.detail.action === 'watchlist') app.store.dispatch('WATCHLIST/TOGGLE', e.detail.item);
+    else if (e.detail.action === 'watchlist') app.toggleWatchlist(e.detail.item);
   });
-  rootContainer.addEventListener('sbc-player-action', (e) => {
+  rootContainer.addEventListener('sbc-player-action', async (e) => {
     const cmd = e.detail.command;
     const cur = app.playback.getState();
     if (cmd === 'toggle-play') cur.status === 'playing' ? app.playback.pause() : app.playback.play();
     else if (cmd === 'seek-back') app.playback.seek(cur.positionSec - 10);
     else if (cmd === 'seek-forward') app.playback.seek(cur.positionSec + 10);
     else if (cmd === 'toggle-cc') app.playback.setSubtitleTrack(cur.subtitleTrack === 'off' ? 'en-US' : 'off');
-    else if (cmd === 'skip') app.playback.skipActiveSegment();
-    else if (cmd === 'play-next' && cur.upNextItem) app.playItem(cur.upNextItem.id);
+    else if (cmd === 'cycle-rate') {
+      const rates = [1, 1.25, 1.5, 2, 0.75];
+      app.playback.setPlaybackRate(rates[(rates.indexOf(cur.playbackRate) + 1) % rates.length]);
+    } else if (cmd === 'download' && cur.item) {
+      await app.downloads.queueDownload(cur.item);
+      app.store.dispatch('NOTIFICATION/PUSH', { message: `Saved offline: ${cur.item.title}` });
+    } else if (cmd === 'skip') app.playback.skipActiveSegment();
+    else if (cmd === 'play-next' && cur.upNextItem) await app.playItem(cur.upNextItem.id);
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-livetv-action', async (e) => {
+    if (e.detail.action === 'tune') await app.playItem(e.detail.channelId);
+    else if (e.detail.action === 'record') await app.scheduleRecording(e.detail);
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-syncplay-action', async (e) => {
+    if (e.detail.action === 'create') await app.syncPlay.createGroup('New Watch Party');
+    else if (e.detail.action === 'join') await app.syncPlay.joinGroup(e.detail.groupId);
+    else if (e.detail.action === 'leave') await app.syncPlay.leaveGroup();
+    else if (e.detail.action === 'play' || e.detail.action === 'pause') {
+      await app.syncPlay.sendCommand(e.detail.action);
+    }
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-audio-action', (e) => {
+    const cmd = e.detail.command;
+    if (cmd === 'toggle-play') app.audioQueue.togglePlay();
+    else if (cmd === 'next') app.audioQueue.next();
+    else if (cmd === 'prev') app.audioQueue.prev();
+    else if (cmd === 'shuffle') app.audioQueue.toggleShuffle();
+    else if (cmd === 'repeat') app.audioQueue.cycleRepeat();
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-download-action', (e) => {
+    if (e.detail.action === 'remove') app.downloads.removeDownload(e.detail.itemId);
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-cast-action', (e) => {
+    if (e.detail.action === 'select') app.cast.selectTarget(e.detail.sessionId);
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-subtitle-style-change', (e) => {
+    app.playback.setSubtitleStyle(e.detail);
+    renderView();
+  });
+  rootContainer.addEventListener('sbc-admin-action', async (e) => {
+    if (e.detail.action === 'refresh-library') await app.triggerLibraryScan();
     renderView();
   });
   rootContainer.addEventListener('sbc-search', (e) => app.searchCatalog(e.detail.query));
-  rootContainer.addEventListener('sbc-profile-select', (e) => {
+  rootContainer.addEventListener('sbc-profile-select', async (e) => {
+    await app.backend.profiles.select(e.detail.profileId);
     app.store.dispatch('PROFILE/SELECT', e.detail.profileId);
     app.router.navigate('/');
   });
