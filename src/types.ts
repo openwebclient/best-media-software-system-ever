@@ -12,12 +12,16 @@ import type {
   MediaEpisode,
   MediaItem,
   PageStateSaver,
+  PersistedStorage,
   PlaybackEngine,
   PlaybackInfoResult,
   PluginRegistry,
   ProfileRecord,
+  PwaManager,
   ReactiveStore,
+  SeoMetadataManager,
   TelemetryPipeline,
+  TtsEngine,
   createAdBreakManager,
   createAudioQueue,
   createCastController,
@@ -61,6 +65,10 @@ export interface MediaServicesBundle {
   deepLinks: DeepLinkCoordinator;
   pageState: PageStateSaver;
   billing: IapBillingAdapter;
+  storage: PersistedStorage;
+  seo: SeoMetadataManager;
+  pwa: PwaManager;
+  tts: TtsEngine;
 }
 
 export interface ComposerApp extends MediaServicesBundle {

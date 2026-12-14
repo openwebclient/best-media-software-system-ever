@@ -16,6 +16,7 @@
     "quality:check": "npx build-once-spa check-quality --root .",
     "deploy:plan": "npx build-once-spa plan --mode preview --dist dist --bucket media-app-bucket --pr 1 --site-url https://media.example.com",
     "dev:edge": "node ../build-once-spa-platform/tools/local-edge-server/server.ts --dist dist",
+    "test:e2e": "npm run build && node --test tests/liveEdge.test.mjs tests/e2eVisual.test.mjs",
     "test": "npm run build:lib && node --test src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/*.test.mjs"
   },
   "dependencies": {

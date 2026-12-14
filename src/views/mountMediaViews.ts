@@ -9,6 +9,7 @@ import {
 import { buildNavItems } from '../routes.ts';
 import type { ComposerApp } from '../types.ts';
 import { bindViewEvents } from './bindViewEvents.ts';
+import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { renderActiveView, type PlayerMountContext } from './renderActiveView.ts';
 
 export interface MountMediaViewsOptions {
@@ -101,6 +102,7 @@ export function mountMediaViews(
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
 
     renderActiveView({ app, view, route, state, viewHost, playerContext });
+    devTools.sync();
 
     if (diagEl) {
       diagEl.textContent = JSON.stringify({
@@ -125,6 +127,7 @@ export function mountMediaViews(
   };
 
   windowRef?.addEventListener?.('keydown', handleKeyDown);
+  const devTools = mountDevToolsAndAutomation(app, rootContainer);
   const unbindEvents = bindViewEvents(app, rootContainer, renderView);
   const unsubRouter = app.router.subscribe(renderView);
   const unsubStore = app.store.subscribe(renderView);
@@ -135,6 +138,7 @@ export function mountMediaViews(
     if (backendSel && onSwitchBackend) {
       backendSel.removeEventListener('change', onBackendChange);
     }
+    devTools.teardown();
     unbindEvents();
     unsubRouter();
     unsubStore();

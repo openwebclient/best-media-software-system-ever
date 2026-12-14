@@ -12,10 +12,14 @@ import {
   createI18n,
   createIapBillingAdapter,
   createPageStateSaver,
+  createPersistedStorage,
   createPlaybackEngine,
+  createPwaManager,
   createReactiveStore,
+  createSeoMetadataManager,
   createSyncPlayController,
   createTelemetryPipeline,
+  createTtsEngine,
   type DeviceContext,
   type EventBus,
   type TelemetryEnvelope,
@@ -79,6 +83,14 @@ export function createMediaServices({
   const deepLinks = createDeepLinkCoordinator({ eventBus });
   const pageState = createPageStateSaver();
   const billing = createIapBillingAdapter({ targetId: targetConfig.targetId });
+  const storage = createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
+  const seo = createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' });
+  const pwa = createPwaManager({ eventBus });
+  const tts = createTtsEngine({
+    enabled: Boolean(deviceContext.isTTSEnabled),
+    locale: i18n.getLocale(),
+    eventBus,
+  });
 
   return {
     store,
@@ -97,5 +109,9 @@ export function createMediaServices({
     deepLinks,
     pageState,
     billing,
+    storage,
+    seo,
+    pwa,
+    tts,
   };
 }

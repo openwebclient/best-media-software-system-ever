@@ -23,7 +23,7 @@ Shipping one streaming client across browsers, Smart TVs, and game consoles typi
 flowchart LR
     Targets["Declarative Target Profiles (desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Strict-TS App & Release Composer (createMediaApp + composeRelease)"]
     Backends["Injected Backend Adapter DI (Streaming OTT API or Jellyfin Server API)"] --> Composer
-    SBC["shared-browser-client-components (31 Web Components, Store, Input, Shaka/Ads/QoE/Keep-Alive/IAP)"] --> Composer
+    SBC["shared-browser-client-components (33 Web Components, 14 Targets, Shaka/Ads/QoE/IAP/OEM/PWA/SEO)"] --> Composer
     BOSP["build-once-spa-platform (runtime-base-path, vite, cdk-spa-preview, deploy-cli)"] --> Composer
     Composer --> Hosted["Hosted HTTPS Releases (S3 + CloudFront OAC + PR Previews + Canary)"]
     Composer --> Packaged["Packaged Smart TV Bundles (Tizen config.xml / webOS appinfo.json + file:// fallback)"]
@@ -49,6 +49,7 @@ npm run build               # Compiles dist-lib/ + composes desktop-web release 
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
 npm test                    # Runs unit, DI backend, multi-target release, live edge & Chromium smoke tests
+npm run test:e2e            # Runs cross-route headless Chromium E2E & visual layout matrix suite
 npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
 ```
 
