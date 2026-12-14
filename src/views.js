@@ -75,6 +75,9 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
   ];
   navEl.items = navItems;
 
+  let mountedPlayerEl = null;
+  let loadedPlayerStreamUrl = null;
+
   function renderView() {
     const route = app.router.getCurrent();
     const state = app.store.getState();
@@ -83,7 +86,15 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
     navEl.activePath = route.path;
     notifsEl.notifications = state.notifications;
     audioBar.queueState = app.audioQueue.getState();
-    viewHost.innerHTML = '';
+
+    // Preserve persistent <sbc-video-player> instance while on the player view so <video> never resets!
+    if (view === 'player' && mountedPlayerEl && viewHost.contains(mountedPlayerEl)) {
+      mountedPlayerEl.playerState = app.playback.getState();
+    } else {
+      mountedPlayerEl = null;
+      loadedPlayerStreamUrl = null;
+      viewHost.innerHTML = '';
+    }
 
     if (view === 'home' || view === 'browse') {
       if (view === 'home' && state.catalog.hero) {
@@ -108,9 +119,25 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
       details.item = state.catalog.selectedItem || state.catalog.hero;
       viewHost.appendChild(details);
     } else if (view === 'player') {
-      const player = document.createElement('sbc-video-player');
-      player.playerState = app.playback.getState();
-      viewHost.appendChild(player);
+      if (!mountedPlayerEl) {
+        mountedPlayerEl = document.createElement('sbc-video-player');
+        viewHost.appendChild(mountedPlayerEl);
+      }
+      const pState = app.playback.getState();
+      mountedPlayerEl.playerState = pState;
+      const pbInfo = app.getLastPlaybackInfo?.();
+      if (pbInfo?.streamUrl && loadedPlayerStreamUrl !== pbInfo.streamUrl) {
+        loadedPlayerStreamUrl = pbInfo.streamUrl;
+        mountedPlayerEl.loadMedia({
+          streamUrl: pbInfo.streamUrl,
+          format: pbInfo.format || 'dash',
+          drm: pbInfo.drm || null,
+          deviceContext: app.deviceContext,
+          eventBus: app.eventBus,
+          subtitlesText: pbInfo.sampleSubtitlesVtt || null,
+          autoplay: true,
+        });
+      }
     } else if (view === 'live-tv') {
       const guide = document.createElement('sbc-live-tv-guide');
       guide.channels = state.liveTv.channels;
@@ -220,11 +247,11 @@ export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } =
     if (cmd === 'toggle-play') cur.status === 'playing' ? app.playback.pause() : app.playback.play();
     else if (cmd === 'seek-back') app.playback.seek(cur.positionSec - 10);
     else if (cmd === 'seek-forward') app.playback.seek(cur.positionSec + 10);
-    else if (cmd === 'toggle-cc') app.playback.setSubtitleTrack(cur.subtitleTrack === 'off' ? 'en-US' : 'off');
-    else if (cmd === 'cycle-rate') {
-      const rates = [1, 1.25, 1.5, 2, 0.75];
-      app.playback.setPlaybackRate(rates[(rates.indexOf(cur.playbackRate) + 1) % rates.length]);
-    } else if (cmd === 'download' && cur.item) {
+    else if (cmd === 'seek' && typeof e.detail.positionSec === 'number') app.playback.seek(e.detail.positionSec);
+    else if (cmd === 'set-subtitle') app.playback.setSubtitleTrack(e.detail.subtitleTrack);
+    else if (cmd === 'set-audio') app.playback.setAudioTrack(e.detail.audioTrack);
+    else if (cmd === 'set-rate') app.playback.setPlaybackRate(e.detail.rate);
+    else if (cmd === 'download' && cur.item) {
       await app.downloads.queueDownload(cur.item);
       app.store.dispatch('NOTIFICATION/PUSH', { message: `Saved offline: ${cur.item.title}` });
     } else if (cmd === 'skip') app.playback.skipActiveSegment();

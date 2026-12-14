@@ -188,6 +188,8 @@ export function createMediaApp({
     return router.navigate(`/items/${item.id}`);
   }
 
+  let lastPlaybackInfo = null;
+
   async function playItem(itemId) {
     const item = await activeBackend.catalog.getItemDetails(itemId);
     if (item.kind === 'AUDIO' && activeBackend.capabilities.audioQueue) {
@@ -200,6 +202,7 @@ export function createMediaApp({
     const playbackInfo = await activeBackend.playback.resolvePlaybackInfo(item.id, {
       lowMemoryMode: deviceContext.playbackProfile.lowMemoryMode,
     });
+    lastPlaybackInfo = playbackInfo;
     const state = playback.load(item, { playbackInfo });
     await activeBackend.playback.reportProgress({
       itemId: item.id,
@@ -333,6 +336,7 @@ export function createMediaApp({
     drm,
     inputManager,
     playback,
+    getLastPlaybackInfo: () => lastPlaybackInfo,
     audioQueue,
     syncPlay,
     downloads,

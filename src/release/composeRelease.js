@@ -89,6 +89,33 @@ export async function composeTargetRelease({
   );
   await copyDir(runtimeDist, path.join(outDir, 'vendor', 'runtime-base-path'));
 
+  // Bundle Google Shaka Player locally into the release (zero external CDN dependency)
+  const shakaCandidates = [
+    path.join(repoRoot, 'node_modules', 'shaka-player', 'dist', 'shaka-player.compiled.js'),
+    path.join(
+      repoRoot,
+      'node_modules',
+      'shared-browser-client-components',
+      'node_modules',
+      'shaka-player',
+      'dist',
+      'shaka-player.compiled.js',
+    ),
+  ];
+  for (const candidate of shakaCandidates) {
+    try {
+      await fs.access(candidate);
+      await fs.mkdir(path.join(outDir, 'vendor', 'shaka-player'), { recursive: true });
+      await fs.copyFile(
+        candidate,
+        path.join(outDir, 'vendor', 'shaka-player', 'shaka-player.compiled.js'),
+      );
+      break;
+    } catch {
+      // Try next node_modules resolution path
+    }
+  }
+
   // Write declarative target manifest consumed at runtime
   await fs.writeFile(
     path.join(outDir, 'release-target.json'),
