@@ -31,6 +31,11 @@ export async function composeTargetRelease({
   commitSha = process.env.GITHUB_SHA || '1111aaaa2222bbbb',
   ref = process.env.GITHUB_REF_NAME || 'main',
 } = {}) {
+  if (!repoRoot || !targetId || !outDir) {
+    throw new TypeError(
+      'composeTargetRelease: config must contain repoRoot, targetId, and outDir',
+    );
+  }
   const targetFile = path.join(repoRoot, 'targets', `${targetId}.json`);
   const targetConfig = JSON.parse(await fs.readFile(targetFile, 'utf8'));
 

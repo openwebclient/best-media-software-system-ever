@@ -1,28 +1,27 @@
-import {
-  getRuntimeBasePathSnapshot,
-  resolveStaticAssetUrl,
-} from '@build-once-spa/runtime-base-path';
+import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import {
   assertMediaBackendContract,
-  createClientRouter,
-  createDeviceContext,
   createEventBus,
   createInMemoryBackendAdapter,
-  createInputManager,
   registerAllComponents,
 } from 'shared-browser-client-components';
 
-import { createMediaServices } from './bootstrap/createMediaServices.js';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.js';
+import { createMediaActionsController } from './controllers/mediaActionsController.js';
+import {
+  initAppRouter,
+  initDeviceInfo,
+  initRuntimeBasePath,
+  initStoreAndPlugins,
+} from './initApp/index.js';
 import { APP_ROUTES } from './routes.js';
 
 export { APP_ROUTES };
 
 /**
- * Staged async, framework-agnostic, plain-JS media application composer.
- * Stitches `shared-browser-client-components` with ANY injected `MediaBackendContract`
- * while delegating runtime base-path & packaged `file://` behavior strictly to
- * `@build-once-spa/runtime-base-path`.
+ * Staged, framework-agnostic, plain-JS media application composer (RFC-001 §9.3).
+ * Executes four discrete gated init stages (`initRuntimeBasePath` -> `initDeviceInfo`
+ * -> `initStoreAndPlugins` -> `initAppRouter`) and binds domain actions via controller.
  */
 export function createMediaApp({
   targetConfig,
@@ -32,13 +31,14 @@ export function createMediaApp({
   lifecycle = {},
 } = {}) {
   if (!targetConfig || !targetConfig.targetId) {
-    throw new Error('createMediaApp requires a targetConfig with a valid targetId.');
+    throw new TypeError(
+      'createMediaApp: targetConfig must contain a valid targetId.',
+    );
   }
 
   const activeBackend = assertMediaBackendContract(backend);
   const eventBus = createEventBus();
   const bootStages = [];
-  let lastPlaybackInfo = null;
 
   function recordStage(stage, detail = {}) {
     const entry = { stage, timestamp: Date.now(), ...detail };
@@ -46,152 +46,39 @@ export function createMediaApp({
     eventBus.emit('app:boot-stage', entry);
   }
 
-  // Stage 1: Runtime base-path snapshot via @build-once-spa/runtime-base-path
-  const runtimeSnapshot = getRuntimeBasePathSnapshot({ runtimeGlobal });
-  recordStage('runtime-base-path', runtimeSnapshot);
-
-  // Stage 2: Platform capability inversion (DeviceContext + unified InputManager)
-  const deviceContext = createDeviceContext({
-    targetId: targetConfig.targetId,
-    overrides: targetConfig.deviceOverrides || {},
+  const runtimeSnapshot = initRuntimeBasePath({ runtimeGlobal, recordStage });
+  const { deviceContext, inputManager } = initDeviceInfo({
+    targetConfig,
+    backend: activeBackend,
+    eventBus,
     runtimeGlobal,
     lifecycle,
+    recordStage,
   });
-  const inputManager = createInputManager({ eventBus, deviceContext });
-  recordStage('device-and-backend', {
-    targetId: deviceContext.targetId,
-    clientClass: deviceContext.clientClass,
-    inputMode: inputManager.getMode(),
-    packagedRuntime: deviceContext.packagedRuntime,
-    backendId: activeBackend.id,
-  });
-
-  // Stage 3: Reactive domain services
-  const services = createMediaServices({
+  const services = initStoreAndPlugins({
     targetConfig,
     backend: activeBackend,
     deviceContext,
     eventBus,
     telemetrySinks,
+    recordStage,
   });
-  const { store, i18n, telemetry, announcer, playback, audioQueue, syncPlay, cast } = services;
-  recordStage('reactive-services', {
-    backendId: activeBackend.id,
-    flags: services.featureFlags.getAll(),
-  });
+  const router = initAppRouter({ eventBus, runtimeGlobal });
 
-  // Stage 4: Subpath-aware router delegating to @build-once-spa/runtime-base-path
-  const router = createClientRouter({ routes: APP_ROUTES, eventBus, runtimeGlobal });
+  const actions = createMediaActionsController({
+    backend: activeBackend,
+    deviceContext,
+    router,
+    ...services,
+  });
 
   async function hydrate() {
-    await hydrateFromBackend({ backend: activeBackend, store, syncPlay, cast });
-  }
-
-  async function openItemDetails(itemId) {
-    const item = await activeBackend.catalog.getItemDetails(itemId);
-    store.dispatch('STATE/PATCH', {
-      catalog: { ...store.getState().catalog, selectedItem: item },
+    await hydrateFromBackend({
+      backend: activeBackend,
+      store: services.store,
+      syncPlay: services.syncPlay,
+      cast: services.cast,
     });
-    telemetry.track('catalog:view_details', { itemId: item.id, backendId: activeBackend.id });
-    return router.navigate(`/items/${item.id}`);
-  }
-
-  async function playItem(itemId) {
-    const item = await activeBackend.catalog.getItemDetails(itemId);
-    if (item.kind === 'AUDIO' && activeBackend.capabilities.audioQueue) {
-      const queueState = audioQueue.enqueue(item, { playNow: true });
-      telemetry.track('audio:play', { itemId: item.id, backendId: activeBackend.id });
-      announcer.announce(`Playing audio ${item.title}`);
-      return queueState;
-    }
-
-    const playbackInfo = await activeBackend.playback.resolvePlaybackInfo(item.id, {
-      lowMemoryMode: deviceContext.playbackProfile.lowMemoryMode,
-    });
-    lastPlaybackInfo = playbackInfo;
-    const state = playback.load(item, { playbackInfo });
-
-    await activeBackend.playback.reportProgress({
-      itemId: item.id,
-      positionSec: state.positionSec,
-      state: state.status,
-      sessionToken: playbackInfo.sessionToken,
-      playSessionId: playbackInfo.playSessionId,
-    });
-    store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
-    telemetry.track('playback:start', {
-      itemId: item.id,
-      backendId: activeBackend.id,
-      playMethod: state.playMethod,
-      maxBitrateKbps: state.hardwareConfig.maxBitrateKbps,
-    });
-    announcer.announce(`Playing ${item.title}`);
-    router.navigate(`/watch/${item.id}`);
-    return state;
-  }
-
-  async function toggleWatchlist(item) {
-    const currentlySaved = store.getState().watchlist.some((w) => w.id === item.id);
-    await activeBackend.userData.toggleWatchlist(item.id, !currentlySaved);
-    const updated = await activeBackend.userData.getWatchlist();
-    store.dispatch('STATE/PATCH', { watchlist: updated });
-    store.dispatch('NOTIFICATION/PUSH', {
-      message: `${!currentlySaved ? 'Added to' : 'Removed from'} watchlist: ${item.title}`,
-    });
-    return updated;
-  }
-
-  async function searchCatalog(query) {
-    const results = await activeBackend.catalog.search(query);
-    store.dispatch('STATE/PATCH', {
-      catalog: { ...store.getState().catalog, query: String(query || ''), searchResults: results },
-    });
-    telemetry.track('catalog:search', { query, count: results.length, backendId: activeBackend.id });
-    return results;
-  }
-
-  async function scheduleRecording({ programId, channelId, name }) {
-    const timer = await activeBackend.liveTv.scheduleTimer({ programId, channelId, name });
-    const timers = await activeBackend.liveTv.listTimers();
-    store.dispatch('STATE/PATCH', { liveTv: { ...store.getState().liveTv, timers } });
-    store.dispatch('NOTIFICATION/PUSH', { message: `Scheduled DVR timer: ${name}` });
-    return timer;
-  }
-
-  async function triggerLibraryScan() {
-    const res = await activeBackend.admin.triggerLibraryRefresh();
-    const adminInfo = await activeBackend.admin.getServerInfo();
-    store.dispatch('STATE/PATCH', { adminInfo });
-    store.dispatch('NOTIFICATION/PUSH', { message: 'Library scan started on server.' });
-    return res;
-  }
-
-  async function upsertProfile(profile) {
-    const created = await activeBackend.profiles.upsert(profile);
-    const items = await activeBackend.profiles.list();
-    store.dispatch('STATE/PATCH', { profiles: { ...store.getState().profiles, items } });
-    store.dispatch('NOTIFICATION/PUSH', { message: `Saved profile: ${created.name}` });
-    return created;
-  }
-
-  async function removeProfile(profileId) {
-    await activeBackend.profiles.remove(profileId);
-    const items = await activeBackend.profiles.list();
-    store.dispatch('STATE/PATCH', { profiles: { ...store.getState().profiles, items } });
-    return items;
-  }
-
-  function setLocale(nextLocale) {
-    const result = i18n.setLocale(nextLocale);
-    store.dispatch('SETTINGS/UPDATE', { appLanguage: result.locale, textDirection: result.dir });
-    return result;
-  }
-
-  async function clearWatchHistory() {
-    const res = await activeBackend.userData.clearWatchHistory();
-    store.dispatch('HISTORY/CLEAR');
-    store.dispatch('NOTIFICATION/PUSH', { message: 'Watch history cleared.' });
-    return res;
   }
 
   async function boot() {
@@ -203,7 +90,7 @@ export function createMediaApp({
       initialRoute: router.getCurrent().path,
       backendId: activeBackend.id,
     });
-    telemetry.track('app:ready', {
+    services.telemetry.track('app:ready', {
       targetId: deviceContext.targetId,
       backendId: activeBackend.id,
       basePath: router.basePath,
@@ -215,7 +102,12 @@ export function createMediaApp({
       basePath: router.basePath,
       bootStages: bootStages.slice(),
     });
-    return { stop: () => stopRouter() };
+    return {
+      stop: () => {
+        stopRouter();
+        services.pluginRegistry.destroyAll();
+      },
+    };
   }
 
   return Object.freeze({
@@ -225,22 +117,13 @@ export function createMediaApp({
     deviceContext,
     eventBus,
     ...services,
-    getLastPlaybackInfo: () => lastPlaybackInfo,
+    ...actions,
     inputManager,
     router,
     boot,
     hydrateFromBackend: hydrate,
-    openItemDetails,
-    playItem,
-    toggleWatchlist,
-    searchCatalog,
-    scheduleRecording,
-    triggerLibraryScan,
-    upsertProfile,
-    removeProfile,
-    setLocale,
-    clearWatchHistory,
-    resolveAsset: (assetPath) => resolveStaticAssetUrl(assetPath, { runtimeGlobal }),
+    resolveAsset: (assetPath) =>
+      resolveStaticAssetUrl(assetPath, { runtimeGlobal }),
     getBootStages: () => bootStages.slice(),
   });
 }
