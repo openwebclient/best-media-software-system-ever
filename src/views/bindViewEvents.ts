@@ -78,8 +78,22 @@ export function bindViewEvents(
     if (typeof d?.positionSec === 'number') app.playback.seek(d.positionSec);
   });
 
-  on('sbc-player-ended', () => {
+  on<{ isLive?: boolean }>('sbc-player-ended', (d) => {
     app.playback.complete();
+    if (!d?.isLive) app.router.navigate('/end-slate');
+    renderView();
+  });
+
+  on('sbc-live-ended', () => {
+    app.store.dispatch('NOTIFICATION/PUSH', { message: 'Live broadcast ended.' });
+    app.router.navigate('/live-tv');
+    renderView();
+  });
+
+  on<{ action?: string; id?: string; item?: { id?: string } }>('sbc-endslate-action', async (d) => {
+    if ((d.action === 'play-next' || d.action === 'replay') && d.item?.id) await app.playItem(d.item.id);
+    else if (d.action === 'select-similar' && d.id) await app.openItemDetails(d.id);
+    else if (d.action === 'back') app.router.navigate('/');
     renderView();
   });
 

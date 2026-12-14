@@ -1,8 +1,19 @@
 # Best Media Software System Ever (`best-media-software-system-ever`)
 
-> **Framework-agnostic, plain-JavaScript, event-based media application composer that stitches [`shared-browser-client-components`](../shared-browser-client-components) and ANY Dependency-Injected backend (`createStreamingOttBackendAdapter` OR `createJellyfinBackendAdapter`) into viable, deployable app releases for desktop/mobile browsers, Smart TVs, and game consoles—powered natively by [`Build-Once-SPA-Platform`](https://github.com/bbcawodu/Build-Once-SPA-Platform).**
+> **Framework-agnostic, strictly typed TypeScript, event-driven media application composer that stitches [`shared-browser-client-components`](../shared-browser-client-components) and ANY Dependency-Injected backend (`createStreamingOttBackendAdapter` or `createJellyfinBackendAdapter`) into deployable releases for desktop/mobile browsers, Smart TVs, and game consoles—powered natively by [`build-once-spa-platform`](https://github.com/bbcawodu/Build-Once-SPA-Platform).**
 
-MIT-licensed, boring unbranded ("OpenClient Media"), **zero React and zero Vue**.
+MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies.
+
+---
+
+## Problems Solved
+
+Shipping one streaming client across browsers, Smart TVs, and game consoles typically forces teams into separate repos, duplicated release pipelines, and vendor-locked backends:
+
+- **Target fragmentation:** Maintaining separate builds for desktop/mobile web, Samsung Tizen, LG webOS, Hisense VIDAA, PlayStation, and Xbox duplicates routing, input handling, and packaging. Here, declarative JSON manifests under `targets/` compose all 7 target releases from one strict-TypeScript codebase.
+- **Backend lock-in:** Hardcoding API calls blocks switching between commercial SVOD/OTT backends and self-hosted Jellyfin servers. Injecting a `MediaBackendContract` into `createMediaApp()` adapts navigation, auth flows, playback negotiation, Live TV DVR, SyncPlay, Cast, and Admin views dynamically from `backend.capabilities`.
+- **Re-implemented deployment & CI infrastructure:** Every runtime base-path, subpath deep-link, AWS CloudFront + S3 OAC stack, `version.json` stamp, and live smoke gate is delegated directly to `build-once-spa-platform`.
+- **Missing production playback lifecycle:** The composer wires 6 self-registering EventBus plugins—including concurrent-stream lease keep-alive (`createStreamKeepAlivePlugin`), analytics, playback telemetry, and post-play `/end-slate` + `/live-countdown/:id` + live-end auto-exit transitions.
 
 ---
 
@@ -10,24 +21,49 @@ MIT-licensed, boring unbranded ("OpenClient Media"), **zero React and zero Vue**
 
 ```mermaid
 flowchart LR
-    Targets["Declarative Target Profiles<br/>(desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Plain-JS App & Release Composer<br/>(createMediaApp + composeRelease)"]
-    Backends["Injected Backend Adapter (DI)<br/>Streaming OTT API ⇄ Jellyfin Server API"] --> Composer
-    SBC["shared-browser-client-components<br/>(21 Web Components, Reactive Store, Input, Media/SyncPlay/LiveTV/Cast)"] --> Composer
-    BOSP["build-once-spa-platform<br/>(@build-once-spa/runtime-base-path, vite, cdk-spa-preview, deploy-cli)"] --> Composer
-    Composer --> Hosted["Hosted HTTPS Releases<br/>(S3 + CloudFront OAC + PR Previews + Canary)"]
-    Composer --> Packaged["Packaged Smart TV Bundles<br/>(Tizen config.xml / webOS appinfo.json + file:// fallback)"]
+    Targets["Declarative Target Profiles (desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Strict-TS App & Release Composer (createMediaApp + composeRelease)"]
+    Backends["Injected Backend Adapter DI (Streaming OTT API or Jellyfin Server API)"] --> Composer
+    SBC["shared-browser-client-components (28 Web Components, Store, Input, Shaka/Ads/QoE/Keep-Alive)"] --> Composer
+    BOSP["build-once-spa-platform (runtime-base-path, vite, cdk-spa-preview, deploy-cli)"] --> Composer
+    Composer --> Hosted["Hosted HTTPS Releases (S3 + CloudFront OAC + PR Previews + Canary)"]
+    Composer --> Packaged["Packaged Smart TV Bundles (Tizen config.xml / webOS appinfo.json + file:// fallback)"]
 ```
 
-## Backend Dependency Injection (OTT ⇄ Jellyfin Parity)
+---
+
+## Prerequisites
+
+- **Node.js** `>= 22.18.0` (native TypeScript type-stripping supported for `scripts/compose-release.ts` and tests)
+- **npm** `>= 10`
+- **Chromium / Google Chrome** *(optional)* — used automatically by live E2E browser smoke tests
+- **Docker** *(optional)* — for running a live local Jellyfin server via `docker-compose.jellyfin.yml`
+
+---
+
+## Getting Started
+
+```bash
+npm install
+npm run typecheck           # Strict TypeScript check (zero any / zero @ts-*)
+npm run build               # Compiles dist-lib/ + composes desktop-web release + stamps version.json
+npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
+npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
+npm test                    # Runs unit, DI backend, multi-target release, live edge & Chromium smoke tests
+npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
+```
+
+---
+
+## Backend Dependency Injection (OTT / Jellyfin Parity)
 
 Inject any adapter implementing `MediaBackendContract` into `createMediaApp({ targetConfig, backend })`:
 
-```js
+```ts
 import {
   createJellyfinBackendAdapter,
   createStreamingOttBackendAdapter,
 } from 'shared-browser-client-components';
-import { createMediaApp } from './src/index.js';
+import { createMediaApp } from './src/index.ts';
 
 // Run the exact same composed app against a Jellyfin server:
 const jellyfinApp = createMediaApp({
@@ -42,39 +78,52 @@ const ottApp = createMediaApp({
 });
 ```
 
-Views, navigation links, auth flows (`email` / `pin` / `qr` / `quick-connect`), playback negotiation (`DirectPlay`/`Transcode`/`DirectStream`), Live TV EPG + DVR timers, SyncPlay Watch Parties, Audio Queue Mini-Player, Offline Downloads, Remote Cast sessions, and Server Admin controls automatically adapt to `backend.capabilities`—and in the browser build you can switch live via `?backend=jellyfin` or `?backend=ott` (or the header switcher).
+In the browser build, switch live between adapters via `?backend=jellyfin`, `?backend=ott`, or `?backend=jellyfin-live&server=http://localhost:8096` (or using the header switcher).
 
 ---
 
-## Strict Delegation to `build-once-spa-platform` (Zero Re-Implementation)
+## Supported Targets & Packaging Modes
+
+| Target ID (`targets/*.json`) | Device Class | Packaging / Hosting Mode | Key Capabilities |
+| :--- | :--- | :--- | :--- |
+| `desktop-web` | Desktop Browser (Chrome, Firefox, Safari, Edge) | Hosted HTTPS SPA | Pointer + Keyboard, Full Admin/SyncPlay/Cast/DVR |
+| `mobile-web` | Mobile Browser (iOS Safari, Android Chrome) | Hosted HTTPS SPA | Touch + Responsive Layout, Offline Downloads |
+| `tizen` | Samsung Smart TV | Packaged `.wgt` (`config.xml`) or Hosted | TV Remote LRUD, Spatial DOM Focus, `file://` Hash Routing |
+| `webos` | LG Smart TV | Packaged `.ipk` (`appinfo.json`) or Hosted | TV Remote LRUD, Spatial DOM Focus, `file://` Hash Routing |
+| `vidaa` | Hisense Smart TV | Hosted HTTPS or Packaged TV WebView | TV Remote LRUD, Conservative MSE Buffer Profile |
+| `playstation` | PlayStation Console | Hosted HTTPS / Console WebView | W3C Gamepad API, Spatial DOM Focus |
+| `xbox` | Xbox Console | Hosted HTTPS / Console WebView | W3C Gamepad API, Spatial DOM Focus |
+
+---
+
+## Strict Delegation to `build-once-spa-platform`
 
 | Operational Requirement | Delegated Directly To | Integration Point |
 | :--- | :--- | :--- |
-| Runtime base-path, subpath routing & packaged `file://` fallback | `@build-once-spa/runtime-base-path` | `src/createMediaApp.js`, `src/browserEntry.js` |
-| Synchronous `<head>` runtime bootstrap & Vite integration | `@build-once-spa/vite` | `src/release/composeRelease.js`, `vite.config.mjs` |
+| Runtime base-path, subpath routing & packaged `file://` fallback | `@build-once-spa/runtime-base-path` | `src/initApp/initRuntimeBasePath.ts`, `src/browserEntry.ts` |
+| Synchronous `<head>` runtime bootstrap & Vite integration | `@build-once-spa/vite` | `src/release/composeRelease.ts`, `vite.config.mjs` |
 | AWS S3 + CloudFront OAC + preview gating + canary cache variance | `@build-once-spa/cdk-spa-preview` (`BuildOnceSpaConstruct`) | `infra/createMediaHostingStack.mjs` |
-| `version.json` stamping, split-cache deploy plans, live HTTP & headless Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `src/release/composeRelease.js`, `package.json` |
+| `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdgePreview.test.mjs` |
 | Reusable CI/CD PR preview & release promotion | `bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` | `.github/workflows/preview-release.yml` |
 
 ---
 
-## Quick Start
-
-```bash
-npm install
-npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
-npm run build               # Composes default desktop-web release + stamps version.json
-npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
-npm test                    # Runs DI backend, multi-target release, live edge HTTP & headless Chromium smoke tests
-npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
-```
-
 ## Connecting to a Live Local Jellyfin Server
-
-Spin up a real Jellyfin server locally and inject `createJellyfinBackendAdapter` straight into the composed app:
 
 ```bash
 docker compose -f docker-compose.jellyfin.yml up -d
 npm run build && npm run dev:edge
 # Open http://127.0.0.1:4173/?backend=jellyfin-live&server=http://localhost:8096
 ```
+
+---
+
+## Documentation
+
+- [Architecture Guide](docs/architecture.md) — staged init pipeline, 6 EventBus plugins, DI backend hydration, view/event wiring, and multi-target release composition
+- [Directory Structure](docs/directory-structure.md) — annotated map of `src/`, `targets/`, `infra/`, `scripts/`, and `tests/`
+- [Testing & CI Guide](docs/testing-and-ci.md) — unit tests, multi-target build verification, live edge E2E Chromium checks, and RFC-001 quality gates
+- [Localization Guide](docs/localization.md) — locale switching, RTL layout propagation, and `en-US` source workflow
+- [Contributing Guidelines](CONTRIBUTING.md) — strict TypeScript, RFC-001 modularity, selector discipline, and PR requirements
+- [Security Policy](SECURITY.md) — vulnerability reporting, PoC policy, and hosting security boundaries
+- [Code of Conduct](CODE_OF_CONDUCT.md) — community participation standards

@@ -1,9 +1,12 @@
 import type {
+  EndSlateItem,
   ProfileRecord,
   SbcAdminDashboard,
   SbcAuthGate,
   SbcCastPicker,
   SbcDownloadsPanel,
+  SbcEndSlate,
+  SbcLiveCountdown,
   SbcLiveTvGuide,
   SbcProfileManager,
   SbcSettingsRouter,
@@ -11,6 +14,7 @@ import type {
   SbcSyncPlayPanel,
 } from 'shared-browser-client-components';
 import {
+  selectCatalogState,
   selectLiveTvState,
   selectProfilesState,
 } from '../../selectors/index.ts';
@@ -88,4 +92,33 @@ export function renderAuthView({ app, viewHost }: ViewRendererContext): void {
       : app.targetConfig.authMode || 'email',
   );
   viewHost.appendChild(auth);
+}
+
+export function renderEndSlateView({ app, state, viewHost }: ViewRendererContext): void {
+  const pb = app.playback.getState();
+  const catalog = selectCatalogState(state);
+  const slate = document.createElement('sbc-end-slate') as SbcEndSlate;
+  const recs = (catalog.rails?.[0]?.['items'] as EndSlateItem[] | undefined) ?? [];
+  slate.endSlateData = {
+    completedItem: (pb.item as EndSlateItem | null) ?? null,
+    upNextItem: (pb.upNextItem as EndSlateItem | null) ?? null,
+    countdownSec: pb.upNextCountdownSec,
+    recommendations: recs.filter((r) => r.id !== pb.item?.id),
+  };
+  viewHost.appendChild(slate);
+}
+
+export function renderLiveCountdownView({ route, state, viewHost }: ViewRendererContext): void {
+  const liveTv = selectLiveTvState(state);
+  const prog = liveTv.programs.find((p) => p.id === route.params['id']) ?? liveTv.programs[0];
+  const countdown = document.createElement('sbc-live-countdown') as SbcLiveCountdown;
+  countdown.eventInfo = prog
+    ? {
+        id: prog.id,
+        title: prog.title,
+        startsAtIso: String(prog['startIso'] ?? new Date().toISOString()),
+        endsAtIso: prog['endIso'] ? String(prog['endIso']) : undefined,
+      }
+    : { id: 'live-default', title: 'Live Broadcast', startsAtIso: new Date().toISOString() };
+  viewHost.appendChild(countdown);
 }

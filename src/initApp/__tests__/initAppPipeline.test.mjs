@@ -20,7 +20,7 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
     assert.throws(() => createMediaActionsController({}), TypeError);
   });
 
-  it('boots all staged gates, registers all 5 Event-Bus plugins, tracks app:ready, and destroys plugins on stop()', async () => {
+  it('boots all staged gates, registers all 6 Event-Bus plugins, tracks app:ready, and destroys plugins on stop()', async () => {
     const sinkEvents = [];
     const app = createMediaApp({
       targetConfig: createTargetConfigFixture(),
@@ -32,7 +32,14 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
     const handle = await app.boot();
     assert.deepEqual(
       app.pluginRegistry.list().sort(),
-      ['app-analytics', 'player-analytics', 'player-qos', 'skip-cues', 'watch-history'],
+      [
+        'app-analytics',
+        'player-analytics',
+        'player-qos',
+        'skip-cues',
+        'stream-keep-alive',
+        'watch-history',
+      ],
     );
     assert.ok(app.getBootStages().some((s) => s.stage === 'ready'));
     assert.ok(sinkEvents.some((e) => e.eventName === 'app:ready'));

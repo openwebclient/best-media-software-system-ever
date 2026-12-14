@@ -4,6 +4,7 @@ import {
   createPlayerQoSPlugin,
   createPluginRegistry,
   createSkipCuesPlugin,
+  createStreamKeepAlivePlugin,
   createWatchHistoryPlugin,
   type DeviceContext,
   type EventBus,
@@ -97,6 +98,29 @@ export function initStoreAndPlugins({
           lowMemoryMode: deviceContext.playbackProfile?.lowMemoryMode,
         });
         return Array.isArray(info?.skipSegments) ? info.skipSegments : [];
+      },
+    }),
+  );
+
+  pluginRegistry.register(
+    createStreamKeepAlivePlugin({
+      intervalMs: 0,
+      errorManager: services.errorManager,
+      renewLease: async ({ itemId, sessionToken, positionSec }) => {
+        await backend.playback.reportProgress({
+          itemId,
+          positionSec,
+          state: 'playing',
+          sessionToken: sessionToken ?? undefined,
+        });
+        return { ok: true };
+      },
+      releaseLease: async ({ itemId, sessionToken, positionSec }) => {
+        await backend.playback.stopPlayback?.({
+          itemId,
+          positionSec,
+          sessionToken: sessionToken ?? undefined,
+        });
       },
     }),
   );

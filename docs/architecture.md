@@ -1,0 +1,59 @@
+# Architecture Guide (`best-media-software-system-ever`)
+
+## Overview
+
+`best-media-software-system-ever` is a thin, strictly typed application and release composer. It never re-implements UI widgets, media engines, or deployment infrastructure—instead, it wires `shared-browser-client-components` and `build-once-spa-platform` together around declarative per-target JSON profiles (`targets/*.json`).
+
+---
+
+## Runtime Composition Pipeline
+
+```mermaid
+flowchart TD
+    Config["Target Manifest (targets/*.json)"] --> InitBase["initRuntimeBasePath (@build-once-spa/runtime-base-path)"]
+    Config --> InitDevice["initDeviceInfo (DeviceContext + VideoCapabilityProfile)"]
+    InitBase --> InitRouter["initAppRouter (APP_ROUTES + subpath / file:// hash)"]
+    InitDevice --> InitStore["initStoreAndPlugins (ReactiveStore + 6 EventBus Plugins)"]
+    Backend["Injected MediaBackendContract (OTT or Jellyfin)"] --> Services["createMediaServices + hydrateBackend"]
+    InitStore --> Services
+    Services --> Controllers["MediaActionsController (Playback, Catalog, Account, Privacy, Admin)"]
+    Controllers --> Views["mountMediaViews + VIEW_RENDERERS + bindViewEvents"]
+    Views --> SBC["28 sbc-* Web Components"]
+```
+
+---
+
+## Staged Initialization (`src/initApp/`)
+
+`createMediaApp()` executes a deterministic, validated initialization sequence:
+
+1. **Tier-A Config Validation:** Rejects missing required target configuration with explicit `TypeError` failures before booting.
+2. **Runtime Base Path (`initRuntimeBasePath.ts`):** Resolves hosted root, PR subpath (`/previews/pr-*`), or packaged `file://` origin via `@build-once-spa/runtime-base-path`.
+3. **Device Capabilities (`initDeviceInfo.ts`):** Builds `DeviceContext` and `VideoCapabilityProfile` from the target manifest and isolated platform detectors.
+4. **Router (`initAppRouter.ts`):** Mounts `APP_ROUTES` (`src/routes.ts`), including `/`, `/browse`, `/libraries`, `/items/:id`, `/watch/:id`, `/end-slate`, `/live-tv`, `/live-countdown/:id`, `/syncplay`, `/downloads`, `/cast`, `/search`, `/watchlist`, `/history`, `/profiles`, `/plans`, `/settings`, `/admin`, and `/auth`.
+5. **Reactive Store & 6 EventBus Plugins (`initStoreAndPlugins.ts`):**
+   - `app-analytics` (`createAppAnalyticsPlugin`)
+   - `playback-analytics` (`createPlaybackAnalyticsPlugin`)
+   - `playback-telemetry` (`createPlaybackTelemetryPlugin`)
+   - `stream-keep-alive` (`createStreamKeepAlivePlugin` — automated concurrent-stream lease renewal, `409` eviction, and stop/unload release)
+   - Route/state sync and lifecycle telemetry hooks
+   - All 6 plugins tear down symmetrically on `app.stop()`.
+
+---
+
+## Views, Selectors & Lifecycle Transitions (`src/views/`, `src/selectors/`)
+
+- **Atomic Selectors (`src/selectors/`):** All view renderers read normalized catalog, watchlist, history, profiles, Live TV, and UI slices through memoized selectors.
+- **View Renderers (`src/views/renderers/`):** Pure DOM mount functions instantiate `sbc-*` Custom Elements for every route, including `renderEndSlateView` (`sbc-end-slate`) and `renderLiveCountdownView` (`sbc-live-countdown`).
+- **Symmetric Event Wiring (`src/views/bindViewEvents.ts` + `bindEcosystemEvents.ts`):**
+  - Captures bubbling `CustomEvent` messages from all 28 Web Components and returns a clean `unbind()` teardown function.
+  - Routes VOD completion (`sbc-player-ended`) to `/end-slate` and handles `sbc-endslate-action` (`play-next`, `replay`, `select-similar`, `back`).
+  - Handles live broadcast completion (`sbc-live-ended`) by pushing a user notification and auto-exiting cleanly to `/live-tv`.
+  - Calls `app.stopPlayback()` automatically whenever navigating away from `/watch/:id`.
+
+---
+
+## Multi-Target Release Composition (`src/release/`, `infra/`)
+
+- **`composeRelease.ts`:** Bundles the browser entry with `@build-once-spa/vite`, stamps `version.json` via `@build-once-spa/deploy-cli`, and emits OEM packaging metadata (`oemManifests.ts` -> Tizen `config.xml` for `.wgt`, webOS `appinfo.json` for `.ipk`) for packaged TV targets.
+- **`infra/createMediaHostingStack.mjs`:** Instantiates `BuildOnceSpaConstruct` from `@build-once-spa/cdk-spa-preview` to provision private S3 + CloudFront OAC + preview access gating + canary cache variance without duplicating CDK logic.

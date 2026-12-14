@@ -47,7 +47,9 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
       'browse',
       'libraries',
       'details',
+      'end-slate',
       'live-tv',
+      'live-countdown',
       'syncplay',
       'downloads',
       'cast',
@@ -125,5 +127,27 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
     for (const set of root.listeners.values()) {
       assert.equal(set.size, 0, 'Expected all DOM listeners to be removed on unbind()');
     }
+  });
+
+  it('routes VOD playback end to /end-slate, handles end-slate actions, and auto-exits ended live streams', async () => {
+    const root = createMockEventTarget();
+    const unbind = bindViewEvents(app, root, () => {});
+
+    const hero = app.store.getState().catalog.hero;
+    await app.playItem(hero.id);
+    await root.dispatch('sbc-player-ended', {});
+    assert.equal(app.router.getCurrent().path, '/end-slate');
+    assert.equal(app.router.getCurrent().matched?.view, 'end-slate');
+
+    await root.dispatch('sbc-endslate-action', { action: 'back' });
+    assert.equal(app.router.getCurrent().path, '/');
+    assert.equal(app.router.getCurrent().matched?.view, 'home');
+
+    await root.dispatch('sbc-live-ended', { reason: 'broadcast-complete' });
+    assert.equal(app.router.getCurrent().path, '/live-tv');
+    assert.equal(app.router.getCurrent().matched?.view, 'live-tv');
+    assert.ok(app.store.getState().notifications.some((n) => n.message.includes('Live broadcast ended')));
+
+    unbind();
   });
 });
