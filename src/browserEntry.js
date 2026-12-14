@@ -6,7 +6,7 @@ import {
 } from 'shared-browser-client-components';
 
 import { createMediaApp } from './src/createMediaApp.js';
-import { mountMediaViews } from './src/views.js';
+import { mountMediaViews } from './src/views/index.js';
 
 let unmountViews = null;
 let stopApp = null;

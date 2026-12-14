@@ -1,14 +1,14 @@
-import { buildNavItems } from './routes.js';
-import { bindViewEvents } from './views/bindViewEvents.js';
-import { renderActiveView } from './views/renderActiveView.js';
+import { buildNavItems } from '../routes.js';
+import { bindViewEvents } from './bindViewEvents.js';
+import { renderActiveView } from './renderActiveView.js';
 
-/**
- * Mounts the plain-JS application shell and wires reactive view updates +
- * bubbling Web Component events to the composed media app.
- */
-export function mountMediaViews(app, rootContainer, { onSwitchBackend = null } = {}) {
+export function mountMediaViews(
+  app,
+  rootContainer,
+  { onSwitchBackend = null } = {},
+) {
   if (!rootContainer) {
-    throw new Error('mountMediaViews requires a root DOM container.');
+    throw new TypeError('mountMediaViews requires a root DOM container.');
   }
 
   const inset = app.deviceContext.safeAreaInsetPx || 0;
