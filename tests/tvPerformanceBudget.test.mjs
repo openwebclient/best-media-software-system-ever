@@ -1,0 +1,76 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import zlib from 'node:zlib';
+import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createTargetConfigFixture } from '../src/__tests__/fixtures.mjs';
+import { createMediaApp } from '../src/createMediaApp.ts';
+import { bindViewEvents } from '../src/views/bindViewEvents.ts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+async function measureComposerGzipKb(dir) {
+  const chunks = [];
+  let raw = 0;
+  async function walk(cur) {
+    const entries = await fs.readdir(cur, { withFileTypes: true });
+    for (const e of entries) {
+      if (e.name === '__tests__' || e.name === '__fixtures__') continue;
+      const full = path.join(cur, e.name);
+      if (e.isDirectory()) await walk(full);
+      else if (e.name.endsWith('.js')) {
+        const buf = await fs.readFile(full);
+        chunks.push(buf);
+        raw += buf.length;
+      }
+    }
+  }
+  await walk(dir);
+  const gzip = chunks.length > 0 ? zlib.gzipSync(Buffer.concat(chunks), { level: 9 }).length : 0;
+  return { rawKb: Number((raw / 1024).toFixed(2)), gzipKb: Number((gzip / 1024).toFixed(2)) };
+}
+
+describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () => {
+  it('keeps the entire 7-target composer shell under 30 KB gzipped and leaks 0 listeners/plugins across 50 boot+route cycles', async () => {
+    const size = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'));
+    assert.ok(size.gzipKb > 0 && size.gzipKb <= 30, `Composer dist-lib gzip ${size.gzipKb}KB exceeded 30KB Smart TV budget`);
+
+    const listeners = new Map();
+    const mockRoot = {
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type).add(fn);
+      },
+      removeEventListener(type, fn) {
+        listeners.get(type)?.delete(fn);
+      },
+    };
+
+    const routes = ['/', '/browse', '/libraries', '/calendar', '/lists', '/music', '/books', '/admin', '/settings'];
+    const heapBefore = process.memoryUsage().heapUsed;
+
+    for (let i = 0; i < 50; i += 1) {
+      const app = createMediaApp({
+        targetConfig: createTargetConfigFixture(),
+        backend: createInMemoryBackendAdapter({ flavor: i % 2 === 0 ? 'jellyfin' : 'ott' }),
+        runtimeGlobal: { location: { protocol: 'https:', pathname: '/' } },
+      });
+      const handle = await app.boot();
+      const unbind = bindViewEvents(app, mockRoot, () => {});
+      app.router.navigate(routes[i % routes.length]);
+      unbind();
+      handle.stop();
+      assert.equal(app.pluginRegistry.list().length, 0, 'All 7 EventBus plugins must tear down on stop()');
+    }
+
+    let remainingListeners = 0;
+    for (const set of listeners.values()) remainingListeners += set.size;
+    assert.equal(remainingListeners, 0, `Expected 0 leaked DOM listeners after 50 cycles, found ${remainingListeners}`);
+
+    const heapDeltaMb = (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024);
+    assert.ok(heapDeltaMb < 40, `Unexpected heap growth after 50 boot+route cycles: ${heapDeltaMb.toFixed(2)} MB`);
+  });
+});

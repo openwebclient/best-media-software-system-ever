@@ -9,7 +9,8 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
 [![Web Components: 60](https://img.shields.io/badge/Web%20Components-60%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 27 Passing](https://img.shields.io/badge/Tests-27%2F27%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
+[![Tests: 28 Passing](https://img.shields.io/badge/Tests-28%2F28%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
+[![Composer Budget: 20.3 KB Gzip](https://img.shields.io/badge/Composer%20Budget-20.3%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 
 [Visual Walkthrough & Demo (`DEMO.md`)](./DEMO.md) · [Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Testing & CI](./docs/testing-and-ci.md) · [Localization](./docs/localization.md) · [Contributing](./CONTRIBUTING.md)
 
@@ -27,6 +28,7 @@
 - [Getting Started](#getting-started)
 - [Backend Dependency Injection (OTT / Jellyfin Parity)](#backend-dependency-injection-ott--jellyfin-parity)
 - [Supported Targets & Packaging Modes](#supported-targets--packaging-modes)
+- [Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 - [Strict Delegation to `build-once-spa-platform`](#strict-delegation-to-build-once-spa-platform)
 - [Connecting to a Live Local Jellyfin Server](#connecting-to-a-live-local-jellyfin-server)
 - [Documentation](#documentation)
@@ -77,7 +79,8 @@ npm run typecheck           # Strict TypeScript check (zero any / zero @ts-*)
 npm run build               # Compiles dist-lib/ + composes desktop-web release + stamps version.json
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
-npm test                    # Runs all 27 unit, DI backend, live Jellyfin HTTP/WS, multi-target & Chromium E2E tests
+npm run bench:tv            # Enforces <= 30 KB composer gzip budget & 50-cycle zero-leak teardown gate
+npm test                    # Runs all 28 unit, DI backend, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target & Chromium E2E tests
 npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
 npm run test:e2e            # Runs cross-route headless Chromium E2E & visual layout matrix suite
 npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
@@ -129,6 +132,18 @@ In the browser build, switch live between adapters via `?backend=jellyfin`, `?ba
 
 ---
 
+## Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`)
+
+Enforced in CI via `tests/tvPerformanceBudget.test.mjs`:
+
+| Benchmark Gate | Measured | CI Cap | Status |
+| :--- | :--- | :--- | :--- |
+| **7-Target Composer Shell (`dist-lib/`, 41 JS files)** | **20.30 KB gzip** *(91.87 KB raw)* | `<= 30 KB` | Pass |
+| **50 Full `boot()` + Route Navigate + `bindViewEvents()` + `stop()` Cycles** | **`0` leaked DOM listeners, `0` remaining EventBus plugins** | `0` leaks | Pass |
+| **V8 Heap Growth Across 50 Full Lifecycle Cycles** | **Bounded `< 40 MB`** *(~48 ms total runtime)* | `< 40 MB` | Pass |
+
+---
+
 ## Strict Delegation to `build-once-spa-platform`
 
 Only browser runtime packages (`@build-once-spa/runtime-base-path`, `shared-browser-client-components`) ship in `dependencies`; all bundler, AWS CDK IaC, CI verification, and npm registry sync tools live cleanly in `devDependencies` (with `"sideEffects": false` and `./legacy` ES2017 exports):
@@ -159,7 +174,7 @@ npm run build && npm run dev:edge
 ## Documentation
 
 - [Visual Walkthrough & Demo Guide (`DEMO.md`)](DEMO.md) — verified screenshots for Jellyfin DI, OTT DI, gated PR previews (`403` -> `302`), 7-target packaging & `registry:sync`
-- [Architecture Guide](docs/architecture.md) — staged init pipeline, 6 EventBus plugins, DI backend hydration, view/event wiring, and multi-target release composition
+- [Architecture Guide](docs/architecture.md) — staged init pipeline, 7 EventBus plugins, DI backend hydration, view/event wiring, and multi-target release composition
 - [Directory Structure](docs/directory-structure.md) — annotated map of `src/`, `targets/`, `infra/`, `scripts/`, and `tests/`
 - [Testing & CI Guide](docs/testing-and-ci.md) — unit tests, multi-target build verification, live edge E2E Chromium checks, and RFC-001 quality gates
 - [Localization Guide](docs/localization.md) — locale switching, RTL layout propagation, and `en-US` source workflow

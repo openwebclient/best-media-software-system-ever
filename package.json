@@ -38,6 +38,7 @@
     "test:coverage": "npm run build:lib && node --test --experimental-test-coverage src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/views/__tests__/*.test.mjs",
     "test:e2e": "npm run build && node --test tests/liveEdge.test.mjs tests/e2eVisual.test.mjs",
     "test:jellyfin-live": "node --test tests/liveJellyfinIntegration.test.mjs",
+    "bench:tv": "npm run build:lib && node --test tests/tvPerformanceBudget.test.mjs",
     "test": "npm run build:lib && node --test src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/*.test.mjs"
   },
   "dependencies": {

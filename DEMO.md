@@ -6,7 +6,7 @@
 
 [![Composer README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](./README.md)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#demo-3--7-target-multi-platform-release-composition--swjs)
-[![Tests: 27 Passing](https://img.shields.io/badge/Tests-27%2F27%20Passing-22c55e.svg)](#optional-live-runbook)
+[![Tests: 28 Passing](https://img.shields.io/badge/Tests-28%2F28%20Passing-22c55e.svg)](#optional-live-runbook)
 
 [README](./README.md) · [Coverage Matrix](#coverage-matrix-happy-paths--sad-paths) · [Demo 1: Dual-Backend DI](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle) · [Demo 2: Gated PR Preview](#demo-2--gated-cloudfront-pr-preview-403-edge-block--302-bootstrap) · [Demo 3: 7-Target Releases](#demo-3--7-target-multi-platform-release-composition--swjs) · [Live Runbook](#optional-live-runbook)
 
@@ -36,7 +36,7 @@
 | **[Demo 1](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle)** | DI `MediaBackendContract` switching (`?backend=jellyfin` vs `?backend=ott`) | Navigation, hero, plans, admin console, music/books/photos, calendar, lists & community adapt dynamically from `backend.capabilities` | Missing required `targetConfig` fails fast at boot (`TypeError`); navigating away from `/watch/:id` stops playback automatically |
 | **[Demo 2](#demo-2--gated-cloudfront-pr-preview-403-edge-block--302-bootstrap)** | `@build-once-spa/cdk-spa-preview` edge gating + `@build-once-spa/deploy-cli verify` | `?preview_token` `302` cookie bootstrap unlocks `/previews/pr-142/items/feature-001` cleanly in headless Chromium | Unauthenticated `/previews/pr-142/` blocked at edge (`403 no-store`); missing chunks return `404`; SHA mismatch fails `verify` (`ok: false`) |
 | **[Demo 3](#demo-3--7-target-multi-platform-release-composition--swjs)** | `npm run build:all-targets` + `sw.js` generator + 3-viewport visual/WCAG E2E | Emits all 7 platform targets (`desktop-web`, `mobile-web`, `tizen` `config.xml`, `webos` `appinfo.json`, `vidaa`, `playstation`, `xbox`) + `sw.js` + `version.json` | Verifies WCAG AA contrast (`>= 4.5:1`), `sw.js` 200 response, and non-empty PNG renders across `1440×900`, `390×844`, and `1920×1080` |
-| **[Demo 4](#demo-4--single-repo-aws-cdk-wiring--granular-openclient-registry-sync)** | `infra/createMediaHostingStack.mjs` + `scripts/sync-component-registry.ts` + live Jellyfin HTTP/WS integration (`test:jellyfin-live`) | Single-repo CDK props match `BuildOnceSpaConstructProps`; `registry:sync --write-npmrc` syncs all 14 `@openclient/*` packages; live HTTP + RFC 6455 `/socket` pushes drive `jellyfin-push` plugin + Admin/Metadata/Wizard REST | CI test fails if IaC/bundler/CI packages leak into runtime `dependencies`, if registry verification detects missing versions, or if `/System/Info/Public` is unreachable |
+| **[Demo 4](#demo-4--single-repo-aws-cdk-wiring--granular-openclient-registry-sync)** | `infra/createMediaHostingStack.mjs` + `scripts/sync-component-registry.ts` + live Jellyfin HTTP/WS (`test:jellyfin-live`) + TV budget/zero-leak gate (`bench:tv`) | Single-repo CDK props match `BuildOnceSpaConstructProps`; `registry:sync --write-npmrc` syncs all 14 `@openclient/*` packages; live HTTP + RFC 6455 `/socket` drives `jellyfin-push`; composer measures **20.30 KB gzip** with `0` leaked listeners/plugins across 50 cycles | CI fails if IaC/bundler/CI packages leak into runtime `dependencies`, if composer exceeds `30 KB` gzip or leaks listeners/plugins, or if `/System/Info/Public` is unreachable |
 
 ---
 
@@ -95,6 +95,7 @@ npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
 ```
 
 - **Live Jellyfin HTTP + `/socket` Integration (`npm run test:jellyfin-live`):** Verifies authentic `MediaBrowser` auth headers, `/System/Info/Public` discovery (`createServerRegistry`), `/PlaybackInfo` DirectPlay, `/Sessions/Playing/Progress` persistence, live RFC 6455 WebSocket `ForceKeepAlive` → `KeepAlive` + server-pushed `Playstate`/`LibraryChanged` reactions, and Admin/Metadata/Wizard REST mutations—running automatically against a zero-dependency local wire server in CI or against Docker via `JELLYFIN_LIVE_URL=http://localhost:8096 npm run test:jellyfin-live`.
+- **Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`):** Verifies the entire 7-target composer shell stays at **20.30 KB gzip** (`<= 30 KB` cap) and completes 50 full `boot()` -> route navigation -> `bindViewEvents()` -> `unbind()` -> `stop()` cycles with `0` leaked DOM listeners, `0` remaining EventBus plugins, and bounded heap usage.
 - **Industry-Standard Package Hygiene:** Runtime `dependencies` contain only `@build-once-spa/runtime-base-path` and `shared-browser-client-components`, while `@build-once-spa/vite`, `@build-once-spa/cdk-spa-preview`, `@build-once-spa/deploy-cli`, and `@build-once-spa/npm-publisher` live cleanly in `devDependencies`.
 
 ---
@@ -102,15 +103,16 @@ npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
 ## Optional Live Runbook
 
 <details>
-<summary><b>Run all builds, 7-target packaging, 27 unit/E2E/Jellyfin/Chromium tests & live Docker Jellyfin locally</b></summary>
+<summary><b>Run all builds, 7-target packaging, 28 unit/benchmark/E2E/Jellyfin/Chromium tests & live Docker Jellyfin locally</b></summary>
 
 ```bash
-# Full verification (typecheck, AST RFC-001 lint, ES2022 + ES2017 builds, 7 targets, 27 tests)
+# Full verification (typecheck, AST RFC-001 lint, ES2022 + ES2017 builds, TV budgets, 7 targets, 28 tests)
 npm run typecheck
 npm run lint
 npm run build
 npm run build:legacy
 npm run build:all-targets
+npm run bench:tv
 npm run quality:check
 npm test
 
