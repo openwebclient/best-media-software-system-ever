@@ -95,6 +95,7 @@ export interface ComposerApp extends MediaServicesBundle {
   openItemDetails(itemId: string): Promise<unknown>;
   playItem(itemId: string, opts?: { upNextItem?: Record<string, unknown> | null }): Promise<unknown>;
   playEpisode(item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, episode: MediaEpisode | null | undefined): Promise<unknown>;
+  playNetworkUrl(rawUrl: string, opts?: { streamGatewayUrl?: string | null; autoplay?: boolean; title?: string }): Promise<unknown>;
   stopPlayback(): Promise<unknown>;
   searchCatalog(query: string): Promise<MediaItem[]>;
   toggleWatchlist(item: { id: string; title?: string }): Promise<MediaItem[]>;

@@ -25,8 +25,9 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.infra.json --noEmit",
     "lint": "node ../build-once-spa-platform/tools/lint-rfc001.ts --no-frameworks .",
+    "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
     "build:lib": "tsc",
     "build:legacy": "tsc -p tsconfig.legacy.json",
     "build": "npm run build:lib && node scripts/compose-release.ts --target desktop-web",
@@ -41,6 +42,7 @@
     "test:coverage:gate": "npm run build:lib && node ../build-once-spa-platform/tools/check-coverage-gate.ts --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**' --exclude '**/__fixtures__/**' -- src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/ssr/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/composer.test.mjs tests/liveJellyfinIntegration.test.mjs tests/securityPlaneIntegration.test.mjs tests/tvPerformanceBudget.test.mjs",
     "test:e2e": "npm run build && node --test tests/liveEdge.test.mjs tests/e2eVisual.test.mjs tests/ssrChromiumHydration.test.mjs",
     "test:jellyfin-live": "node --test tests/liveJellyfinIntegration.test.mjs",
+    "test:cdk": "node --test tests/jellyfinHostStack.test.mjs",
     "bench:tv": "npm run build:lib && node --test tests/tvPerformanceBudget.test.mjs",
     "test": "npm run build:lib && node --test src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/ssr/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/*.test.mjs"
   },
@@ -54,6 +56,8 @@
     "@build-once-spa/npm-publisher": "file:../build-once-spa-platform/packages/npm-publisher",
     "@build-once-spa/vite": "file:../build-once-spa-platform/packages/vite-adapter",
     "@types/node": "^22.10.2",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
     "typescript": "^5.9.3"
   },
   "keywords": [

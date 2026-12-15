@@ -7,7 +7,7 @@
 [![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
 [![Locales: 7 Built-In](https://img.shields.io/badge/Locales-7%20Built--In%20%2B%20RTL-22c55e.svg)](#runtime-locale--rtl-propagation)
 
-[README](../README.md) · [Architecture](./architecture.md) · [Testing & CI](./testing-and-ci.md)
+[<kbd>&nbsp;README&nbsp;</kbd>](../README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./architecture.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](./testing-and-ci.md)
 
 </div>
 

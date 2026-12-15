@@ -4,7 +4,7 @@
 
 **10-minute guided map for new engineers: staged app bootstrap, multi-backend DI, thin view composers, runtime-agnostic SSR, and 7-target release packaging.**
 
-[Back to README](./README.md) · [Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Demo](./DEMO.md)
+[<kbd>&nbsp;Back to README&nbsp;</kbd>](./README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./docs/architecture.md) [<kbd>&nbsp;Directory Map&nbsp;</kbd>](./docs/directory-structure.md) [<kbd>&nbsp;Demo&nbsp;</kbd>](./DEMO.md)
 
 </div>
 

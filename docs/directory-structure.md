@@ -8,7 +8,7 @@
 [![Architecture](https://img.shields.io/badge/Docs-Architecture-6366f1.svg)](./architecture.md)
 [![RFC-001 Compliant](https://img.shields.io/badge/RFC--001-%3C%3D150%20LOC%20%7C%20Barrels-22c55e.svg)](../CONTRIBUTING.md)
 
-[README](../README.md) · [Architecture](./architecture.md) · [Testing & CI](./testing-and-ci.md) · [Localization](./localization.md)
+[<kbd>&nbsp;README&nbsp;</kbd>](../README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./architecture.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](./testing-and-ci.md) [<kbd>&nbsp;Localization&nbsp;</kbd>](./localization.md)
 
 </div>
 

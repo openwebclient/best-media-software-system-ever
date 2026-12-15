@@ -8,7 +8,7 @@
 [![Directory Structure](https://img.shields.io/badge/Docs-Directory%20Map-6366f1.svg)](./directory-structure.md)
 [![Testing & CI](https://img.shields.io/badge/Docs-Testing%20%26%20CI-22c55e.svg)](./testing-and-ci.md)
 
-[README](../README.md) · [Directory Structure](./directory-structure.md) · [Testing & CI](./testing-and-ci.md) · [Localization](./localization.md)
+[<kbd>&nbsp;README&nbsp;</kbd>](../README.md) [<kbd>&nbsp;Directory Structure&nbsp;</kbd>](./directory-structure.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](./testing-and-ci.md) [<kbd>&nbsp;Localization&nbsp;</kbd>](./localization.md)
 
 </div>
 

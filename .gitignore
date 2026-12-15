@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-docs/
 dist-lib/
 dist-legacy/
 coverage/

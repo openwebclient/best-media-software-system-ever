@@ -80,6 +80,13 @@ export function bindViewEvents(
     if (typeof d?.positionSec === 'number') app.playback.seek(d.positionSec);
   });
 
+  on<{ url?: string; streamGatewayUrl?: string }>('sbc-player-open-url', async (d) => {
+    if (d?.url) {
+      await app.playNetworkUrl(d.url, { streamGatewayUrl: d.streamGatewayUrl, autoplay: true });
+      renderView();
+    }
+  });
+
   on<{ isLive?: boolean }>('sbc-player-ended', (d) => {
     app.playback.complete();
     if (!d?.isLive) app.router.navigate('/end-slate');

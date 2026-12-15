@@ -13,6 +13,7 @@ import type {
 } from 'shared-browser-client-components';
 import { selectActiveProfile, selectCatalogState } from '../selectors/index.ts';
 import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
+import { createPlayNetworkUrlAction } from './networkPlaybackAction.ts';
 import { isMatureRatingBlocked, startInitialAdPod } from './playbackPolicyHelpers.ts';
 
 /** Dependencies required to execute catalog navigation, search, DRM/ad-aware playback, and stop actions. */
@@ -143,5 +144,21 @@ export function createPlaybackAndCatalogActions({
     return results;
   }
 
-  return { getLastPlaybackInfo: () => lastPlaybackInfo, openItemDetails, playItem, playEpisode, stopPlayback, searchCatalog };
+  const playNetworkUrl = createPlayNetworkUrlAction({
+    store,
+    router,
+    telemetry,
+    announcer,
+    playback,
+  });
+
+  return {
+    getLastPlaybackInfo: () => lastPlaybackInfo,
+    openItemDetails,
+    playItem,
+    playEpisode,
+    playNetworkUrl,
+    stopPlayback,
+    searchCatalog,
+  };
 }

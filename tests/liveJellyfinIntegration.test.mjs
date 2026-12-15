@@ -162,11 +162,41 @@ describe('Live End-to-End Jellyfin Server REST + /socket WebSocket Integration',
   it('runs real HTTP discovery, MediaBrowser auth, playback persistence, admin/metadata/wizard REST & live /socket pushes', async () => {
     const externalUrl = process.env.JELLYFIN_LIVE_URL;
     if (externalUrl) {
-      // Live Docker Jellyfin smoke path (docker compose -f docker-compose.jellyfin.yml up -d)
+      // Live Docker or AWS CloudFront Jellyfin integration path
       const registry = createServerRegistry();
       const ping = await registry.pingServer(externalUrl);
       assert.equal(ping.ok, true, `Expected reachable Jellyfin server at ${externalUrl}`);
       assert.ok(ping.version, 'Expected Jellyfin server version from /System/Info/Public');
+
+      const liveUser = process.env.JELLYFIN_LIVE_USER;
+      const livePass = process.env.JELLYFIN_LIVE_PASS;
+      if (liveUser && livePass !== undefined) {
+        const liveBackend = createJellyfinBackendAdapter({ serverUrl: externalUrl });
+        const auth = await liveBackend.auth.signInWithPassword({ username: liveUser, password: livePass });
+        assert.equal(auth.authenticated, true, 'Expected live MediaBrowser authentication to succeed');
+
+        const libraries = await liveBackend.catalog.getLibraries();
+        assert.ok(Array.isArray(libraries), 'Expected Jellyfin libraries array');
+
+        const liveApp = createMediaApp({
+          targetConfig: createTargetConfigFixture(),
+          backend: liveBackend,
+          runtimeGlobal: { location: { protocol: 'https:', pathname: '/' } },
+        });
+        const liveHandle = await liveApp.boot();
+        const firstItem = liveApp.store.getState().catalog.hero;
+        if (firstItem?.id) {
+          const playInfo = await liveApp.playItem(firstItem.id);
+          assert.ok(playInfo.playMethod, 'Expected PlaybackInfo playMethod from live Jellyfin');
+        }
+
+        const liveSocket = liveBackend.connectSocket({ eventBus: liveApp.eventBus });
+        liveSocket.connect();
+        await new Promise((r) => setTimeout(r, 300));
+        assert.equal(liveSocket.isConnected(), true, 'Expected live /socket WebSocket connection');
+        liveSocket.disconnect();
+        liveHandle.stop();
+      }
       return;
     }
 
