@@ -20,16 +20,16 @@ function createSelectedBackend(
   if (mode === 'jellyfin-live') {
     return createJellyfinBackendAdapter({
       serverUrl: serverOverride || 'http://localhost:8096',
-    }) as unknown as ComposedBackendAdapter;
+    });
   }
   if (mode === 'ott-live') {
     return createStreamingOttBackendAdapter({
       baseUrl: serverOverride || 'https://api.ott.example.com',
-    }) as unknown as ComposedBackendAdapter;
+    });
   }
   return createInMemoryBackendAdapter({
     flavor: mode === 'ott' ? 'ott' : 'jellyfin',
-  }) as unknown as ComposedBackendAdapter;
+  });
 }
 
 async function startWithMode(mode: string, serverOverride: string | null = null): Promise<void> {

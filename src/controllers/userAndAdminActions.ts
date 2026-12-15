@@ -60,7 +60,7 @@ export function createUserAndAdminActions({
   }
 
   async function cancelRecording(timerId: string) {
-    const res = await backend.liveTv.cancelTimer(timerId);
+    const res = await backend.liveTv.cancelTimer?.(timerId);
     const timers = await backend.liveTv.listTimers();
     store.dispatch('STATE/PATCH', {
       liveTv: { ...selectLiveTvState(store.getState()), timers },

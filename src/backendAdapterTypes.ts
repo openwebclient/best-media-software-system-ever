@@ -2,7 +2,6 @@ import type {
   BackendCapabilities,
   CastBackendLike,
   DownloadBackendLike,
-  DrmConfigInput,
   HomeFeedResult,
   MediaItem,
   PlaybackInfoResult,
@@ -32,7 +31,7 @@ export interface ComposedBackendAdapter {
   catalog: {
     getLibraries(): Promise<LibraryRecord[]>;
     getHomeFeed(): Promise<HomeFeedResult>;
-    getItemDetails(itemId: string): Promise<MediaItem>;
+    getItemDetails(itemId: string): Promise<MediaItem | null>;
     search(query: string): Promise<MediaItem[]>;
   };
   userData: {
@@ -41,16 +40,16 @@ export interface ComposedBackendAdapter {
     clearWatchHistory(): Promise<unknown>;
   };
   playback: {
-    resolvePlaybackInfo(itemId: string, opts?: { lowMemoryMode?: boolean }): Promise<PlaybackInfoResult & { drm?: DrmConfigInput | null }>;
+    resolvePlaybackInfo(itemId: string, opts?: { lowMemoryMode?: boolean }): Promise<PlaybackInfoResult>;
     reportProgress(args: { itemId: string; positionSec: number; state?: string; sessionToken?: string; playSessionId?: string | null }): Promise<unknown>;
     stopPlayback?(args: { itemId: string; positionSec: number; sessionToken?: string; playSessionId?: string | null }): Promise<unknown>;
   };
   liveTv: {
     getChannels(): Promise<LiveTvSlice['channels']>;
-    getGuide(): Promise<LiveTvSlice['programs']>;
-    listTimers(): Promise<LiveTvSlice['timers']>;
+    getGuide(): Promise<unknown[]>;
+    listTimers(): Promise<unknown[]>;
     scheduleTimer(args: { programId?: string; channelId?: string; name?: string }): Promise<{ id?: string; [key: string]: unknown }>;
-    cancelTimer(timerId: string): Promise<unknown>;
+    cancelTimer?(timerId: string): Promise<unknown>;
   };
   syncPlay: SyncPlayBackendLike['syncPlay'];
   sessions: CastBackendLike['sessions'];

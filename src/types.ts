@@ -3,7 +3,6 @@ import type {
   ClientRouter,
   DeepLinkCoordinator,
   DeviceContext,
-  DrmConfigInput,
   EventBus,
   FeatureFlags,
   I18nInstance,
@@ -84,7 +83,7 @@ export interface ComposerApp extends MediaServicesBundle {
   hydrateFromBackend(): Promise<void>;
   resolveAsset(assetPath: string): string;
   getBootStages(): Array<Record<string, unknown>>;
-  getLastPlaybackInfo(): (PlaybackInfoResult & { drm?: DrmConfigInput | null }) | null;
+  getLastPlaybackInfo(): PlaybackInfoResult | null;
   openItemDetails(itemId: string): Promise<unknown>;
   playItem(itemId: string, opts?: { upNextItem?: Record<string, unknown> | null }): Promise<unknown>;
   playEpisode(item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, episode: MediaEpisode | null | undefined): Promise<unknown>;

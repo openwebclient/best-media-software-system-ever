@@ -14,7 +14,7 @@ export function initRuntimeBasePath({
 }: InitRuntimeBasePathOptions = {}) {
   const runtimeSnapshot = getRuntimeBasePathSnapshot({ runtimeGlobal });
   if (typeof recordStage === 'function') {
-    recordStage('runtime-base-path', runtimeSnapshot as unknown as Record<string, unknown>);
+    recordStage('runtime-base-path', { ...runtimeSnapshot });
   }
   return runtimeSnapshot;
 }

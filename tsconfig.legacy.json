@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "outDir": "./dist-legacy",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false
+  }
+}

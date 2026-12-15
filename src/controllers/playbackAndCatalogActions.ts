@@ -2,7 +2,6 @@ import type {
   AccessibilityAnnouncer,
   ClientRouter,
   DeviceContext,
-  DrmConfigInput,
   MediaEpisode,
   PlaybackEngine,
   PlaybackInfoResult,
@@ -42,12 +41,13 @@ export function createPlaybackAndCatalogActions({
   drm,
   adBreakManager,
 }: PlaybackAndCatalogDeps) {
-  let lastPlaybackInfo: (PlaybackInfoResult & { drm?: DrmConfigInput | null }) | null = null;
+  let lastPlaybackInfo: PlaybackInfoResult | null = null;
 
   async function openItemDetails(itemId: string) {
     const item = await backend.catalog.getItemDetails(itemId);
+    if (!item) return null;
     store.dispatch('STATE/PATCH', {
-      catalog: { ...selectCatalogState(store.getState()), selectedItem: item as unknown as Record<string, unknown> },
+      catalog: { ...selectCatalogState(store.getState()), selectedItem: { ...item } },
     });
     telemetry.track('catalog:view_details', { itemId: item.id, backendId: backend.id });
     return router.navigate(`/items/${item.id}`);
@@ -58,6 +58,7 @@ export function createPlaybackAndCatalogActions({
     { upNextItem = null }: { upNextItem?: Record<string, unknown> | null } = {},
   ) {
     const item = await backend.catalog.getItemDetails(itemId);
+    if (!item) return null;
     const currentState = store.getState();
     const activeProfile = selectActiveProfile(currentState);
     if (activeProfile?.isKids && MATURE_RATINGS.has(String(item.rating || '').toUpperCase()) && !currentState.maturityUnlocked) {
@@ -67,7 +68,7 @@ export function createPlaybackAndCatalogActions({
     }
 
     if (item.kind === 'AUDIO' && backend.capabilities.audioQueue) {
-      const queueState = audioQueue.enqueue(item as unknown as Record<string, unknown>, { playNow: true });
+      const queueState = audioQueue.enqueue({ ...item }, { playNow: true });
       telemetry.track('audio:play', { itemId: item.id, backendId: backend.id });
       announcer.announce(`Playing audio ${item.title}`);
       return queueState;

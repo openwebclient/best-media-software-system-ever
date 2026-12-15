@@ -45,7 +45,16 @@ export function renderDownloadsView({ app, viewHost }: ViewRendererContext): voi
 
 export function renderCastView({ app, viewHost }: ViewRendererContext): void {
   const cp = document.createElement('sbc-cast-picker') as SbcCastPicker;
-  cp.castState = app.cast.getState() as unknown as Parameters<typeof cp.castState extends never ? never : (s: SbcCastPicker['castState']) => void>[0];
+  const st = app.cast.getState();
+  cp.castState = {
+    supported: st.supported,
+    selectedSessionId: st.selectedSessionId,
+    sessions: st.sessions.map((s) => ({
+      id: String(s.id ?? ''),
+      deviceName: typeof s.deviceName === 'string' ? s.deviceName : undefined,
+      nowPlaying: typeof s.nowPlaying === 'string' ? s.nowPlaying : null,
+    })),
+  };
   viewHost.appendChild(cp);
 }
 

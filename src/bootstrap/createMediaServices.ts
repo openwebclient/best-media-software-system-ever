@@ -20,6 +20,7 @@ import {
   createSyncPlayController,
   createTelemetryPipeline,
   createTtsEngine,
+  setComponentTranslator,
   type DeviceContext,
   type EventBus,
   type TelemetryEnvelope,
@@ -65,6 +66,7 @@ export function createMediaServices({
     eventBus,
   });
   const i18n = createI18n({ locale: 'en-US', eventBus });
+  setComponentTranslator((key, params) => i18n.t(key, params));
   const telemetry = createTelemetryPipeline({
     deviceContext,
     sinks: telemetrySinks,

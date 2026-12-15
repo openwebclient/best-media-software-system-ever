@@ -1,14 +1,12 @@
 import type {
   CarouselCardItem,
   ContentDetailsItem,
-  HeroItemLike,
   RouteState,
   SbcCarousel,
   SbcContentDetails,
   SbcHero,
   SbcRecyclerRail,
   SbcSearchView,
-  SearchResultItem,
 } from 'shared-browser-client-components';
 import {
   selectCatalogState,
@@ -30,7 +28,16 @@ export function renderHomeOrBrowse({ view, state, viewHost }: ViewRendererContex
   const catalog = selectCatalogState(state);
   if (view === 'home' && catalog.hero) {
     const hero = document.createElement('sbc-hero') as SbcHero;
-    hero.item = catalog.hero as unknown as HeroItemLike;
+    const h = catalog.hero;
+    hero.item = {
+      id: String(h['id'] ?? ''),
+      title: String(h['title'] ?? ''),
+      kind: typeof h['kind'] === 'string' ? h['kind'] : undefined,
+      rating: typeof h['rating'] === 'string' ? h['rating'] : undefined,
+      synopsis: typeof h['synopsis'] === 'string' ? h['synopsis'] : undefined,
+      year: typeof h['year'] === 'number' ? h['year'] : null,
+      durationLabel: typeof h['durationLabel'] === 'string' ? h['durationLabel'] : undefined,
+    };
     viewHost.appendChild(hero);
   }
   for (const rail of (catalog.rails || []) as Array<{ title: string; items: CarouselCardItem[] }>) {
@@ -68,7 +75,13 @@ export function renderSearchView({ app, state, viewHost }: ViewRendererContext):
   const catalog = selectCatalogState(state);
   const search = document.createElement('sbc-search-view') as SbcSearchView;
   search.query = catalog.query;
-  search.results = catalog.searchResults as unknown as SearchResultItem[];
+  search.results = catalog.searchResults.map((r) => ({
+    id: String(r['id'] ?? ''),
+    title: String(r['title'] ?? ''),
+    kind: typeof r['kind'] === 'string' ? r['kind'] : undefined,
+    rating: typeof r['rating'] === 'string' ? r['rating'] : undefined,
+    durationLabel: typeof r['durationLabel'] === 'string' ? r['durationLabel'] : undefined,
+  }));
   search.showVirtualKeyboard = Boolean(app.deviceContext.requiresVirtualKeyboard);
   viewHost.appendChild(search);
 }
@@ -77,7 +90,13 @@ export function renderWatchlistView({ state, viewHost }: ViewRendererContext): v
   const watchlist = selectWatchlist(state);
   const carousel = document.createElement('sbc-carousel') as SbcCarousel;
   carousel.titleText = `Watchlist (${watchlist.length})`;
-  carousel.items = watchlist as unknown as CarouselCardItem[];
+  carousel.items = watchlist.map((w) => ({
+    id: String(w['id'] ?? ''),
+    title: String(w['title'] ?? ''),
+    kind: typeof w['kind'] === 'string' ? w['kind'] : undefined,
+    rating: typeof w['rating'] === 'string' ? w['rating'] : undefined,
+    durationLabel: typeof w['durationLabel'] === 'string' ? w['durationLabel'] : undefined,
+  }));
   viewHost.appendChild(carousel);
 }
 
@@ -85,6 +104,12 @@ export function renderHistoryView({ state, viewHost }: ViewRendererContext): voi
   const history = selectWatchHistory(state);
   const carousel = document.createElement('sbc-carousel') as SbcCarousel;
   carousel.titleText = `Watch History (${history.length})`;
-  carousel.items = history as unknown as CarouselCardItem[];
+  carousel.items = history.map((h) => ({
+    id: String(h['id'] ?? ''),
+    title: String(h['title'] ?? ''),
+    kind: typeof h['kind'] === 'string' ? h['kind'] : undefined,
+    rating: typeof h['rating'] === 'string' ? h['rating'] : undefined,
+    durationLabel: typeof h['durationLabel'] === 'string' ? h['durationLabel'] : undefined,
+  }));
   viewHost.appendChild(carousel);
 }

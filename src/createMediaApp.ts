@@ -36,7 +36,7 @@ export interface CreateMediaAppOptions {
 
 export function createMediaApp({
   targetConfig,
-  backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' }) as unknown as ComposedBackendAdapter,
+  backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
   runtimeGlobal,
   telemetrySinks = [],
   lifecycle = {},
@@ -47,9 +47,7 @@ export function createMediaApp({
     );
   }
 
-  const activeBackend = assertMediaBackendContract(
-    backend as unknown as Record<string, unknown>,
-  ) as unknown as ComposedBackendAdapter;
+  const activeBackend = assertMediaBackendContract(backend);
   const eventBus = createEventBus();
   const bootStages: Array<Record<string, unknown>> = [];
 
@@ -59,7 +57,7 @@ export function createMediaApp({
     eventBus.emit('app:boot-stage', entry);
   }
 
-  const runtimeSnapshot = initRuntimeBasePath({ runtimeGlobal, recordStage }) as unknown as Record<string, unknown>;
+  const runtimeSnapshot: Record<string, unknown> = { ...initRuntimeBasePath({ runtimeGlobal, recordStage }) };
   const { deviceContext, inputManager } = initDeviceInfo({
     targetConfig,
     backend: activeBackend,

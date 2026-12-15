@@ -4,7 +4,6 @@ import {
   type SbcAudioMiniPlayer,
   type SbcNotificationCenter,
   type SbcSideNav,
-  type SpatialNodeLike,
 } from 'shared-browser-client-components';
 import { buildNavItems } from '../routes.ts';
 import type { ComposerApp } from '../types.ts';
@@ -83,7 +82,7 @@ export function mountMediaViews(
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
   const spatialNav = createSpatialDomNavigator({
-    rootContainer: rootContainer as unknown as SpatialNodeLike,
+    rootContainer,
     eventBus: app.eventBus,
   });
 
@@ -116,14 +115,12 @@ export function mountMediaViews(
   }
 
   const handleKeyDown: EventListener = (event) => {
-    const result = app.inputManager.handleKeyEvent(event as unknown as KeyEventLike);
-    const action = result?.action;
+    const kb = event as KeyboardEvent;
+    const keyEvent: KeyEventLike = { key: kb.key, keyCode: kb.keyCode, target: kb.target };
+    const action = app.inputManager.handleKeyEvent(keyEvent)?.action;
     if (!action) return;
-    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
-      spatialNav.move(action);
-    } else if (action === 'back' && app.router.getCurrent().path !== '/') {
-      app.router.navigate('/');
-    }
+    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') spatialNav.move(action);
+    else if (action === 'back' && app.router.getCurrent().path !== '/') app.router.navigate('/');
   };
 
   windowRef?.addEventListener?.('keydown', handleKeyDown);
