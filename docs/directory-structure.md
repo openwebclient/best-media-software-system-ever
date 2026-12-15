@@ -19,7 +19,7 @@ best-media-software-system-ever/
 │   ├── index.ts                    # Public package barrel
 │   ├── appStateTypes.ts            # ComposerState & target manifest TypeScript interfaces
 │   ├── types.ts                    # ComposerApp & runtime service TypeScript contracts
-│   ├── routes.ts                   # Canonical route table (including /end-slate, /live-countdown/:id)
+│   ├── routes.ts                   # Canonical route table (VOD, Live TV, Music, Books, Photos, Admin, Wizard, Servers, Metadata)
 │   ├── createMediaApp.ts           # Main DI application factory
 │   ├── browserEntry.ts             # Browser bootstrap (?backend=jellyfin|ott|jellyfin-live)
 │   ├── initApp/                    # Staged boot pipeline & 6 EventBus plugins
@@ -28,7 +28,7 @@ best-media-software-system-ever/
 │   │   ├── initAppRouter.ts        #   Mounts ClientRouter with APP_ROUTES
 │   │   └── initStoreAndPlugins.ts  #   Creates ReactiveStore + registers 6 EventBus plugins
 │   ├── bootstrap/                  # Media service creation & initial backend hydration
-│   │   ├── createMediaServices.ts  #   Instantiates playback, audio, SyncPlay, downloads, cast
+│   │   ├── createMediaServices.ts  #   Instantiates playback, audio, SyncPlay, downloads, cast, themeManager
 │   │   └── hydrateBackend.ts       #   Hydrates catalog, profiles, libraries, live TV & admin info
 │   ├── controllers/                # Domain action controllers (playback, catalog, account, admin)
 │   ├── selectors/                  # Memoized atomic state selectors
@@ -36,7 +36,8 @@ best-media-software-system-ever/
 │   │   ├── mountMediaViews.ts      #   Root shell, header backend switcher & navigation mount
 │   │   ├── renderActiveView.ts     #   Route dispatch + automatic stopPlayback() on player exit
 │   │   ├── bindViewEvents.ts       #   Core, player, end-slate & live-ended CustomEvent bindings
-│   │   ├── bindEcosystemEvents.ts  #   Live TV, SyncPlay, Audio, Downloads, Cast & Admin events
+│   │   ├── bindEcosystemEvents.ts  #   Live TV, SyncPlay, Audio, Downloads, Cast & Profile events
+│   │   ├── bindJellyfinEvents.ts   #   Music, Book Reader, Photo Viewer, Admin Console, Wizard, Server & Metadata events
 │   │   └── renderers/              #   Pure per-route Web Component renderers
 │   └── release/                    # Multi-target bundling & OEM packaging descriptors
 │       ├── composeRelease.ts       #   Vite build + version.json stamping + target output

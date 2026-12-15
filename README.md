@@ -11,7 +11,7 @@ MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **ze
 Shipping one streaming client across browsers, Smart TVs, and game consoles typically forces teams into separate repos, duplicated release pipelines, and vendor-locked backends:
 
 - **Target fragmentation:** Maintaining separate builds for desktop/mobile web, Samsung Tizen, LG webOS, Hisense VIDAA, PlayStation, and Xbox duplicates routing, input handling, and packaging. Here, declarative JSON manifests under `targets/` compose all 7 target releases from one strict-TypeScript codebase.
-- **Backend lock-in:** Hardcoding API calls blocks switching between commercial SVOD/OTT backends and self-hosted Jellyfin servers. Injecting a `MediaBackendContract` into `createMediaApp()` adapts navigation, auth flows, playback negotiation, Live TV DVR, SyncPlay, Cast, and Admin views dynamically from `backend.capabilities`.
+- **Backend lock-in:** Hardcoding API calls blocks switching between commercial SVOD/OTT backends and self-hosted Jellyfin servers. Injecting a `MediaBackendContract` into `createMediaApp()` adapts navigation, auth flows, playback negotiation, Live TV DVR, SyncPlay, Cast, Music/Books/Photos players, Multi-Server Switcher, Metadata Editor, Setup Wizard, and the 8-tab Server Admin Console dynamically from `backend.capabilities`.
 - **Re-implemented deployment & CI infrastructure:** Every runtime base-path, subpath deep-link, AWS CloudFront + S3 OAC stack, `version.json` stamp, and live smoke gate is delegated directly to `build-once-spa-platform`.
 - **Missing production playback lifecycle:** The composer wires 6 self-registering EventBus plugins—including concurrent-stream lease keep-alive (`createStreamKeepAlivePlugin`), analytics, playback telemetry, and post-play `/end-slate` + `/live-countdown/:id` + live-end auto-exit transitions.
 
@@ -23,7 +23,7 @@ Shipping one streaming client across browsers, Smart TVs, and game consoles typi
 flowchart LR
     Targets["Declarative Target Profiles (desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Strict-TS App & Release Composer (createMediaApp + composeRelease)"]
     Backends["Injected Backend Adapter DI (Streaming OTT API or Jellyfin Server API)"] --> Composer
-    SBC["shared-browser-client-components (47 Modular Web Components, 14 Packages, 14 Targets)"] --> Composer
+    SBC["shared-browser-client-components (54 Modular Web Components, 14 Packages, 14 Targets)"] --> Composer
     BOSP["build-once-spa-platform (runtime-base-path, vite, cdk-spa-preview, deploy-cli)"] --> Composer
     Composer --> Hosted["Hosted HTTPS Releases (S3 + CloudFront OAC + PR Previews + Canary)"]
     Composer --> Packaged["Packaged Smart TV Bundles (Tizen config.xml / webOS appinfo.json + file:// fallback)"]

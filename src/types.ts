@@ -20,6 +20,7 @@ import type {
   ReactiveStore,
   SeoMetadataManager,
   TelemetryPipeline,
+  ThemeManager,
   TtsEngine,
   createAdBreakManager,
   createAudioQueue,
@@ -66,6 +67,7 @@ export interface MediaServicesBundle {
   billing: IapBillingAdapter;
   storage: PersistedStorage;
   seo: SeoMetadataManager;
+  themeManager: ThemeManager;
   pwa: PwaManager;
   tts: TtsEngine;
 }

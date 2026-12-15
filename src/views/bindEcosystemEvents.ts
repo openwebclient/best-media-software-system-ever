@@ -1,5 +1,6 @@
 import type { ProfileRecord } from 'shared-browser-client-components';
 import type { ComposerApp } from '../types.ts';
+import { bindJellyfinEvents } from './bindJellyfinEvents.ts';
 import { bindLifecycleEvents } from './bindLifecycleEvents.ts';
 
 export function bindEcosystemEvents(
@@ -115,8 +116,10 @@ export function bindEcosystemEvents(
   });
 
   const unbindLifecycle = bindLifecycleEvents(app, rootContainer, renderView);
+  const unbindJellyfin = bindJellyfinEvents(app, rootContainer, renderView);
 
   return function unbindEcosystemEvents(): void {
+    unbindJellyfin();
     unbindLifecycle();
     for (const [eventName, handler] of listeners) {
       rootContainer.removeEventListener(eventName, handler);

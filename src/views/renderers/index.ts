@@ -8,7 +8,6 @@ import {
   type ViewRendererContext,
 } from './catalogViews.ts';
 import {
-  renderAdminView,
   renderAuthView,
   renderCastView,
   renderDownloadsView,
@@ -20,6 +19,15 @@ import {
   renderSettingsView,
   renderSyncPlayView,
 } from './ecosystemViews.ts';
+import {
+  renderBooksView,
+  renderMetadataView,
+  renderMusicView,
+  renderPhotosView,
+  renderServerAdminConsoleView,
+  renderServersView,
+  renderWizardView,
+} from './jellyfinViews.ts';
 import {
   renderForceUpdateView,
   renderOnboardingView,
@@ -48,7 +56,13 @@ export const VIEW_RENDERERS: Readonly<Record<string, ViewRendererFn>> = Object.f
   'profile-customize': renderProfileCustomizeView,
   plans: renderPlansView,
   settings: renderSettingsView,
-  admin: renderAdminView,
+  admin: renderServerAdminConsoleView,
+  music: renderMusicView,
+  books: renderBooksView,
+  photos: renderPhotosView,
+  servers: renderServersView,
+  wizard: renderWizardView,
+  metadata: renderMetadataView,
   auth: renderAuthView,
   tos: renderTosView,
   'force-update': renderForceUpdateView,

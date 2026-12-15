@@ -19,6 +19,7 @@ import {
   createSeoMetadataManager,
   createSyncPlayController,
   createTelemetryPipeline,
+  createThemeManager,
   createTtsEngine,
   setComponentTranslator,
   type DeviceContext,
@@ -87,6 +88,7 @@ export function createMediaServices({
   const billing = createIapBillingAdapter({ targetId: targetConfig.targetId });
   const storage = createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
   const seo = createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' });
+  const themeManager = createThemeManager({ themeId: 'jellyfin-dark' });
   const pwa = createPwaManager({ eventBus });
   const tts = createTtsEngine({
     enabled: Boolean(deviceContext.isTTSEnabled),
@@ -113,6 +115,7 @@ export function createMediaServices({
     billing,
     storage,
     seo,
+    themeManager,
     pwa,
     tts,
   };

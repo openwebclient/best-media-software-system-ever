@@ -61,6 +61,12 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
       'plans',
       'settings',
       'admin',
+      'music',
+      'books',
+      'photos',
+      'servers',
+      'wizard',
+      'metadata',
       'auth',
       'tos',
       'force-update',
@@ -184,6 +190,32 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
     unbind();
     for (const set of root.listeners.values()) {
       assert.equal(set.size, 0, 'Expected all P1 DOM listeners to be removed on unbind()');
+    }
+  });
+
+  it('wires Jellyfin-parity view events (music, reader, photos, admin console, wizard, servers, metadata) with clean unbind()', async () => {
+    const root = createMockEventTarget();
+    const unbind = bindViewEvents(app, root, () => {});
+
+    await root.dispatch('sbc-music-action', { action: 'instant-mix', trackId: 'track-1' });
+    await root.dispatch('sbc-reader-progress', { page: 2, pct: 50 });
+    await root.dispatch('sbc-photo-action', { action: 'slideshow', active: true });
+    await root.dispatch('sbc-admin-console-action', { action: 'refresh-library' });
+    await root.dispatch('sbc-wizard-complete', { locale: 'en-US' });
+    await root.dispatch('sbc-server-action', { action: 'connect', serverId: 'srv-1' });
+    await root.dispatch('sbc-metadata-action', { action: 'save', id: 'item-1' });
+
+    assert.ok(tracked.includes('music:action'));
+    assert.ok(tracked.includes('reader:progress'));
+    assert.ok(tracked.includes('photos:action'));
+    assert.ok(tracked.includes('admin:console_action'));
+    assert.ok(tracked.includes('wizard:complete'));
+    assert.ok(tracked.includes('servers:action'));
+    assert.ok(tracked.includes('metadata:action'));
+
+    unbind();
+    for (const set of root.listeners.values()) {
+      assert.equal(set.size, 0, 'Expected all Jellyfin-parity DOM listeners to be removed on unbind()');
     }
   });
 });
