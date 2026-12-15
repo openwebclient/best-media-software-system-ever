@@ -76,15 +76,15 @@ describe('Composer Integration with Published @openclient Component Packages & I
       });
       assert.equal(after.ok, true);
       assert.equal(after.missingOnRegistry.length, 0);
-      assert.equal(after.dependencies['@openclient/sbc-core'], '^0.1.0');
-      assert.equal(after.dependencies['@openclient/sbc-atoms'], '^0.1.0');
-      assert.equal(after.dependencies['@openclient/sbc-player'], '^0.1.0');
-      assert.equal(after.dependencies['@openclient/sbc-components'], '^0.1.0');
+      assert.equal(after.dependencies['@openclient/core'], '^0.1.0');
+      assert.equal(after.dependencies['@openclient/ui-kit'], '^0.1.0');
+      assert.equal(after.dependencies['@openclient/ui-player'], '^0.1.0');
+      assert.equal(after.dependencies['@openclient/all'], '^0.1.0');
       assert.ok(after.npmrc.includes(`@openclient:registry=${customRegistryUrl}`));
 
       // 4. Local-file offline mode and provenance helpers work cleanly
       const localMode = await resolveComposerComponentRegistry({ mode: 'local-file' });
-      assert.ok(localMode.dependencies['@openclient/sbc-components'].startsWith('file:'));
+      assert.ok(localMode.dependencies['@openclient/all'].startsWith('file:'));
 
       const npmrc = renderComposerNpmrc({
         registryUrl: 'https://npm.pkg.github.com',

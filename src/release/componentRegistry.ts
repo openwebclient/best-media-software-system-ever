@@ -10,7 +10,7 @@ import {
   COMPONENT_PACKAGE_SPECS,
 } from 'shared-browser-client-components';
 
-/** Registry resolution options for syncing published `@openclient/sbc-*` component packages. */
+/** Registry resolution options for syncing published `@openclient/*` component packages. */
 export interface ResolveComposerComponentRegistryOptions {
   registryUrl?: string;
   scope?: string;
