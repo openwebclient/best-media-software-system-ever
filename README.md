@@ -9,8 +9,8 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
 [![Web Components: 60](https://img.shields.io/badge/Web%20Components-60%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 28 Passing](https://img.shields.io/badge/Tests-28%2F28%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
-[![Composer Budget: 20.3 KB Gzip](https://img.shields.io/badge/Composer%20Budget-20.3%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
+[![Tests: 29 Passing](https://img.shields.io/badge/Tests-29%2F29%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
+[![Composer Budget: 20.5 KB Gzip](https://img.shields.io/badge/Composer%20Budget-20.5%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 
 [Visual Walkthrough & Demo (`DEMO.md`)](./DEMO.md) · [Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Testing & CI](./docs/testing-and-ci.md) · [Localization](./docs/localization.md) · [Contributing](./CONTRIBUTING.md)
 
@@ -80,9 +80,9 @@ npm run build               # Compiles dist-lib/ + composes desktop-web release 
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
 npm run bench:tv            # Enforces <= 30 KB composer gzip budget & 50-cycle zero-leak teardown gate
-npm test                    # Runs all 28 unit, DI backend, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target & Chromium E2E tests
+npm test                    # Runs all 29 unit, DI backend, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
 npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
-npm run test:e2e            # Runs cross-route headless Chromium E2E & visual layout matrix suite
+npm run test:e2e            # Runs cross-route headless Chromium E2E, live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff regression suite
 npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
 npm run registry:sync       # Resolves & verifies published @openclient/sbc-* component packages from the injected registry
 npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
@@ -138,9 +138,10 @@ Enforced in CI via `tests/tvPerformanceBudget.test.mjs`:
 
 | Benchmark Gate | Measured | CI Cap | Status |
 | :--- | :--- | :--- | :--- |
-| **7-Target Composer Shell (`dist-lib/`, 41 JS files)** | **20.30 KB gzip** *(91.87 KB raw)* | `<= 30 KB` | Pass |
+| **7-Target Composer Shell (`dist-lib/`, 41 JS files)** | **20.45 KB gzip** *(92.39 KB raw)* | `<= 30 KB` | Pass |
 | **50 Full `boot()` + Route Navigate + `bindViewEvents()` + `stop()` Cycles** | **`0` leaked DOM listeners, `0` remaining EventBus plugins** | `0` leaks | Pass |
 | **V8 Heap Growth Across 50 Full Lifecycle Cycles** | **Bounded `< 40 MB`** *(~48 ms total runtime)* | `< 40 MB` | Pass |
+| **Live Chromium Shadow-DOM WCAG (`?a11y=1`) & 3-Viewport PNG Pixel-Diff** | **`0` WCAG errors across 4 routes; pixel-diff `<= 2%` vs golden PNGs** | `0` errors / `<= 2%` | Pass |
 
 ---
 

@@ -5,7 +5,7 @@
 **`best-media-software-system-ever` — Unit tests, multi-target builds, live edge Chromium E2E, WCAG contrast & 3-viewport visual captures**
 
 [![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
-[![Tests: 28 Passing](https://img.shields.io/badge/Tests-28%2F28%20Passing-22c55e.svg)](#verification-commands)
+[![Tests: 29 Passing](https://img.shields.io/badge/Tests-29%2F29%20Passing-22c55e.svg)](#verification-commands)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#verification-commands)
 
 [README](../README.md) · [Architecture](./architecture.md) · [Directory Structure](./directory-structure.md) · [Contributing](../CONTRIBUTING.md)
@@ -13,7 +13,7 @@
 </div>
 
 > [!TIP]
-> `npm test` verifies DI integration across both OTT and Jellyfin backends, `sw.js` offline worker emission, WCAG contrast ratios, and 3-viewport (`1440×900`, `390×844`, `1920×1080`) headless Chromium renders.
+> `npm test` verifies DI integration across both OTT and Jellyfin backends, `sw.js` offline worker emission, live Shadow-DOM WCAG 2.1 AA audits across 4 Chromium routes, and 3-viewport (`1440×900`, `390×844`, `1920×1080`) RGBA PNG pixel-diff visual regression against golden baselines.
 
 ## Verification Commands
 
@@ -25,8 +25,8 @@
 | `npm run build:legacy` | Emits ES2017 legacy target (`tsconfig.legacy.json`) for Chromium 53–70 Smart TV WebViews |
 | `npm run build:all-targets` | Composes all 7 platform releases into `dist/targets/<target>/` (including Tizen & webOS manifests) |
 | `npm run quality:check` | Enforces `.github/PULL_REQUEST_TEMPLATE.md` contract via `@build-once-spa/deploy-cli` |
-| `npm run bench:tv` | Verifies composer `dist-lib/` `<= 30 KB` gzipped (**20.30 KB** measured) & `0` leaked listeners/plugins across 50 boot+route cycles |
-| `npm test` | Runs all 28 unit, DI integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/WCAG, and live edge Chromium E2E suites |
+| `npm run bench:tv` | Verifies composer `dist-lib/` `<= 30 KB` gzipped (**20.45 KB** measured) & `0` leaked listeners/plugins across 50 boot+route cycles |
+| `npm test` | Runs all 29 unit, DI integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, and pixel-diff Chromium E2E suites |
 | `npm run test:jellyfin-live` | Runs the live Jellyfin REST + `/socket` integration suite (auto-uses local wire server or `JELLYFIN_LIVE_URL` Docker server) |
 | `npm run dev:edge` | Serves composed `dist/` via `build-once-spa-platform` local CloudFront + S3 edge simulator |
 

@@ -3,6 +3,7 @@ import {
   createInMemoryBackendAdapter,
   createJellyfinBackendAdapter,
   createStreamingOttBackendAdapter,
+  runA11yAudit,
 } from 'shared-browser-client-components';
 
 import { createMediaApp } from './createMediaApp.ts';
@@ -49,6 +50,19 @@ async function startWithMode(mode: string, serverOverride: string | null = null)
         void startWithMode(nextMode);
       },
     });
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('a11y') === '1') {
+    const report = runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true });
+    let el = document.getElementById('openclient-a11y-report');
+    if (!el) {
+      el = document.createElement('pre');
+      el.id = 'openclient-a11y-report';
+      el.hidden = true;
+      document.body.appendChild(el);
+    }
+    el.textContent = JSON.stringify(report);
   }
 }
 

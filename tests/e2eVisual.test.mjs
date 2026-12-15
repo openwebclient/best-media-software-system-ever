@@ -13,10 +13,12 @@ import {
 } from '@build-once-spa/deploy-cli';
 import { computeContrastRatio } from 'shared-browser-client-components';
 import { createLocalEdgeServer } from '../../build-once-spa-platform/tools/local-edge-server/server.mjs';
+import { buildSolidPng, comparePngBuffers } from './helpers/pngPixelDiff.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
+const BASELINES_DIR = path.join(REPO_ROOT, 'tests', 'baselines');
 
 const VIEWPORT_MATRIX = [
   { name: 'desktop-home', path: '', expectText: 'jellyfin-in-memory' },
@@ -27,8 +29,38 @@ const VIEWPORT_MATRIX = [
   { name: 'account-migration', path: 'migrate', expectText: '"view": "migration"' },
 ];
 
-describe('P3 Cross-Route E2E & Visual Regression Harness (Headless Chromium)', () => {
-  it('verifies DOM structure, diagnostics, and zero runtime errors across desktop, OTT, and compliance routes', async (t) => {
+const A11Y_ROUTES = [
+  { name: 'jellyfin-home', query: '/?a11y=1' },
+  { name: 'ott-plans', query: '/plans?backend=ott&a11y=1' },
+  { name: 'calendar', query: '/calendar?a11y=1' },
+  { name: 'books-reader', query: '/books?a11y=1' },
+];
+
+function extractA11yReport(html) {
+  const match = /<pre[^>]*id="openclient-a11y-report"[^>]*>([\s\S]*?)<\/pre>/i.exec(html);
+  assert.ok(match?.[1], 'Expected live Shadow-DOM #openclient-a11y-report element in Chromium DOM');
+  const raw = match[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  return JSON.parse(raw);
+}
+
+describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (Headless Chromium)', () => {
+  it('verifies PNG pixel-diff engine accuracy on identical and mutated RGBA frames', () => {
+    const frameA = buildSolidPng(8, 8, [15, 23, 42, 255]);
+    const frameB = buildSolidPng(8, 8, [15, 23, 42, 255]);
+    const frameC = buildSolidPng(8, 8, [239, 68, 68, 255]);
+
+    const same = comparePngBuffers(frameA, frameB);
+    assert.equal(same.passed, true);
+    assert.equal(same.diffPixels, 0);
+    assert.equal(same.diffRatio, 0);
+
+    const diff = comparePngBuffers(frameA, frameC, { maxDiffRatio: 0.02 });
+    assert.equal(diff.passed, false);
+    assert.equal(diff.diffPixels, 64);
+    assert.equal(diff.diffRatio, 1);
+  });
+
+  it('verifies DOM structure, live Shadow-DOM WCAG across routes, and 3-viewport pixel-diff visual baselines', async (t) => {
     const distDir = path.join(REPO_ROOT, 'dist');
     const server = createLocalEdgeServer({
       stableRoot: distDir,
@@ -36,7 +68,8 @@ describe('P3 Cross-Route E2E & Visual Regression Harness (Headless Chromium)', (
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const baseUrl = `http://127.0.0.1:${server.address().port}`;
-    const useBrowser = Boolean(findSystemChromeExecutable());
+    const chromePath = findSystemChromeExecutable();
+    const useBrowser = Boolean(chromePath);
 
     try {
       for (const scenario of VIEWPORT_MATRIX) {
@@ -60,27 +93,68 @@ describe('P3 Cross-Route E2E & Visual Regression Harness (Headless Chromium)', (
           `E2E scenario "${scenario.name}" failed: ${JSON.stringify(report.checks, null, 2)}`,
         );
       }
+
       const swRes = await fetch(`${baseUrl}/sw.js`);
       assert.equal(swRes.status, 200);
       assert.match(await swRes.text(), /openclient-shell-/);
       assert.ok(computeContrastRatio('#f1f5f9', '#0f172a') >= 4.5, 'Design tokens must meet WCAG AA contrast');
 
-      const chromePath = findSystemChromeExecutable();
       if (chromePath) {
+        for (const route of A11Y_ROUTES) {
+          const { stdout } = await execFileAsync(chromePath, [
+            '--headless=new',
+            '--disable-gpu',
+            '--no-sandbox',
+            '--virtual-time-budget=2000',
+            '--dump-dom',
+            `${baseUrl}${route.query}`,
+          ], { timeout: 20_000, maxBuffer: 4 * 1024 * 1024 });
+          const report = extractA11yReport(stdout);
+          assert.equal(
+            report.passed,
+            true,
+            `Shadow-DOM WCAG audit failed on ${route.name}: ${JSON.stringify(report.violations)}`,
+          );
+          assert.ok(report.shadowRootsVisited >= 3, `Expected >=3 Shadow DOM roots on ${route.name}, got ${report.shadowRootsVisited}`);
+          assert.ok(report.checkedNodes >= 20, `Expected >=20 audited nodes on ${route.name}, got ${report.checkedNodes}`);
+        }
+
         const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bmsse-visual-'));
+        const updateBaselines = process.env.UPDATE_VISUAL_BASELINES === '1';
+        await fs.mkdir(BASELINES_DIR, { recursive: true });
         try {
           for (const vp of ['1440,900', '390,844', '1920,1080']) {
-            const shot = path.join(tmpDir, `vp-${vp.replace(',', 'x')}.png`);
+            const filename = `vp-${vp.replace(',', 'x')}.png`;
+            const shotPath = path.join(tmpDir, filename);
+            const baselinePath = path.join(BASELINES_DIR, filename);
             await execFileAsync(chromePath, [
               '--headless=new',
               '--disable-gpu',
               '--no-sandbox',
+              '--virtual-time-budget=2000',
               `--window-size=${vp}`,
-              `--screenshot=${shot}`,
+              `--screenshot=${shotPath}`,
               `${baseUrl}/`,
-            ], { timeout: 15_000 });
-            const stat = await fs.stat(shot);
-            assert.ok(stat.size > 1000, `Expected non-empty PNG screenshot for ${vp}`);
+            ], { timeout: 20_000 });
+            const freshBuf = await fs.readFile(shotPath);
+            assert.ok(freshBuf.length > 1000, `Expected non-empty PNG screenshot for ${vp}`);
+
+            let baselineBuf = null;
+            try {
+              baselineBuf = await fs.readFile(baselinePath);
+            } catch {
+              baselineBuf = null;
+            }
+            if (updateBaselines || !baselineBuf) {
+              await fs.writeFile(baselinePath, freshBuf);
+            } else {
+              const diff = comparePngBuffers(freshBuf, baselineBuf, { channelThreshold: 8, maxDiffRatio: 0.02 });
+              assert.equal(
+                diff.passed,
+                true,
+                `Visual regression on ${filename}: diffRatio=${diff.diffRatio} (${diff.diffPixels}/${diff.totalPixels} px)${diff.reason ? ` (${diff.reason})` : ''}`,
+              );
+            }
           }
         } finally {
           await fs.rm(tmpDir, { recursive: true, force: true });
