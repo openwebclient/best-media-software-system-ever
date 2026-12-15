@@ -6,3 +6,4 @@ dist-legacy/
 coverage/
 .DS_Store
 *.log
+.npmrc
