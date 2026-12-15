@@ -23,7 +23,7 @@ Shipping one streaming client across browsers, Smart TVs, and game consoles typi
 flowchart LR
     Targets["Declarative Target Profiles (desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Strict-TS App & Release Composer (createMediaApp + composeRelease)"]
     Backends["Injected Backend Adapter DI (Streaming OTT API or Jellyfin Server API)"] --> Composer
-    SBC["shared-browser-client-components (33 Web Components, 14 Targets, Shaka/Ads/QoE/IAP/OEM/PWA/SEO)"] --> Composer
+    SBC["shared-browser-client-components (47 Modular Web Components, 14 Packages, 14 Targets)"] --> Composer
     BOSP["build-once-spa-platform (runtime-base-path, vite, cdk-spa-preview, deploy-cli)"] --> Composer
     Composer --> Hosted["Hosted HTTPS Releases (S3 + CloudFront OAC + PR Previews + Canary)"]
     Composer --> Packaged["Packaged Smart TV Bundles (Tizen config.xml / webOS appinfo.json + file:// fallback)"]

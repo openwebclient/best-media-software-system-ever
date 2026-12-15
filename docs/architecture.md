@@ -18,7 +18,7 @@ flowchart TD
     InitStore --> Services
     Services --> Controllers["MediaActionsController (Playback, Catalog, Account, Privacy, Admin)"]
     Controllers --> Views["mountMediaViews + VIEW_RENDERERS + bindViewEvents"]
-    Views --> SBC["33 sbc-* Web Components"]
+    Views --> SBC["47 Modular sbc-* Web Components (14 Packages)"]
 ```
 
 ---

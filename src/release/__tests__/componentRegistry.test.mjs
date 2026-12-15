@@ -44,13 +44,13 @@ describe('Composer Integration with Published @openclient Component Packages & I
     const customRegistryUrl = `http://127.0.0.1:${server.address().port}/`;
 
     try {
-      // 1. Before publishing, composer registry verification reports all 6 missing
+      // 1. Before publishing, composer registry verification reports all 14 missing
       const before = await resolveComposerComponentRegistry({
         registryUrl: customRegistryUrl,
         verifyOnRegistry: true,
       });
       assert.equal(before.ok, false);
-      assert.equal(before.missingOnRegistry.length, 6);
+      assert.equal(before.missingOnRegistry.length, 14);
 
       // 2. Publish all 6 component packages in topological order via @build-once-spa/npm-publisher
       const plan = await buildPublishPlan({
@@ -77,6 +77,8 @@ describe('Composer Integration with Published @openclient Component Packages & I
       assert.equal(after.ok, true);
       assert.equal(after.missingOnRegistry.length, 0);
       assert.equal(after.dependencies['@openclient/sbc-core'], '^0.1.0');
+      assert.equal(after.dependencies['@openclient/sbc-atoms'], '^0.1.0');
+      assert.equal(after.dependencies['@openclient/sbc-player'], '^0.1.0');
       assert.equal(after.dependencies['@openclient/sbc-components'], '^0.1.0');
       assert.ok(after.npmrc.includes(`@openclient:registry=${customRegistryUrl}`));
 
@@ -93,7 +95,7 @@ describe('Composer Integration with Published @openclient Component Packages & I
 
       const provenance = buildComponentRegistryProvenance({ registryUrl: customRegistryUrl });
       assert.equal(provenance.scope, '@openclient');
-      assert.equal(provenance.packages.length, 6);
+      assert.equal(provenance.packages.length, 14);
     } finally {
       await new Promise((resolve) => server.close(resolve));
     }
