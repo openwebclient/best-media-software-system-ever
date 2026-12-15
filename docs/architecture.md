@@ -1,4 +1,29 @@
-# Architecture Guide (`best-media-software-system-ever`)
+<div align="center">
+
+# Architecture Guide
+
+**`best-media-software-system-ever` — Staged boot pipeline, 6 EventBus plugins, DI backend hydration, symmetric event wiring & 7-target release composition**
+
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
+[![Directory Structure](https://img.shields.io/badge/Docs-Directory%20Map-6366f1.svg)](./directory-structure.md)
+[![Testing & CI](https://img.shields.io/badge/Docs-Testing%20%26%20CI-22c55e.svg)](./testing-and-ci.md)
+
+[README](../README.md) · [Directory Structure](./directory-structure.md) · [Testing & CI](./testing-and-ci.md) · [Localization](./localization.md)
+
+</div>
+
+<details>
+<summary><b>Table of Contents</b></summary>
+
+- [Overview](#overview)
+- [Runtime Composition Pipeline](#runtime-composition-pipeline)
+- [Staged Initialization (`src/initApp/`)](#staged-initialization-srcinitapp)
+- [Views, Selectors & Lifecycle Transitions (`src/views/`, `src/selectors/`)](#views-selectors--lifecycle-transitions-srcviews-srcselectors)
+- [Multi-Target Release Composition (`src/release/`, `infra/`)](#multi-target-release-composition-srcrelease-infra)
+
+</details>
+
+---
 
 ## Overview
 

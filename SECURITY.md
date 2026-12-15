@@ -1,4 +1,16 @@
+<div align="center">
+
 # Security Policy
+
+**`best-media-software-system-ever` — Supported versions, vulnerability reporting & hosting security boundaries**
+
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](./README.md)
+[![Contributing](https://img.shields.io/badge/Docs-Contributing-6366f1.svg)](./CONTRIBUTING.md)
+
+</div>
+
+> [!CAUTION]
+> Please do **not** disclose security vulnerabilities in public GitHub issues. Use private vulnerability reporting or contact maintainers directly.
 
 ## Supported Versions
 

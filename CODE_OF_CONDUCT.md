@@ -1,4 +1,13 @@
+<div align="center">
+
 # Contributor Covenant Code of Conduct
+
+**Community participation standards for `best-media-software-system-ever`**
+
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](./README.md)
+[![Contributing](https://img.shields.io/badge/Docs-Contributing-6366f1.svg)](./CONTRIBUTING.md)
+
+</div>
 
 ## Our Pledge
 

@@ -1,6 +1,19 @@
-# Directory Structure (`best-media-software-system-ever`)
+<div align="center">
 
-Every source directory follows RFC-001 modularity rules: files stay `<= 150 LOC`, each subdirectory exports a barrel `index.ts`, and tests sit alongside their owning domain in `__tests__/` or in top-level `tests/`.
+# Directory Structure
+
+**`best-media-software-system-ever` — Annotated map of `src/`, `targets/`, `infra/`, `scripts/` & `tests/`**
+
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
+[![Architecture](https://img.shields.io/badge/Docs-Architecture-6366f1.svg)](./architecture.md)
+[![RFC-001 Compliant](https://img.shields.io/badge/RFC--001-%3C%3D150%20LOC%20%7C%20Barrels-22c55e.svg)](../CONTRIBUTING.md)
+
+[README](../README.md) · [Architecture](./architecture.md) · [Testing & CI](./testing-and-ci.md) · [Localization](./localization.md)
+
+</div>
+
+> [!NOTE]
+> Every source directory follows RFC-001 modularity rules: non-test files stay `<= 150 LOC`, each subdirectory exports a barrel `index.ts`, and tests sit alongside their owning domain in `__tests__/` or in top-level `tests/`.
 
 ```text
 best-media-software-system-ever/

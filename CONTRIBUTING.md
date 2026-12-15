@@ -1,6 +1,17 @@
+<div align="center">
+
 # Contributing to `best-media-software-system-ever`
 
-Thank you for contributing to `best-media-software-system-ever`. This repository composes `shared-browser-client-components` and `build-once-spa-platform` into target-specific streaming client releases under strict TypeScript and RFC-001 modularity standards.
+**Strict TypeScript, RFC-001 modularity, selector discipline, DI backends & pull-request guidelines**
+
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](./README.md)
+[![Code of Conduct](https://img.shields.io/badge/Community-Code%20of%20Conduct-6366f1.svg)](./CODE_OF_CONDUCT.md)
+[![Security Policy](https://img.shields.io/badge/Security-Policy-ef4444.svg)](./SECURITY.md)
+
+</div>
+
+> [!IMPORTANT]
+> If you are proposing a new platform target, route, or backend capability, please open an issue first to align on the `MediaBackendContract` and declarative `targets/*.json` schema before implementation.
 
 ---
 

@@ -1,14 +1,31 @@
-# Testing & CI Guide (`best-media-software-system-ever`)
+<div align="center">
+
+# Testing & CI Guide
+
+**`best-media-software-system-ever` — Unit tests, multi-target builds, live edge Chromium E2E, WCAG contrast & 3-viewport visual captures**
+
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
+[![Tests: 26 Passing](https://img.shields.io/badge/Tests-26%2F26%20Passing-22c55e.svg)](#verification-commands)
+[![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#verification-commands)
+
+[README](../README.md) · [Architecture](./architecture.md) · [Directory Structure](./directory-structure.md) · [Contributing](../CONTRIBUTING.md)
+
+</div>
+
+> [!TIP]
+> `npm test` verifies DI integration across both OTT and Jellyfin backends, `sw.js` offline worker emission, WCAG contrast ratios, and 3-viewport (`1440×900`, `390×844`, `1920×1080`) headless Chromium renders.
 
 ## Verification Commands
 
 | Command | Purpose |
 | :--- | :--- |
 | `npm run typecheck` | Strict TypeScript check (`tsc --noEmit`) with zero escape hatches |
-| `npm run build` | Emits `dist-lib/` and composes the default `desktop-web` release into `dist/` |
+| `npm run lint` | Runs the TypeScript AST RFC-001 architectural linter (`0 any`, `0 @ts-*`, `0` non-boundary casts) |
+| `npm run build` | Emits `dist-lib/` and composes the default `desktop-web` release (including `sw.js`) into `dist/` |
+| `npm run build:legacy` | Emits ES2017 legacy target (`tsconfig.legacy.json`) for Chromium 53–70 Smart TV WebViews |
 | `npm run build:all-targets` | Composes all 7 platform releases into `dist/targets/<target>/` (including Tizen & webOS manifests) |
 | `npm run quality:check` | Enforces `.github/PULL_REQUEST_TEMPLATE.md` contract via `@build-once-spa/deploy-cli` |
-| `npm test` | Runs all unit, DI integration, release packaging, and live edge Chromium E2E suites |
+| `npm test` | Runs all 26 unit, DI integration, release packaging, SW/WCAG, and live edge Chromium E2E suites |
 | `npm run dev:edge` | Serves composed `dist/` via `build-once-spa-platform` local CloudFront + S3 edge simulator |
 
 ---

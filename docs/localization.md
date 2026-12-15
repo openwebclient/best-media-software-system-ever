@@ -1,6 +1,18 @@
-# Localization Guide (`best-media-software-system-ever`)
+<div align="center">
 
-Localization is powered by `createI18n` and the 7 built-in locale dictionaries from `shared-browser-client-components` (`en-US`, `es-419`, `fr-FR`, `de-DE`, `pt-BR`, `ja-JP`, `ar-SA`).
+# Localization Guide
+
+**`best-media-software-system-ever` — Runtime locale switching, 7 built-in dictionaries & automatic RTL `ar-SA` layout propagation**
+
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
+[![Locales: 7 Built-In](https://img.shields.io/badge/Locales-7%20Built--In%20%2B%20RTL-22c55e.svg)](#runtime-locale--rtl-propagation)
+
+[README](../README.md) · [Architecture](./architecture.md) · [Testing & CI](./testing-and-ci.md)
+
+</div>
+
+> [!NOTE]
+> Localization is powered by `createI18n` and the 7 built-in locale dictionaries from `shared-browser-client-components` (`en-US`, `es-419`, `fr-FR`, `de-DE`, `pt-BR`, `ja-JP`, `ar-SA`).
 
 ---
 

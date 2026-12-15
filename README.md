@@ -1,8 +1,37 @@
-# Best Media Software System Ever (`best-media-software-system-ever`)
+<div align="center">
 
-> **Framework-agnostic, strictly typed TypeScript, event-driven media application composer that stitches [`shared-browser-client-components`](../shared-browser-client-components) and ANY Dependency-Injected backend (`createStreamingOttBackendAdapter` or `createJellyfinBackendAdapter`) into deployable releases for desktop/mobile browsers, Smart TVs, and game consoles—powered natively by [`build-once-spa-platform`](https://github.com/bbcawodu/Build-Once-SPA-Platform).**
+# Best Media Software System Ever
 
-MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies.
+**Part of the OpenClient Media Ecosystem — Framework-agnostic, strictly typed TypeScript multi-target media app composer stitching [`shared-browser-client-components`](../shared-browser-client-components), ANY DI backend (OTT or Jellyfin), and [`build-once-spa-platform`](https://github.com/bbcawodu/Build-Once-SPA-Platform)**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Zero React / Vue](https://img.shields.io/badge/Frameworks-0%20React%20%7C%200%20Vue-22c55e.svg)](#problems-solved)
+[![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
+[![Web Components: 60](https://img.shields.io/badge/Web%20Components-60%20sbc--*-6366f1.svg)](#architecture-overview)
+[![Tests: 26 Passing](https://img.shields.io/badge/Tests-26%2F26%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
+
+[Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Testing & CI](./docs/testing-and-ci.md) · [Localization](./docs/localization.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md)
+
+</div>
+
+> [!NOTE]
+> MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies. Composes desktop/mobile browsers, Samsung Tizen, LG webOS, Hisense VIDAA, PlayStation, and Xbox releases from declarative JSON manifests under `targets/`.
+
+<details>
+<summary><b>Table of Contents</b></summary>
+
+- [Problems Solved](#problems-solved)
+- [Architecture Overview](#architecture-overview)
+- [Prerequisites](#prerequisites)
+- [Getting Started](#getting-started)
+- [Backend Dependency Injection (OTT / Jellyfin Parity)](#backend-dependency-injection-ott--jellyfin-parity)
+- [Supported Targets & Packaging Modes](#supported-targets--packaging-modes)
+- [Strict Delegation to `build-once-spa-platform`](#strict-delegation-to-build-once-spa-platform)
+- [Connecting to a Live Local Jellyfin Server](#connecting-to-a-live-local-jellyfin-server)
+- [Documentation](#documentation)
+
+</details>
 
 ---
 
