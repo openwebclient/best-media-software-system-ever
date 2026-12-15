@@ -5,6 +5,7 @@ import { stampVersionManifest } from '@build-once-spa/deploy-cli';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
 import { generateServiceWorkerSource } from 'shared-browser-client-components';
 
+import { renderOpenClientConfigScript } from '../bootstrap/runtimeConfig.ts';
 import type { TargetConfig } from '../types.ts';
 import { buildComponentRegistryProvenance } from './componentRegistry.ts';
 import { renderTizenConfigXml, renderWebosAppInfo } from './oemManifests.ts';
@@ -57,13 +58,17 @@ export async function composeTargetRelease({
   const compiledRoot = path.join(repoRoot, 'dist-lib');
   const rawEntry = await fs.readFile(path.join(compiledRoot, 'browserEntry.js'), 'utf8');
   const browserEntry = rawEntry
+    .replaceAll("'./bootstrap/runtimeConfig.js'", "'./src/bootstrap/runtimeConfig.js'")
+    .replaceAll('"./bootstrap/runtimeConfig.js"', '"./src/bootstrap/runtimeConfig.js"')
     .replaceAll("'./createMediaApp.js'", "'./src/createMediaApp.js'")
     .replaceAll('"./createMediaApp.js"', '"./src/createMediaApp.js"')
     .replaceAll("'./ssr/hydrateInitialState.js'", "'./src/ssr/hydrateInitialState.js'")
     .replaceAll('"./ssr/hydrateInitialState.js"', '"./src/ssr/hydrateInitialState.js"')
     .replaceAll("'./views/index.js'", "'./src/views/index.js'")
     .replaceAll('"./views/index.js"', '"./src/views/index.js"');
+
   await fs.writeFile(path.join(outDir, 'browserEntry.js'), browserEntry, 'utf8');
+  await fs.writeFile(path.join(outDir, 'openclient-config.js'), renderOpenClientConfigScript({}), 'utf8');
   await copyDir(compiledRoot, path.join(outDir, 'src'));
 
   const sbcDist = path.join(repoRoot, 'node_modules', 'shared-browser-client-components', 'dist-lib');

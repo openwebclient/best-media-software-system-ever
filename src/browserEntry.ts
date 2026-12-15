@@ -6,6 +6,10 @@ import {
   runA11yAudit,
 } from 'shared-browser-client-components';
 
+import {
+  resolveRuntimeBootConfig,
+  type OpenClientRuntimeConfig,
+} from './bootstrap/runtimeConfig.ts';
 import { createMediaApp } from './createMediaApp.ts';
 import {
   applySsrInitialState,
@@ -14,6 +18,12 @@ import {
 } from './ssr/hydrateInitialState.ts';
 import type { ComposedBackendAdapter, TargetConfig } from './types.ts';
 import { mountMediaViews } from './views/index.ts';
+
+declare global {
+  interface Window {
+    __OPENCLIENT_CONFIG__?: OpenClientRuntimeConfig;
+  }
+}
 
 let unmountViews: (() => void) | null = null;
 let stopApp: (() => void) | null = null;
@@ -93,10 +103,14 @@ async function bootstrapBrowserApp(): Promise<void> {
     cachedTargetConfig = (await res.json()) as TargetConfig;
   }
 
-  const params = new URLSearchParams(window.location.search);
-  const initialMode = params.get('backend') || pendingSsrState?.backendMode || 'jellyfin';
-  const serverOverride = params.get('server') || null;
-  await startWithMode(initialMode, serverOverride);
+  const injected = window.__OPENCLIENT_CONFIG__ ?? null;
+  const bootConfig = resolveRuntimeBootConfig({
+    search: window.location.search,
+    origin: window.location.origin,
+    injectedConfig: injected,
+    ssrBackendMode: pendingSsrState?.backendMode ?? null,
+  });
+  await startWithMode(bootConfig.mode, bootConfig.serverUrl);
 }
 
 bootstrapBrowserApp().catch((err: unknown) => {

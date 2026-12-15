@@ -13,3 +13,10 @@ export {
   hydrateFromBackend,
   type HydrateFromBackendOptions,
 } from './hydrateBackend.ts';
+export {
+  renderOpenClientConfigScript,
+  resolveRuntimeBootConfig,
+  type OpenClientRuntimeConfig,
+  type ResolveRuntimeBootConfigInput,
+  type ResolvedRuntimeBootConfig,
+} from './runtimeConfig.ts';

@@ -69,15 +69,20 @@
     <div id="app">Loading composed media release...</div>
     <script>
       (function () {
-        var shakaScript = document.createElement('script');
-        shakaScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('vendor/shaka-player/shaka-player.compiled.js');
-        shakaScript.onload = function () {
-          var s = document.createElement('script');
-          s.type = 'module';
-          s.src = window.__BUILD_ONCE_RESOLVE_ASSET__('browserEntry.js');
-          document.body.appendChild(s);
+        var configScript = document.createElement('script');
+        configScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('openclient-config.js');
+        configScript.onload = function () {
+          var shakaScript = document.createElement('script');
+          shakaScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('vendor/shaka-player/shaka-player.compiled.js');
+          shakaScript.onload = function () {
+            var s = document.createElement('script');
+            s.type = 'module';
+            s.src = window.__BUILD_ONCE_RESOLVE_ASSET__('browserEntry.js');
+            document.body.appendChild(s);
+          };
+          document.body.appendChild(shakaScript);
         };
-        document.body.appendChild(shakaScript);
+        document.body.appendChild(configScript);
       })();
     </script>
   </body>
