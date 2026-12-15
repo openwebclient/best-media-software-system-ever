@@ -3,6 +3,7 @@ import {
   createAdBreakManager,
   createAudioQueue,
   createCastController,
+  createConsentManager,
   createDeepLinkCoordinator,
   createDefaultClientState,
   createDownloadManager,
@@ -89,6 +90,7 @@ export function createMediaServices({
   const storage = createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
   const seo = createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' });
   const themeManager = createThemeManager({ themeId: 'jellyfin-dark' });
+  const consentManager = createConsentManager({ eventBus });
   const pwa = createPwaManager({ eventBus });
   const tts = createTtsEngine({
     enabled: Boolean(deviceContext.isTTSEnabled),
@@ -116,6 +118,7 @@ export function createMediaServices({
     storage,
     seo,
     themeManager,
+    consentManager,
     pwa,
     tts,
   };

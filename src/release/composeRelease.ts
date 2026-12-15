@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { stampVersionManifest } from '@build-once-spa/deploy-cli';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
+import { generateServiceWorkerSource } from 'shared-browser-client-components';
 
 import type { TargetConfig } from '../types.ts';
 import { buildComponentRegistryProvenance } from './componentRegistry.ts';
@@ -94,6 +95,11 @@ export async function composeTargetRelease({
   };
   await fs.writeFile(path.join(outDir, 'release-target.json'), JSON.stringify(releaseMetadata, null, 2), 'utf8');
   const { manifest } = await stampVersionManifest(outDir, { commitSha, ref, appName: `bmsse-${targetId}` });
+  const swSource = generateServiceWorkerSource({
+    cacheVersion: manifest.releaseId,
+    precacheUrls: ['./', './index.html', './browserEntry.js', './version.json'],
+  });
+  await fs.writeFile(path.join(outDir, 'sw.js'), swSource, 'utf8');
 
   const packagingFiles: string[] = [];
   if (targetConfig.packaging?.format === 'wgt') {

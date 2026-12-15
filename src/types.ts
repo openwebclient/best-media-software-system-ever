@@ -1,6 +1,7 @@
 import type {
   AccessibilityAnnouncer,
   ClientRouter,
+  ConsentManager,
   DeepLinkCoordinator,
   DeviceContext,
   EventBus,
@@ -68,6 +69,7 @@ export interface MediaServicesBundle {
   storage: PersistedStorage;
   seo: SeoMetadataManager;
   themeManager: ThemeManager;
+  consentManager: ConsentManager;
   pwa: PwaManager;
   tts: TtsEngine;
 }

@@ -28,7 +28,7 @@ best-media-software-system-ever/
 │   │   ├── initAppRouter.ts        #   Mounts ClientRouter with APP_ROUTES
 │   │   └── initStoreAndPlugins.ts  #   Creates ReactiveStore + registers 6 EventBus plugins
 │   ├── bootstrap/                  # Media service creation & initial backend hydration
-│   │   ├── createMediaServices.ts  #   Instantiates playback, audio, SyncPlay, downloads, cast, themeManager
+│   │   ├── createMediaServices.ts  #   Instantiates playback, audio, SyncPlay, downloads, cast, themeManager, consentManager
 │   │   └── hydrateBackend.ts       #   Hydrates catalog, profiles, libraries, live TV & admin info
 │   ├── controllers/                # Domain action controllers (playback, catalog, account, admin)
 │   ├── selectors/                  # Memoized atomic state selectors
@@ -38,6 +38,7 @@ best-media-software-system-ever/
 │   │   ├── bindViewEvents.ts       #   Core, player, end-slate & live-ended CustomEvent bindings
 │   │   ├── bindEcosystemEvents.ts  #   Live TV, SyncPlay, Audio, Downloads, Cast & Profile events
 │   │   ├── bindJellyfinEvents.ts   #   Music, Book Reader, Photo Viewer, Admin Console, Wizard, Server & Metadata events
+│   │   ├── bindConsumerWebEvents.ts #  Calendar, Catalog Filter, Custom Lists, Community, Trailer & Account Migration events
 │   │   └── renderers/              #   Pure per-route Web Component renderers
 │   └── release/                    # Multi-target bundling & OEM packaging descriptors
 │       ├── composeRelease.ts       #   Vite build + version.json stamping + target output

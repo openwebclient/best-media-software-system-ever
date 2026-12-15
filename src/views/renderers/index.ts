@@ -20,6 +20,13 @@ import {
   renderSyncPlayView,
 } from './ecosystemViews.ts';
 import {
+  renderCalendarView,
+  renderCommunityView,
+  renderListsView,
+  renderMigrationView,
+  renderSoftRegisterView,
+} from './consumerWebViews.ts';
+import {
   renderBooksView,
   renderMetadataView,
   renderMusicView,
@@ -50,6 +57,9 @@ export const VIEW_RENDERERS: Readonly<Record<string, ViewRendererFn>> = Object.f
   downloads: renderDownloadsView,
   cast: renderCastView,
   search: renderSearchView,
+  calendar: renderCalendarView,
+  lists: renderListsView,
+  community: renderCommunityView,
   watchlist: renderWatchlistView,
   history: renderHistoryView,
   profiles: renderProfilesView,
@@ -64,6 +74,8 @@ export const VIEW_RENDERERS: Readonly<Record<string, ViewRendererFn>> = Object.f
   wizard: renderWizardView,
   metadata: renderMetadataView,
   auth: renderAuthView,
+  migration: renderMigrationView,
+  'soft-register': renderSoftRegisterView,
   tos: renderTosView,
   'force-update': renderForceUpdateView,
   'session-expired': renderSessionExpiredView,

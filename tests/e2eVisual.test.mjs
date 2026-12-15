@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 import {
   findSystemChromeExecutable,
   verifyLiveDeployment,
 } from '@build-once-spa/deploy-cli';
+import { computeContrastRatio } from 'shared-browser-client-components';
 import { createLocalEdgeServer } from '../../build-once-spa-platform/tools/local-edge-server/server.mjs';
 
+const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
@@ -17,6 +23,8 @@ const VIEWPORT_MATRIX = [
   { name: 'ott-plans', path: 'plans?backend=ott', expectText: 'streaming-ott-in-memory' },
   { name: 'compliance-tos', path: 'tos', expectText: '"view": "tos"' },
   { name: 'onboarding-flow', path: 'onboarding', expectText: '"view": "onboarding"' },
+  { name: 'release-calendar', path: 'calendar', expectText: '"view": "calendar"' },
+  { name: 'account-migration', path: 'migrate', expectText: '"view": "migration"' },
 ];
 
 describe('P3 Cross-Route E2E & Visual Regression Harness (Headless Chromium)', () => {
@@ -52,7 +60,32 @@ describe('P3 Cross-Route E2E & Visual Regression Harness (Headless Chromium)', (
           `E2E scenario "${scenario.name}" failed: ${JSON.stringify(report.checks, null, 2)}`,
         );
       }
-      if (!useBrowser) {
+      const swRes = await fetch(`${baseUrl}/sw.js`);
+      assert.equal(swRes.status, 200);
+      assert.match(await swRes.text(), /openclient-shell-/);
+      assert.ok(computeContrastRatio('#f1f5f9', '#0f172a') >= 4.5, 'Design tokens must meet WCAG AA contrast');
+
+      const chromePath = findSystemChromeExecutable();
+      if (chromePath) {
+        const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bmsse-visual-'));
+        try {
+          for (const vp of ['1440,900', '390,844', '1920,1080']) {
+            const shot = path.join(tmpDir, `vp-${vp.replace(',', 'x')}.png`);
+            await execFileAsync(chromePath, [
+              '--headless=new',
+              '--disable-gpu',
+              '--no-sandbox',
+              `--window-size=${vp}`,
+              `--screenshot=${shot}`,
+              `${baseUrl}/`,
+            ], { timeout: 15_000 });
+            const stat = await fs.stat(shot);
+            assert.ok(stat.size > 1000, `Expected non-empty PNG screenshot for ${vp}`);
+          }
+        } finally {
+          await fs.rm(tmpDir, { recursive: true, force: true });
+        }
+      } else {
         t.diagnostic('Chrome binary unavailable; HTTP visual/route matrix verified.');
       }
     } finally {

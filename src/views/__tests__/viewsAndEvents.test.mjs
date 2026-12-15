@@ -54,6 +54,9 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
       'downloads',
       'cast',
       'search',
+      'calendar',
+      'lists',
+      'community',
       'watchlist',
       'history',
       'profiles',
@@ -68,6 +71,8 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
       'wizard',
       'metadata',
       'auth',
+      'migration',
+      'soft-register',
       'tos',
       'force-update',
       'session-expired',
@@ -216,6 +221,30 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
     unbind();
     for (const set of root.listeners.values()) {
       assert.equal(set.size, 0, 'Expected all Jellyfin-parity DOM listeners to be removed on unbind()');
+    }
+  });
+
+  it('wires consumer-web & account migration events (calendar, filter, lists, community, trailer, migration) with clean unbind()', async () => {
+    const root = createMockEventTarget();
+    const unbind = bindViewEvents(app, root, () => {});
+
+    await root.dispatch('sbc-calendar-action', { action: 'remind', itemId: 'sim-1' });
+    await root.dispatch('sbc-catalog-filter', { audio: 'sub', mediaType: 'series', season: 'winter' });
+    await root.dispatch('sbc-custom-list-action', { action: 'create', name: 'Favorites' });
+    await root.dispatch('sbc-community-action', { action: 'post', itemId: 'item-1', rating: 5 });
+    await root.dispatch('sbc-trailer-preview', { action: 'start', itemId: 'item-1', muted: true });
+    await root.dispatch('sbc-account-migration', { action: 'sso', provider: 'apple' });
+
+    assert.ok(tracked.includes('calendar:action'));
+    assert.ok(tracked.includes('catalog:filter'));
+    assert.ok(tracked.includes('lists:action'));
+    assert.ok(tracked.includes('community:action'));
+    assert.ok(tracked.includes('trailer:preview'));
+    assert.ok(tracked.includes('account:migration'));
+
+    unbind();
+    for (const set of root.listeners.values()) {
+      assert.equal(set.size, 0, 'Expected all consumer-web DOM listeners to be removed on unbind()');
     }
   });
 });
