@@ -5,7 +5,7 @@
 **`best-media-software-system-ever` — Unit tests, multi-target builds, live edge Chromium E2E, WCAG contrast & 3-viewport visual captures**
 
 [![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
-[![Tests: 26 Passing](https://img.shields.io/badge/Tests-26%2F26%20Passing-22c55e.svg)](#verification-commands)
+[![Tests: 27 Passing](https://img.shields.io/badge/Tests-27%2F27%20Passing-22c55e.svg)](#verification-commands)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#verification-commands)
 
 [README](../README.md) · [Architecture](./architecture.md) · [Directory Structure](./directory-structure.md) · [Contributing](../CONTRIBUTING.md)
@@ -25,7 +25,8 @@
 | `npm run build:legacy` | Emits ES2017 legacy target (`tsconfig.legacy.json`) for Chromium 53–70 Smart TV WebViews |
 | `npm run build:all-targets` | Composes all 7 platform releases into `dist/targets/<target>/` (including Tizen & webOS manifests) |
 | `npm run quality:check` | Enforces `.github/PULL_REQUEST_TEMPLATE.md` contract via `@build-once-spa/deploy-cli` |
-| `npm test` | Runs all 26 unit, DI integration, release packaging, SW/WCAG, and live edge Chromium E2E suites |
+| `npm test` | Runs all 27 unit, DI integration, live Jellyfin HTTP/WS, release packaging, SW/WCAG, and live edge Chromium E2E suites |
+| `npm run test:jellyfin-live` | Runs the live Jellyfin REST + `/socket` integration suite (auto-uses local wire server or `JELLYFIN_LIVE_URL` Docker server) |
 | `npm run dev:edge` | Serves composed `dist/` via `build-once-spa-platform` local CloudFront + S3 edge simulator |
 
 ---

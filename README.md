@@ -9,7 +9,7 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
 [![Web Components: 60](https://img.shields.io/badge/Web%20Components-60%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 26 Passing](https://img.shields.io/badge/Tests-26%2F26%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
+[![Tests: 27 Passing](https://img.shields.io/badge/Tests-27%2F27%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
 
 [Visual Walkthrough & Demo (`DEMO.md`)](./DEMO.md) · [Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Testing & CI](./docs/testing-and-ci.md) · [Localization](./docs/localization.md) · [Contributing](./CONTRIBUTING.md)
 
@@ -42,7 +42,7 @@ Shipping one streaming client across browsers, Smart TVs, and game consoles typi
 - **Target fragmentation:** Maintaining separate builds for desktop/mobile web, Samsung Tizen, LG webOS, Hisense VIDAA, PlayStation, and Xbox duplicates routing, input handling, and packaging. Here, declarative JSON manifests under `targets/` compose all 7 target releases from one strict-TypeScript codebase.
 - **Backend lock-in:** Hardcoding API calls blocks switching between commercial SVOD/OTT backends and self-hosted Jellyfin servers. Injecting a `MediaBackendContract` into `createMediaApp()` adapts navigation, auth flows, playback negotiation, Live TV DVR, SyncPlay, Cast, Music/Books/Photos players, Multi-Server Switcher, Metadata Editor, Setup Wizard, and the 8-tab Server Admin Console dynamically from `backend.capabilities`.
 - **Re-implemented deployment & CI infrastructure:** Every runtime base-path, subpath deep-link, AWS CloudFront + S3 OAC stack, `version.json` stamp, and live smoke gate is delegated directly to `build-once-spa-platform`.
-- **Missing production playback lifecycle:** The composer wires 6 self-registering EventBus plugins—including concurrent-stream lease keep-alive (`createStreamKeepAlivePlugin`), analytics, playback telemetry, and post-play `/end-slate` + `/live-countdown/:id` + live-end auto-exit transitions.
+- **Missing production playback lifecycle:** The composer wires 7 self-registering EventBus plugins—including concurrent-stream lease keep-alive (`createStreamKeepAlivePlugin`), real-time Jellyfin `/socket` push handling (`createJellyfinPushPlugin`), analytics, playback telemetry, and post-play `/end-slate` + `/live-countdown/:id` + live-end auto-exit transitions.
 
 ---
 
@@ -77,7 +77,8 @@ npm run typecheck           # Strict TypeScript check (zero any / zero @ts-*)
 npm run build               # Compiles dist-lib/ + composes desktop-web release + stamps version.json
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
-npm test                    # Runs unit, DI backend, multi-target release, live edge & Chromium smoke tests
+npm test                    # Runs all 27 unit, DI backend, live Jellyfin HTTP/WS, multi-target & Chromium E2E tests
+npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
 npm run test:e2e            # Runs cross-route headless Chromium E2E & visual layout matrix suite
 npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
 npm run registry:sync       # Resolves & verifies published @openclient/sbc-* component packages from the injected registry
@@ -147,6 +148,8 @@ Only browser runtime packages (`@build-once-spa/runtime-base-path`, `shared-brow
 
 ```bash
 docker compose -f docker-compose.jellyfin.yml up -d
+# Verify live server discovery & health against your Docker container
+JELLYFIN_LIVE_URL=http://localhost:8096 npm run test:jellyfin-live
 npm run build && npm run dev:edge
 # Open http://127.0.0.1:4173/?backend=jellyfin-live&server=http://localhost:8096
 ```

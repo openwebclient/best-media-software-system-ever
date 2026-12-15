@@ -2,7 +2,7 @@
 
 # Architecture Guide
 
-**`best-media-software-system-ever` — Staged boot pipeline, 6 EventBus plugins, DI backend hydration, symmetric event wiring & 7-target release composition**
+**`best-media-software-system-ever` — Staged boot pipeline, 7 EventBus plugins, DI backend hydration, symmetric event wiring & 7-target release composition**
 
 [![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
 [![Directory Structure](https://img.shields.io/badge/Docs-Directory%20Map-6366f1.svg)](./directory-structure.md)
@@ -38,7 +38,7 @@ flowchart TD
     Config["Target Manifest (targets/*.json)"] --> InitBase["initRuntimeBasePath (@build-once-spa/runtime-base-path)"]
     Config --> InitDevice["initDeviceInfo (DeviceContext + VideoCapabilityProfile)"]
     InitBase --> InitRouter["initAppRouter (APP_ROUTES + subpath / file:// hash)"]
-    InitDevice --> InitStore["initStoreAndPlugins (ReactiveStore + 6 EventBus Plugins)"]
+    InitDevice --> InitStore["initStoreAndPlugins (ReactiveStore + 7 EventBus Plugins)"]
     Backend["Injected MediaBackendContract (OTT or Jellyfin)"] --> Services["createMediaServices + hydrateBackend"]
     InitStore --> Services
     Services --> Controllers["MediaActionsController (Playback, Catalog, Account, Privacy, Admin)"]
@@ -56,13 +56,14 @@ flowchart TD
 2. **Runtime Base Path (`initRuntimeBasePath.ts`):** Resolves hosted root, PR subpath (`/previews/pr-*`), or packaged `file://` origin via `@build-once-spa/runtime-base-path`.
 3. **Device Capabilities (`initDeviceInfo.ts`):** Builds `DeviceContext` and `VideoCapabilityProfile` from the target manifest and isolated platform detectors.
 4. **Router, Deep-Links & Page State (`initAppRouter.ts`, `createMediaServices.ts`):** Mounts `APP_ROUTES` (`src/routes.ts`), including `/`, `/browse`, `/libraries`, `/items/:id`, `/watch/:id`, `/end-slate`, `/live-tv`, `/live-countdown/:id`, `/syncplay`, `/downloads`, `/cast`, `/music`, `/books`, `/photos`, `/calendar`, `/lists`, `/community/:id`, `/servers`, `/metadata/:id`, `/wizard`, `/migrate`, `/soft-register`, `/search`, `/watchlist`, `/history`, `/profiles`, `/profile-customize`, `/plans`, `/settings`, `/admin`, `/auth`, `/tos`, `/force-update`, `/session-expired`, and `/onboarding`, backed by `createDeepLinkCoordinator`, `createPageStateSaver`, `createThemeManager`, `createConsentManager`, and `createIapBillingAdapter`.
-5. **Reactive Store & 6 EventBus Plugins (`initStoreAndPlugins.ts`):**
+5. **Reactive Store & 7 EventBus Plugins (`initStoreAndPlugins.ts`):**
    - `app-analytics` (`createAppAnalyticsPlugin`)
    - `playback-analytics` (`createPlaybackAnalyticsPlugin`)
    - `playback-telemetry` (`createPlaybackTelemetryPlugin`)
    - `stream-keep-alive` (`createStreamKeepAlivePlugin` — automated concurrent-stream lease renewal, `409` eviction, and stop/unload release)
+   - `jellyfin-push` (`createJellyfinPushPlugin` — bridges live Jellyfin `/socket` `Playstate`, `GeneralCommand`, `SyncPlay`, and `LibraryChanged` pushes)
    - Route/state sync and lifecycle telemetry hooks
-   - All 6 plugins tear down symmetrically on `app.stop()`.
+   - All 7 plugins tear down symmetrically on `app.stop()`.
 
 ---
 

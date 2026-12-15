@@ -20,7 +20,7 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
     assert.throws(() => createMediaActionsController({}), TypeError);
   });
 
-  it('boots all staged gates, registers all 6 Event-Bus plugins, tracks app:ready, and destroys plugins on stop()', async () => {
+  it('boots all staged gates, registers all 7 Event-Bus plugins, tracks app:ready, and destroys plugins on stop()', async () => {
     const sinkEvents = [];
     const app = createMediaApp({
       targetConfig: createTargetConfigFixture(),
@@ -34,6 +34,7 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
       app.pluginRegistry.list().sort(),
       [
         'app-analytics',
+        'jellyfin-push',
         'player-analytics',
         'player-qos',
         'skip-cues',

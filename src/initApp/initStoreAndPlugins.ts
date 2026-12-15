@@ -10,6 +10,7 @@ import {
   type EventBus,
   type TelemetryEnvelope,
 } from 'shared-browser-client-components';
+import { createJellyfinPushPlugin } from '../bootstrap/createJellyfinPushPlugin.ts';
 import { createMediaServices } from '../bootstrap/createMediaServices.ts';
 import type { ComposedBackendAdapter, TargetConfig } from '../types.ts';
 
@@ -122,6 +123,14 @@ export function initStoreAndPlugins({
           sessionToken: sessionToken ?? undefined,
         });
       },
+    }),
+  );
+
+  pluginRegistry.register(
+    createJellyfinPushPlugin({
+      playback: services.playback,
+      store: services.store,
+      onSyncPlayPush: () => services.syncPlay.refreshGroups().then(() => undefined),
     }),
   );
 

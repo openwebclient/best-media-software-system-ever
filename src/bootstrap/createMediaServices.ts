@@ -18,6 +18,7 @@ import {
   createPwaManager,
   createReactiveStore,
   createSeoMetadataManager,
+  createServerRegistry,
   createSyncPlayController,
   createTelemetryPipeline,
   createThemeManager,
@@ -89,6 +90,7 @@ export function createMediaServices({
   const billing = createIapBillingAdapter({ targetId: targetConfig.targetId });
   const storage = createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
   const seo = createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' });
+  const serverRegistry = createServerRegistry({ storage });
   const themeManager = createThemeManager({ themeId: 'jellyfin-dark' });
   const consentManager = createConsentManager({ eventBus });
   const pwa = createPwaManager({ eventBus });
@@ -117,6 +119,7 @@ export function createMediaServices({
     billing,
     storage,
     seo,
+    serverRegistry,
     themeManager,
     consentManager,
     pwa,

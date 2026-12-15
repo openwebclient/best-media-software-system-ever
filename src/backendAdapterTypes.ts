@@ -2,11 +2,15 @@ import type {
   BackendCapabilities,
   CastBackendLike,
   DownloadBackendLike,
+  EventBus,
   HomeFeedResult,
+  JellyfinAdminAndMetadataApi,
+  JellyfinSocketClient,
   MediaItem,
   PlaybackInfoResult,
   ProfileRecord,
   SyncPlayBackendLike,
+  WebSocketLike,
 } from 'shared-browser-client-components';
 import type { LibraryRecord, LiveTvSlice } from './appStateTypes.ts';
 
@@ -58,4 +62,12 @@ export interface ComposedBackendAdapter {
     getServerInfo(): Promise<Record<string, unknown>>;
     triggerLibraryRefresh(): Promise<unknown>;
   };
+  adminExtended?: JellyfinAdminAndMetadataApi['adminExtended'];
+  metadata?: JellyfinAdminAndMetadataApi['metadata'];
+  wizard?: JellyfinAdminAndMetadataApi['wizard'];
+  connectSocket?(opts?: {
+    eventBus?: EventBus | null;
+    webSocketFactory?: (url: string) => WebSocketLike;
+    accessToken?: string;
+  }): JellyfinSocketClient;
 }
