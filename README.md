@@ -11,12 +11,12 @@
 [![Web Components: 60](https://img.shields.io/badge/Web%20Components-60%20sbc--*-6366f1.svg)](#architecture-overview)
 [![Tests: 26 Passing](https://img.shields.io/badge/Tests-26%2F26%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
 
-[Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Testing & CI](./docs/testing-and-ci.md) · [Localization](./docs/localization.md) · [Contributing](./CONTRIBUTING.md) · [Security](./SECURITY.md)
+[Visual Walkthrough & Demo (`DEMO.md`)](./DEMO.md) · [Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Testing & CI](./docs/testing-and-ci.md) · [Localization](./docs/localization.md) · [Contributing](./CONTRIBUTING.md)
 
 </div>
 
-> [!NOTE]
-> MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies. Composes desktop/mobile browsers, Samsung Tizen, LG webOS, Hisense VIDAA, PlayStation, and Xbox releases from declarative JSON manifests under `targets/`.
+> [!TIP]
+> MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies. Composes desktop/mobile browsers, Samsung Tizen, LG webOS, Hisense VIDAA, PlayStation, and Xbox releases from declarative JSON manifests under `targets/`. See **[`DEMO.md`](./DEMO.md)** for verified screenshots covering Jellyfin DI, OTT DI, gated PR previews, and 7-target packaging.
 
 <details>
 <summary><b>Table of Contents</b></summary>
@@ -130,14 +130,16 @@ In the browser build, switch live between adapters via `?backend=jellyfin`, `?ba
 
 ## Strict Delegation to `build-once-spa-platform`
 
-| Operational Requirement | Delegated Directly To | Integration Point |
-| :--- | :--- | :--- |
-| Runtime base-path, subpath routing & packaged `file://` fallback | `@build-once-spa/runtime-base-path` | `src/initApp/initRuntimeBasePath.ts`, `src/browserEntry.ts` |
-| Synchronous `<head>` runtime bootstrap & Vite integration | `@build-once-spa/vite` | `src/release/composeRelease.ts`, `vite.config.mjs` |
-| AWS S3 + CloudFront OAC + preview gating + canary cache variance | `@build-once-spa/cdk-spa-preview` (`BuildOnceSpaConstruct`) | `infra/createMediaHostingStack.mjs` |
-| `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdge.test.mjs` |
-| Injectable npm registry `.npmrc` rendering & published `@openclient/sbc-*` component dependency sync | `@build-once-spa/npm-publisher` | `src/release/componentRegistry.ts`, `scripts/sync-component-registry.ts`, `package.json` |
-| Reusable CI/CD PR preview & release promotion | `bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` | `.github/workflows/preview-release.yml` |
+Only browser runtime packages (`@build-once-spa/runtime-base-path`, `shared-browser-client-components`) ship in `dependencies`; all bundler, AWS CDK IaC, CI verification, and npm registry sync tools live cleanly in `devDependencies` (with `"sideEffects": false` and `./legacy` ES2017 exports):
+
+| Operational Requirement | Delegated Directly To | Dependency Scope | Integration Point |
+| :--- | :--- | :--- | :--- |
+| Runtime base-path, subpath routing & packaged `file://` fallback | `@build-once-spa/runtime-base-path` | `dependencies` *(runtime)* | `src/initApp/initRuntimeBasePath.ts`, `src/browserEntry.ts` |
+| Synchronous `<head>` runtime bootstrap & Vite integration | `@build-once-spa/vite` | `devDependencies` *(build)* | `src/release/composeRelease.ts`, `vite.config.mjs` |
+| AWS S3 + CloudFront OAC + preview gating + canary cache variance | `@build-once-spa/cdk-spa-preview` (`BuildOnceSpaConstruct`) | `devDependencies` *(single-repo `infra/`)* | `infra/createMediaHostingStack.mjs` |
+| `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `devDependencies` *(CI/test)* | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdge.test.mjs` |
+| Injectable npm registry `.npmrc` rendering (`--write-npmrc`) & published `@openclient/sbc-*` dependency sync | `@build-once-spa/npm-publisher` | `devDependencies` *(registry sync)* | `src/release/componentRegistry.ts`, `scripts/sync-component-registry.ts`, `package.json` |
+| Reusable CI/CD PR preview & release promotion | `bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` | `CI workflow_call` | `.github/workflows/preview-release.yml` |
 
 ---
 
@@ -153,6 +155,7 @@ npm run build && npm run dev:edge
 
 ## Documentation
 
+- [Visual Walkthrough & Demo Guide (`DEMO.md`)](DEMO.md) — verified screenshots for Jellyfin DI, OTT DI, gated PR previews (`403` -> `302`), 7-target packaging & `registry:sync`
 - [Architecture Guide](docs/architecture.md) — staged init pipeline, 6 EventBus plugins, DI backend hydration, view/event wiring, and multi-target release composition
 - [Directory Structure](docs/directory-structure.md) — annotated map of `src/`, `targets/`, `infra/`, `scripts/`, and `tests/`
 - [Testing & CI Guide](docs/testing-and-ci.md) — unit tests, multi-target build verification, live edge E2E Chromium checks, and RFC-001 quality gates

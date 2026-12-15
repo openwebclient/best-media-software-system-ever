@@ -17,6 +17,7 @@ import {
 
 import { createMediaApp } from '../src/index.ts';
 import { composeTargetRelease } from '../src/release/composeRelease.ts';
+import { createMediaHostingProps } from '../infra/createMediaHostingStack.mjs';
 import viteConfig from '../vite.config.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -31,15 +32,32 @@ async function loadTarget(targetId) {
 describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packaging)', () => {
   it('enforces framework-agnostic and strict build-once-spa-platform delegation invariants', async () => {
   const pkg = JSON.parse(await fs.readFile(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  const allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+  const runtimeDeps = pkg.dependencies || {};
+  const devDeps = pkg.devDependencies || {};
+  const allDeps = { ...runtimeDeps, ...devDeps };
 
   assert.equal('react' in allDeps, false);
   assert.equal('vue' in allDeps, false);
-  assert.ok('shared-browser-client-components' in allDeps);
-  assert.ok('@build-once-spa/runtime-base-path' in allDeps);
-  assert.ok('@build-once-spa/vite' in allDeps);
-  assert.ok('@build-once-spa/cdk-spa-preview' in allDeps);
-  assert.ok('@build-once-spa/deploy-cli' in allDeps);
+  // Industry-standard dependency hygiene: runtime packages in dependencies; IaC/bundler/CI/publish tools in devDependencies
+  assert.ok('shared-browser-client-components' in runtimeDeps);
+  assert.ok('@build-once-spa/runtime-base-path' in runtimeDeps);
+  assert.equal('@build-once-spa/vite' in runtimeDeps, false);
+  assert.equal('@build-once-spa/cdk-spa-preview' in runtimeDeps, false);
+  assert.equal('@build-once-spa/deploy-cli' in runtimeDeps, false);
+  assert.equal('@build-once-spa/npm-publisher' in runtimeDeps, false);
+  assert.ok('@build-once-spa/vite' in devDeps);
+  assert.ok('@build-once-spa/cdk-spa-preview' in devDeps);
+  assert.ok('@build-once-spa/deploy-cli' in devDeps);
+  assert.ok('@build-once-spa/npm-publisher' in devDeps);
+  assert.ok('./legacy' in (pkg.exports || {}));
+
+  const cdkProps = createMediaHostingProps({
+    appName: 'openclient-media',
+    environment: 'stg',
+    domain: { domainName: 'media.example.com', hostedZoneId: 'Z123', zoneName: 'example.com' },
+  });
+  assert.equal(cdkProps.environment, 'stg');
+  assert.equal(cdkProps.domain.domainName, 'media.example.com');
 
   assert.equal(viteConfig.plugins[0].name, 'build-once-spa-runtime-base-path');
 

@@ -1,0 +1,125 @@
+<div align="center">
+
+# Visual Walkthrough & Demo Guide
+
+**`best-media-software-system-ever` — Dual-backend DI (Jellyfin & Streaming OTT), 7-target release packaging, gated CloudFront PR previews, `sw.js` offline worker & multi-viewport visual E2E**
+
+[![Composer README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](./README.md)
+[![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#demo-3--7-target-multi-platform-release-composition--swjs)
+[![Tests: 26 Passing](https://img.shields.io/badge/Tests-26%2F26%20Passing-22c55e.svg)](#optional-live-runbook)
+
+[README](./README.md) · [Coverage Matrix](#coverage-matrix-happy-paths--sad-paths) · [Demo 1: Dual-Backend DI](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle) · [Demo 2: Gated PR Preview](#demo-2--gated-cloudfront-pr-preview-403-edge-block--302-bootstrap) · [Demo 3: 7-Target Releases](#demo-3--7-target-multi-platform-release-composition--swjs) · [Live Runbook](#optional-live-runbook)
+
+</div>
+
+> [!NOTE]
+> Every screenshot and JSON capture below comes directly from this repository's composed `dist/` bundle running on the local CloudFront Functions JS 2.0 + S3 edge simulator (`build-once-spa-platform`) with headless Chromium—zero AWS credentials or live media server required.
+
+<details>
+<summary><b>Table of Contents</b></summary>
+
+- [Coverage Matrix: Happy Paths & Sad Paths](#coverage-matrix-happy-paths--sad-paths)
+- [Demo 1 — Dual-Backend DI (Jellyfin vs. Streaming OTT from One Bundle)](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle)
+- [Demo 2 — Gated CloudFront PR Preview (`403` Edge Block -> `302` Bootstrap)](#demo-2--gated-cloudfront-pr-preview-403-edge-block--302-bootstrap)
+- [Demo 3 — 7-Target Multi-Platform Release Composition & `sw.js`](#demo-3--7-target-multi-platform-release-composition--swjs)
+- [Demo 4 — Single-Repo AWS CDK Wiring & Granular `@openclient/*` Registry Sync](#demo-4--single-repo-aws-cdk-wiring--granular-openclient-registry-sync)
+- [Optional Live Runbook](#optional-live-runbook)
+
+</details>
+
+---
+
+## Coverage Matrix: Happy Paths & Sad Paths
+
+| Demo | Capabilities Demonstrated | Happy Paths | Sad Paths & Automated Guardrails |
+| :--- | :--- | :--- | :--- |
+| **[Demo 1](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle)** | DI `MediaBackendContract` switching (`?backend=jellyfin` vs `?backend=ott`) | Navigation, hero, plans, admin console, music/books/photos, calendar, lists & community adapt dynamically from `backend.capabilities` | Missing required `targetConfig` fails fast at boot (`TypeError`); navigating away from `/watch/:id` stops playback automatically |
+| **[Demo 2](#demo-2--gated-cloudfront-pr-preview-403-edge-block--302-bootstrap)** | `@build-once-spa/cdk-spa-preview` edge gating + `@build-once-spa/deploy-cli verify` | `?preview_token` `302` cookie bootstrap unlocks `/previews/pr-142/items/feature-001` cleanly in headless Chromium | Unauthenticated `/previews/pr-142/` blocked at edge (`403 no-store`); missing chunks return `404`; SHA mismatch fails `verify` (`ok: false`) |
+| **[Demo 3](#demo-3--7-target-multi-platform-release-composition--swjs)** | `npm run build:all-targets` + `sw.js` generator + 3-viewport visual/WCAG E2E | Emits all 7 platform targets (`desktop-web`, `mobile-web`, `tizen` `config.xml`, `webos` `appinfo.json`, `vidaa`, `playstation`, `xbox`) + `sw.js` + `version.json` | Verifies WCAG AA contrast (`>= 4.5:1`), `sw.js` 200 response, and non-empty PNG renders across `1440×900`, `390×844`, and `1920×1080` |
+| **[Demo 4](#demo-4--single-repo-aws-cdk-wiring--granular-openclient-registry-sync)** | `infra/createMediaHostingStack.mjs` + `scripts/sync-component-registry.ts` + dependency hygiene | Single-repo CDK props match `BuildOnceSpaConstructProps`; `registry:sync --write-npmrc` syncs all 14 `@openclient/*` packages from any injected registry | CI test fails if IaC/bundler/CI packages leak into runtime `dependencies` or if registry verification detects missing versions |
+
+---
+
+## Demo 1 — Dual-Backend DI (Jellyfin vs. Streaming OTT from One Bundle)
+
+One strictly typed, zero-framework bundle adapts its entire navigation rail, catalog, playback negotiation, and flows dynamically from the injected `MediaBackendContract`:
+
+### 1A. Jellyfin Backend DI Mode (`/` — Multi-Library, Live TV DVR, SyncPlay, 8-Tab Admin Console)
+
+![Composed media app running at / with Jellyfin DI backend adapter](./docs/demo/assets/01-composer-jellyfin-root.png)
+
+### 1B. Streaming OTT / SVOD Backend DI Mode (`/plans?backend=ott` — Paywall Plans, OEM IAP, Compliance)
+
+![Identical composed bundle switched live to Streaming OTT DI on /plans?backend=ott](./docs/demo/assets/02-composer-ott-plans.png)
+
+---
+
+## Demo 2 — Gated CloudFront PR Preview (`403` Edge Block -> `302` Bootstrap)
+
+### Sad Path — Unauthenticated Request Blocked at Edge (`403 no-store`, Zero S3 Hits)
+
+![Unauthorized request to /previews/pr-142/ rejected at edge with 403](./docs/demo/assets/04-composer-preview-gate-403.png)
+
+### Happy Path — One-Time `?preview_token` `302` Unlocks Deep Link (`/previews/pr-142/items/feature-001`)
+
+![Unlocked PR preview deep link /previews/pr-142/items/feature-001 rendered cleanly after 302 cookie bootstrap](./docs/demo/assets/03-composer-pr-preview-deeplink.png)
+
+---
+
+## Demo 3 — 7-Target Multi-Platform Release Composition & `sw.js`
+
+Running `npm run build:all-targets` composes all 7 declarative targets under `targets/*.json` into `dist/targets/<target>/`, stamping `version.json`, emitting an offline CacheStorage Service Worker (`sw.js`), and generating OEM packaging manifests (`config.xml` for Tizen `.wgt`, `appinfo.json` for webOS `.ipk`):
+
+```bash
+npm run build:all-targets
+```
+
+| Target | Output Directory | Extra Packaging / Hosting Artifacts |
+| :--- | :--- | :--- |
+| `desktop-web` | `dist/targets/desktop-web/` | `index.html` (`@build-once-spa/vite` bootstrap), `version.json`, `sw.js`, `release-target.json` |
+| `mobile-web` | `dist/targets/mobile-web/` | `index.html`, `version.json`, `sw.js`, `release-target.json` |
+| `tizen` | `dist/targets/tizen/` | `config.xml` (Samsung `.wgt` descriptor), `sw.js`, `version.json` |
+| `webos` | `dist/targets/webos/` | `appinfo.json` (LG `.ipk` descriptor), `sw.js`, `version.json` |
+| `vidaa`, `playstation`, `xbox` | `dist/targets/<target>/` | Target-tuned `DeviceContext` manifest, `sw.js`, `version.json` |
+
+---
+
+## Demo 4 — Single-Repo AWS CDK Wiring & Granular `@openclient/*` Registry Sync
+
+- **Single-Repo AWS Hosting (`infra/createMediaHostingStack.mjs`):** Consumes `BuildOnceSpaConstruct` from `@build-once-spa/cdk-spa-preview` (`devDependencies`) via `attachMediaHosting(scope, id, config)` so this repo can provision its own S3 + CloudFront OAC + preview gating + canary stack from any CI workflow runner.
+- **Injectable-Registry Consumer Sync (`npm run registry:sync`):** Delegates directly to `@build-once-spa/npm-publisher` to generate scoped `.npmrc` files (`--write-npmrc`) and verify all 14 `@openclient/*` packages against any injected `NPM_REGISTRY_URL`:
+
+```bash
+# Generate scoped .npmrc and inspect resolved @openclient/* dependency pins
+npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
+```
+
+- **Industry-Standard Package Hygiene:** Runtime `dependencies` contain only `@build-once-spa/runtime-base-path` and `shared-browser-client-components`, while `@build-once-spa/vite`, `@build-once-spa/cdk-spa-preview`, `@build-once-spa/deploy-cli`, and `@build-once-spa/npm-publisher` live cleanly in `devDependencies`.
+
+---
+
+## Optional Live Runbook
+
+<details>
+<summary><b>Run all builds, 7-target packaging, 26 unit/E2E/Chromium tests & live Jellyfin server locally</b></summary>
+
+```bash
+# Full verification (typecheck, AST RFC-001 lint, ES2022 + ES2017 builds, 7 targets, 26 tests)
+npm run typecheck
+npm run lint
+npm run build
+npm run build:legacy
+npm run build:all-targets
+npm run quality:check
+npm test
+
+# Serve composed dist/ on the local CloudFront + S3 edge simulator
+npm run dev:edge
+# Open http://127.0.0.1:4173/?backend=jellyfin or http://127.0.0.1:4173/?backend=ott
+
+# Optional: connect to a live local Jellyfin server via Docker
+docker compose -f docker-compose.jellyfin.yml up -d
+# Open http://127.0.0.1:4173/?backend=jellyfin-live&server=http://localhost:8096
+```
+
+</details>
