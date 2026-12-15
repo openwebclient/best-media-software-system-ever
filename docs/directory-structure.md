@@ -27,7 +27,9 @@ best-media-software-system-ever/
 │   └── createMediaHostingStack.mjs # AWS CDK stack delegating to @build-once-spa/cdk-spa-preview
 ├── public/                         # Static public assets copied into composed releases
 ├── scripts/
-│   └── compose-release.ts          # CLI entry for single-target or --target all release composition
+│   ├── compose-release.ts          # CLI entry for single-target or --target all release composition
+│   ├── serve-ssr.ts                # Reference Node SSR HTTP server entrypoint (`npm run serve:ssr`)
+│   └── sync-component-registry.ts  # Injectable npm registry sync helper for @openclient/* packages
 ├── src/
 │   ├── index.ts                    # Public package barrel
 │   ├── appStateTypes.ts            # ComposerState & target manifest TypeScript interfaces
@@ -45,6 +47,12 @@ best-media-software-system-ever/
 │   │   └── hydrateBackend.ts       #   Hydrates catalog, profiles, libraries, live TV & admin info
 │   ├── controllers/                # Domain action controllers (playback, catalog, account, admin)
 │   ├── selectors/                  # Memoized atomic state selectors
+│   ├── ssr/                        # Runtime-agnostic SSR renderer, Node/Edge server & client hydration
+│   │   ├── renderSsrRoute.ts       #   SEO/OpenGraph/JSON-LD route renderer using renderSsrDocument
+│   │   ├── ssrHtmlHelpers.ts       #   HTML escaping, route matching & browser importmap injection
+│   │   ├── createSsrHttpServer.ts  #   Node node:http server & Web-Standard Edge Fetch handler
+│   │   ├── hydrateInitialState.ts  #   Browser window.__OPENCLIENT_INITIAL_STATE__ parser & store seeder
+│   │   └── index.ts                #   SSR barrel export
 │   ├── views/                      # Framework-agnostic DOM mounting & symmetric CustomEvent wiring
 │   │   ├── mountMediaViews.ts      #   Root shell, header backend switcher & navigation mount
 │   │   ├── renderActiveView.ts     #   Route dispatch + automatic stopPlayback() on player exit

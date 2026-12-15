@@ -1,0 +1,84 @@
+import type { MediaItem, SeoMetadataInput } from 'shared-browser-client-components';
+import { APP_ROUTES } from '../routes.ts';
+
+export const STATIC_ROUTE_TITLES: Readonly<Record<string, string>> = Object.freeze({
+  '/': 'Home',
+  '/browse': 'Browse Catalog',
+  '/libraries': 'Libraries',
+  '/calendar': 'Release Calendar',
+  '/plans': 'Membership Plans',
+  '/books': 'Books & Comics',
+  '/search': 'Search',
+  '/watchlist': 'Watchlist',
+  '/live-tv': 'Live TV',
+  '/music': 'Music',
+  '/photos': 'Photos',
+  '/settings': 'Settings',
+});
+
+export function escapeSsrText(raw: string): string {
+  return String(raw)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function normalizeSsrPath(rawUrlPath: string, basePath: string): string {
+  const clean = (rawUrlPath.split('?')[0] || '/').replace(/\/+$/, '') || '/';
+  const base = basePath.replace(/\/+$/, '');
+  if (base && base !== '/' && clean.startsWith(base)) {
+    return clean.slice(base.length) || '/';
+  }
+  return clean;
+}
+
+export function isKnownStaticSsrRoute(pathname: string): boolean {
+  return APP_ROUTES.some(
+    (route) => route.path !== '*' && !route.path.includes(':') && route.path === pathname,
+  );
+}
+
+export function buildItemSeoAndBody(
+  item: MediaItem,
+  mode: 'details' | 'watch',
+  siteName: string,
+  canonicalUrl: string,
+  origin: string,
+): { seo: SeoMetadataInput; bodyHtml: string } {
+  const imageUrl = typeof item['posterUrl'] === 'string'
+    ? item['posterUrl']
+    : typeof item['backdropUrl'] === 'string'
+      ? item['backdropUrl']
+      : `${origin}/images/${encodeURIComponent(item.id)}.jpg`;
+  const heading = mode === 'watch' ? `Watch ${item.title}` : item.title;
+  const genres = item.genres.length > 0 ? `<p>${escapeSsrText(item.genres.join(' · '))}</p>` : '';
+  return {
+    seo: {
+      title: `${heading} · ${siteName}`,
+      description: item.synopsis || `${item.title} on ${siteName}`,
+      canonicalUrl,
+      imageUrl,
+      ogType: mode === 'watch' ? 'video.other' : 'video.tv_show',
+    },
+    bodyHtml: [
+      '<main class="bmsse-ssr-shell">',
+      `  <h1>${escapeSsrText(heading)}</h1>`,
+      item.synopsis ? `  <p>${escapeSsrText(item.synopsis)}</p>` : '',
+      genres,
+      `  <a href="./items/${encodeURIComponent(item.id)}">Details</a>`,
+      `  <a href="./watch/${encodeURIComponent(item.id)}">Play</a>`,
+      '</main>',
+    ].filter(Boolean).join('\n'),
+  };
+}
+
+export function injectBrowserImportMap(html: string): string {
+  const snippet = [
+    '  <link rel="icon" href="data:," />',
+    '  <script type="importmap">',
+    '    {"imports":{"@build-once-spa/runtime-base-path":"./vendor/runtime-base-path/index.js","shared-browser-client-components":"./vendor/shared-browser-client-components/index.js"}}',
+    '  </script>',
+  ].join('\n');
+  return html.replace('</head>', `${snippet}\n</head>`);
+}

@@ -95,7 +95,8 @@ npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
 ```
 
 - **Live Jellyfin HTTP + `/socket` Integration (`npm run test:jellyfin-live`):** Verifies authentic `MediaBrowser` auth headers, `/System/Info/Public` discovery (`createServerRegistry`), `/PlaybackInfo` DirectPlay, `/Sessions/Playing/Progress` persistence, live RFC 6455 WebSocket `ForceKeepAlive` → `KeepAlive` + server-pushed `Playstate`/`LibraryChanged` reactions, and Admin/Metadata/Wizard REST mutations—running automatically against a zero-dependency local wire server in CI or against Docker via `JELLYFIN_LIVE_URL=http://localhost:8096 npm run test:jellyfin-live`.
-- **Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`):** Verifies the entire 7-target composer shell stays at **20.45 KB gzip** (`<= 30 KB` cap) and completes 50 full `boot()` -> route navigation -> `bindViewEvents()` -> `unbind()` -> `stop()` cycles with `0` leaked DOM listeners, `0` remaining EventBus plugins, and bounded heap usage.
+- **SSR Reference Server & Live Chromium Hydration (`npm run serve:ssr`):** Serves SEO-indexed HTML with OpenGraph/JSON-LD (`TVSeries` on `/items/:id`, `VideoObject` on `/watch/:id`), `<style id="openclient-ssr-theme">`, and XSS-escaped `window.__OPENCLIENT_INITIAL_STATE__` via both Node `node:http` (`createSsrHttpServer`) and Web-Standard Edge Fetch (`createEdgeFetchHandler`), then hydrates cleanly into interactive `sbc-*` components (`tests/ssrChromiumHydration.test.mjs`).
+- **Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`):** Verifies the entire 7-target composer shell + SSR modules stay at **24.60 KB gzip** (`<= 30 KB` cap) and completes 50 full `boot()` -> route navigation -> `bindViewEvents()` -> `unbind()` -> `stop()` cycles with `0` leaked DOM listeners, `0` remaining EventBus plugins, and bounded heap usage.
 - **Live Shadow-DOM WCAG & PNG Pixel-Diff Gate (`npm run test:e2e`):** Executes `runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true })` live inside headless Chromium (`?a11y=1`) across `/`, `/plans?backend=ott`, `/calendar`, and `/books`, and pixel-diffs fresh `1440×900`, `390×844`, and `1920×1080` PNG renders against committed baselines in `tests/baselines/` via a zero-dependency RGBA PNG decoder (`tests/helpers/pngPixelDiff.mjs`).
 - **Industry-Standard Package Hygiene:** Runtime `dependencies` contain only `@build-once-spa/runtime-base-path` and `shared-browser-client-components`, while `@build-once-spa/vite`, `@build-once-spa/cdk-spa-preview`, `@build-once-spa/deploy-cli`, and `@build-once-spa/npm-publisher` live cleanly in `devDependencies`.
 
@@ -104,10 +105,10 @@ npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
 ## Optional Live Runbook
 
 <details>
-<summary><b>Run all builds, 7-target packaging, 29 unit/benchmark/E2E/Jellyfin/Chromium tests & live Docker Jellyfin locally</b></summary>
+<summary><b>Run all builds, 7-target packaging, 33 unit/SSR/benchmark/E2E/Jellyfin/Chromium tests & live Docker Jellyfin locally</b></summary>
 
 ```bash
-# Full verification (typecheck, AST RFC-001 lint, ES2022 + ES2017 builds, TV budgets, 7 targets, 29 tests)
+# Full verification (typecheck, AST RFC-001 lint, ES2022 + ES2017 builds, TV budgets, 7 targets, 33 tests)
 npm run typecheck
 npm run lint
 npm run build
@@ -117,8 +118,10 @@ npm run bench:tv
 npm run quality:check
 npm test
 
-# Serve composed dist/ on the local CloudFront + S3 edge simulator
+# Serve composed dist/ on the local CloudFront + S3 edge simulator OR reference Node SSR server
 npm run dev:edge
+npm run serve:ssr
+# Open http://127.0.0.1:4180/items/<id> to inspect SSR OpenGraph/JSON-LD + live client hydration
 # Open http://127.0.0.1:4173/?backend=jellyfin or http://127.0.0.1:4173/?backend=ott
 
 # Optional: connect & verify against a live local Jellyfin server via Docker

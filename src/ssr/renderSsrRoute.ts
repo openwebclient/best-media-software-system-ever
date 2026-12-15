@@ -1,0 +1,140 @@
+import {
+  createThemeManager,
+  renderSsrDocument,
+  type BuiltInThemeId,
+  type HomeFeedResult,
+  type MediaItem,
+  type SeoMetadataInput,
+} from 'shared-browser-client-components';
+import type { ComposedBackendAdapter, LibraryRecord, TargetConfig } from '../types.ts';
+import type { SsrInitialStatePayload } from './hydrateInitialState.ts';
+import {
+  STATIC_ROUTE_TITLES,
+  buildItemSeoAndBody,
+  escapeSsrText,
+  injectBrowserImportMap,
+  isKnownStaticSsrRoute,
+  normalizeSsrPath,
+} from './ssrHtmlHelpers.ts';
+
+export interface RenderSsrRouteOptions {
+  readonly urlPath: string;
+  readonly origin?: string;
+  readonly basePath?: string;
+  readonly backend: ComposedBackendAdapter;
+  readonly targetConfig: TargetConfig;
+  readonly scriptSrc?: string;
+  readonly lang?: string;
+  readonly dir?: 'ltr' | 'rtl';
+  readonly themeId?: BuiltInThemeId;
+  readonly includeBrowserImportMap?: boolean;
+}
+
+export interface SsrRouteResult {
+  readonly status: number;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly html: string;
+  readonly initialState: SsrInitialStatePayload;
+}
+
+/**
+ * Runtime-agnostic Server-Side Rendering (SSR) route renderer for Node,
+ * Cloudflare Workers, and AWS Lambda@Edge using `renderSsrDocument`.
+ */
+export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<SsrRouteResult> {
+  const {
+    urlPath,
+    origin = 'https://media.example.com',
+    basePath = '/',
+    backend,
+    targetConfig,
+    scriptSrc = './browserEntry.js',
+    lang = 'en-US',
+    dir = lang.toLowerCase().startsWith('ar') || lang.toLowerCase().startsWith('he') ? 'rtl' : 'ltr',
+    themeId = 'jellyfin-dark',
+    includeBrowserImportMap = true,
+  } = options;
+
+  const routePath = normalizeSsrPath(urlPath, basePath);
+  const siteName = targetConfig.displayName || 'OpenClient Media';
+  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const canonicalUrl = `${normalizedOrigin}${routePath}`;
+  const themeCss = createThemeManager({ themeId }).renderThemeStyleBlock();
+  const backendMode = backend.flavor === 'ott' ? 'ott' : 'jellyfin';
+
+  let status = 200;
+  let seo: SeoMetadataInput = { title: siteName, description: `${siteName} catalog`, canonicalUrl, ogType: 'website' };
+  let bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(siteName)}</h1></main>`;
+  let libraries: LibraryRecord[] = [];
+  let selectedItem: MediaItem | null = null;
+  let hero: MediaItem | null = null;
+  let rails: HomeFeedResult['rails'] = [];
+
+  const itemMatch = /^\/(items|watch)\/([^/]+)$/.exec(routePath);
+  if (itemMatch) {
+    const mode = itemMatch[1] === 'watch' ? 'watch' : 'details';
+    const itemId = decodeURIComponent(itemMatch[2] || '');
+    selectedItem = await backend.catalog.getItemDetails(itemId).catch(() => null);
+    if (!selectedItem) {
+      status = 404;
+      seo = { title: `Not Found · ${siteName}`, description: `Item ${itemId} was not found.`, canonicalUrl, ogType: 'website' };
+      bodyHtml = `<main class="bmsse-ssr-shell"><h1>Not Found</h1><p>Item ${escapeSsrText(itemId)} was not found.</p></main>`;
+    } else {
+      ({ seo, bodyHtml } = buildItemSeoAndBody(selectedItem, mode, siteName, canonicalUrl, normalizedOrigin));
+    }
+  } else if (routePath === '/' || isKnownStaticSsrRoute(routePath)) {
+    const [libs, homeFeed] = await Promise.all([
+      backend.catalog.getLibraries(),
+      backend.catalog.getHomeFeed(),
+    ]);
+    libraries = libs;
+    hero = homeFeed.hero ?? null;
+    rails = homeFeed.rails ?? [];
+    selectedItem = hero;
+    const sectionTitle = STATIC_ROUTE_TITLES[routePath] || 'Catalog';
+    seo = {
+      title: routePath === '/' ? siteName : `${sectionTitle} · ${siteName}`,
+      description: hero?.synopsis || `${sectionTitle} on ${siteName}`,
+      canonicalUrl,
+      ogType: 'website',
+    };
+    const links = (rails[0]?.items || []).slice(0, 6)
+      .map((it) => `<li><a href="./items/${encodeURIComponent(it.id)}">${escapeSsrText(it.title)}</a></li>`)
+      .join('');
+    bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(sectionTitle)}</h1>${hero ? `<p>${escapeSsrText(hero.title)}</p>` : ''}<ul>${links}</ul></main>`;
+  } else {
+    status = 404;
+    seo = { title: `Page Not Found · ${siteName}`, description: `No route matched ${routePath}.`, canonicalUrl, ogType: 'website' };
+    bodyHtml = `<main class="bmsse-ssr-shell"><h1>Page Not Found</h1><p>${escapeSsrText(routePath)}</p></main>`;
+  }
+
+  const initialState: SsrInitialStatePayload = {
+    routePath,
+    backendMode,
+    targetConfig,
+    libraries,
+    catalog: { hero, rails, selectedItem },
+  };
+  const rendered = renderSsrDocument({
+    basePath,
+    lang,
+    dir,
+    seo,
+    bodyHtml,
+    initialState: { ...initialState },
+    themeCss,
+    scriptSrc,
+  });
+  const html = includeBrowserImportMap ? injectBrowserImportMap(rendered) : rendered;
+
+  return {
+    status,
+    headers: Object.freeze({
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': status === 200 ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store',
+      'x-openclient-ssr': '1',
+    }),
+    html,
+    initialState,
+  };
+}

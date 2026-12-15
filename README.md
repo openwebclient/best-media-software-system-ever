@@ -9,8 +9,8 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
 [![Web Components: 60](https://img.shields.io/badge/Web%20Components-60%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 29 Passing](https://img.shields.io/badge/Tests-29%2F29%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
-[![Composer Budget: 20.5 KB Gzip](https://img.shields.io/badge/Composer%20Budget-20.5%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
+[![Tests: 33 Passing](https://img.shields.io/badge/Tests-33%2F33%20Passing-22c55e.svg)](./docs/testing-and-ci.md)
+[![Composer Budget: 24.6 KB Gzip](https://img.shields.io/badge/Composer%20Budget-24.6%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 
 [Visual Walkthrough & Demo (`DEMO.md`)](./DEMO.md) · [Architecture](./docs/architecture.md) · [Directory Map](./docs/directory-structure.md) · [Testing & CI](./docs/testing-and-ci.md) · [Localization](./docs/localization.md) · [Contributing](./CONTRIBUTING.md)
 
@@ -27,6 +27,7 @@
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
 - [Backend Dependency Injection (OTT / Jellyfin Parity)](#backend-dependency-injection-ott--jellyfin-parity)
+- [SSR Reference Server & Client Hydration (`src/ssr/`)](#ssr-reference-server--client-hydration-srcssr)
 - [Supported Targets & Packaging Modes](#supported-targets--packaging-modes)
 - [Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 - [Strict Delegation to `build-once-spa-platform`](#strict-delegation-to-build-once-spa-platform)
@@ -80,12 +81,13 @@ npm run build               # Compiles dist-lib/ + composes desktop-web release 
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
 npm run bench:tv            # Enforces <= 30 KB composer gzip budget & 50-cycle zero-leak teardown gate
-npm test                    # Runs all 29 unit, DI backend, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
+npm test                    # Runs all 33 unit, SSR/hydration, DI backend, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
 npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
-npm run test:e2e            # Runs cross-route headless Chromium E2E, live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff regression suite
+npm run test:e2e            # Runs cross-route headless Chromium E2E, SSR hydration, live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff regression suite
 npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
 npm run registry:sync       # Resolves & verifies published @openclient/sbc-* component packages from the injected registry
 npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
+npm run serve:ssr           # Launches the reference Node SSR server (SEO OpenGraph/JSON-LD + hydrated state for /, /items/:id, /watch/:id)
 ```
 
 ---
@@ -118,6 +120,16 @@ In the browser build, switch live between adapters via `?backend=jellyfin`, `?ba
 
 ---
 
+## SSR Reference Server & Client Hydration (`src/ssr/`)
+
+Client-only SPAs return blank shells to search crawlers and social link unfurlers on `/items/:id` and `/watch/:id`. The composer closes this gap with a runtime-agnostic SSR pipeline built on `renderSsrDocument` and `createThemeManager`:
+
+- **Runtime-agnostic route renderer (`src/ssr/renderSsrRoute.ts`):** Resolves `/`, `/items/:id` (`TVSeries` JSON-LD), `/watch/:id` (`VideoObject` JSON-LD), known static routes, and HTTP `404` responses with OpenGraph metadata, canonical URLs, RTL `dir` attributes, `<style id="openclient-ssr-theme">`, and XSS-escaped `window.__OPENCLIENT_INITIAL_STATE__`.
+- **Node HTTP & Edge Fetch adapters (`src/ssr/createSsrHttpServer.ts`):** Ships both a zero-dependency `node:http` reference server (`npm run serve:ssr` via `scripts/serve-ssr.ts`) with static asset serving + path-traversal guards and a Web-Standard Fetch handler (`createEdgeFetchHandler`) for Cloudflare Workers, Deno Deploy, and AWS Lambda@Edge.
+- **Zero-waterfall client hydration (`src/ssr/hydrateInitialState.ts`, `src/browserEntry.ts`):** Reads `window.__OPENCLIENT_INITIAL_STATE__` on browser boot, reuses embedded `targetConfig` without blocking on `/release-target.json`, pre-seeds `ReactiveStore` with the SSR `selectedItem` / catalog snapshot, and marks `data-ssr-hydrated="1"` (verified end-to-end in headless Chromium via `tests/ssrChromiumHydration.test.mjs`).
+
+---
+
 ## Supported Targets & Packaging Modes
 
 | Target ID (`targets/*.json`) | Device Class | Packaging / Hosting Mode | Key Capabilities |
@@ -138,10 +150,10 @@ Enforced in CI via `tests/tvPerformanceBudget.test.mjs`:
 
 | Benchmark Gate | Measured | CI Cap | Status |
 | :--- | :--- | :--- | :--- |
-| **7-Target Composer Shell (`dist-lib/`, 41 JS files)** | **20.45 KB gzip** *(92.39 KB raw)* | `<= 30 KB` | Pass |
+| **7-Target Composer Shell + SSR (`dist-lib/`, 46 JS files)** | **24.60 KB gzip** *(108.38 KB raw)* | `<= 30 KB` | Pass |
 | **50 Full `boot()` + Route Navigate + `bindViewEvents()` + `stop()` Cycles** | **`0` leaked DOM listeners, `0` remaining EventBus plugins** | `0` leaks | Pass |
 | **V8 Heap Growth Across 50 Full Lifecycle Cycles** | **Bounded `< 40 MB`** *(~48 ms total runtime)* | `< 40 MB` | Pass |
-| **Live Chromium Shadow-DOM WCAG (`?a11y=1`) & 3-Viewport PNG Pixel-Diff** | **`0` WCAG errors across 4 routes; pixel-diff `<= 2%` vs golden PNGs** | `0` errors / `<= 2%` | Pass |
+| **Live Chromium Shadow-DOM WCAG (`?a11y=1`), SSR Hydration & 3-Viewport Pixel-Diff** | **`0` WCAG errors across 4 SPA routes + SSR `/items/:id`; pixel-diff `<= 2%`** | `0` errors / `<= 2%` | Pass |
 
 ---
 

@@ -58,6 +58,8 @@ export async function composeTargetRelease({
   const browserEntry = rawEntry
     .replaceAll("'./createMediaApp.js'", "'./src/createMediaApp.js'")
     .replaceAll('"./createMediaApp.js"', '"./src/createMediaApp.js"')
+    .replaceAll("'./ssr/hydrateInitialState.js'", "'./src/ssr/hydrateInitialState.js'")
+    .replaceAll('"./ssr/hydrateInitialState.js"', '"./src/ssr/hydrateInitialState.js"')
     .replaceAll("'./views/index.js'", "'./src/views/index.js'")
     .replaceAll('"./views/index.js"', '"./src/views/index.js"');
   await fs.writeFile(path.join(outDir, 'browserEntry.js'), browserEntry, 'utf8');

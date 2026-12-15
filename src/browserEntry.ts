@@ -7,12 +7,18 @@ import {
 } from 'shared-browser-client-components';
 
 import { createMediaApp } from './createMediaApp.ts';
+import {
+  applySsrInitialState,
+  readSsrInitialState,
+  type SsrInitialStatePayload,
+} from './ssr/hydrateInitialState.ts';
 import type { ComposedBackendAdapter, TargetConfig } from './types.ts';
 import { mountMediaViews } from './views/index.ts';
 
 let unmountViews: (() => void) | null = null;
 let stopApp: (() => void) | null = null;
 let cachedTargetConfig: TargetConfig | null = null;
+let pendingSsrState: SsrInitialStatePayload | null = null;
 
 function createSelectedBackend(
   mode: string,
@@ -43,6 +49,14 @@ async function startWithMode(mode: string, serverOverride: string | null = null)
   const handle = await app.boot();
   stopApp = handle.stop;
 
+  if (pendingSsrState && pendingSsrState.backendMode === mode) {
+    applySsrInitialState(app.store, pendingSsrState);
+    if (document.documentElement) {
+      document.documentElement.dataset['ssrHydrated'] = '1';
+    }
+    pendingSsrState = null;
+  }
+
   const root = document.getElementById('app');
   if (root) {
     unmountViews = mountMediaViews(app, root, {
@@ -67,15 +81,20 @@ async function startWithMode(mode: string, serverOverride: string | null = null)
 }
 
 async function bootstrapBrowserApp(): Promise<void> {
-  const targetUrl = resolveStaticAssetUrl('/release-target.json');
-  const res = await fetch(targetUrl);
-  if (!res.ok) {
-    throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
+  pendingSsrState = readSsrInitialState();
+  if (pendingSsrState?.targetConfig) {
+    cachedTargetConfig = pendingSsrState.targetConfig;
+  } else {
+    const targetUrl = resolveStaticAssetUrl('/release-target.json');
+    const res = await fetch(targetUrl);
+    if (!res.ok) {
+      throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
+    }
+    cachedTargetConfig = (await res.json()) as TargetConfig;
   }
-  cachedTargetConfig = (await res.json()) as TargetConfig;
 
   const params = new URLSearchParams(window.location.search);
-  const initialMode = params.get('backend') || 'jellyfin';
+  const initialMode = params.get('backend') || pendingSsrState?.backendMode || 'jellyfin';
   const serverOverride = params.get('server') || null;
   await startWithMode(initialMode, serverOverride);
 }
