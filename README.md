@@ -86,7 +86,7 @@ npm test                    # Runs all 33 unit, SSR/hydration, DI backend, TV bu
 npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
 npm run test:e2e            # Runs cross-route headless Chromium E2E, SSR hydration, live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff regression suite
 npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
-npm run registry:sync       # Resolves & verifies published @openclient/sbc-* component packages from the injected registry
+npm run registry:sync       # Resolves & verifies published @openwebclient/sbc-* component packages from the injected registry
 npm run dev:edge            # Serves composed dist/ via build-once-spa-platform local edge simulator
 npm run serve:ssr           # Launches the reference Node SSR server (SEO OpenGraph/JSON-LD + hydrated state for /, /items/:id, /watch/:id)
 ```
@@ -168,7 +168,7 @@ Only browser runtime packages (`@build-once-spa/runtime-base-path`, `shared-brow
 | Synchronous `<head>` runtime bootstrap & Vite integration | `@build-once-spa/vite` | `devDependencies` *(build)* | `src/release/composeRelease.ts`, `vite.config.mjs` |
 | AWS S3 + CloudFront OAC + preview gating + canary cache variance | `@build-once-spa/cdk-spa-preview` (`BuildOnceSpaConstruct`) | `devDependencies` *(single-repo `infra/`)* | `infra/createMediaHostingStack.mjs` |
 | `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `devDependencies` *(CI/test)* | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdge.test.mjs` |
-| Injectable npm registry `.npmrc` rendering (`--write-npmrc`) & published `@openclient/sbc-*` dependency sync | `@build-once-spa/npm-publisher` | `devDependencies` *(registry sync)* | `src/release/componentRegistry.ts`, `scripts/sync-component-registry.ts`, `package.json` |
+| Injectable npm registry `.npmrc` rendering (`--write-npmrc`) & published `@openwebclient/sbc-*` dependency sync | `@build-once-spa/npm-publisher` | `devDependencies` *(registry sync)* | `src/release/componentRegistry.ts`, `scripts/sync-component-registry.ts`, `package.json` |
 | Reusable CI/CD PR preview & release promotion | `bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` | `CI workflow_call` | `.github/workflows/preview-release.yml` |
 
 ---

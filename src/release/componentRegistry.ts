@@ -10,7 +10,7 @@ import {
   COMPONENT_PACKAGE_SPECS,
 } from 'shared-browser-client-components';
 
-/** Registry resolution options for syncing published `@openclient/*` component packages. */
+/** Registry resolution options for syncing published `@openwebclient/*` component packages. */
 export interface ResolveComposerComponentRegistryOptions {
   registryUrl?: string;
   scope?: string;
@@ -31,7 +31,7 @@ export interface ComponentRegistryProvenance {
 }
 
 /**
- * Resolves all published `@openclient/sbc-*` component packages consumed by the
+ * Resolves all published `@openwebclient/sbc-*` component packages consumed by the
  * composer layer against any injected npm registry (or local `dist-packages/`
  * during offline development) by delegating directly to `@build-once-spa/npm-publisher`.
  */

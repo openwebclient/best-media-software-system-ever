@@ -1,21 +1,32 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
-import {
-  BEX_CODES,
-  createServices,
-  mockSecurityPlaneConfig,
-  startLocalWireServer,
-} from '../../openclient-security-plane/dist/src/index.js';
 import { createSecurityPlaneClient } from '../src/bootstrap/createSecurityPlaneClient.ts';
+import {
+  STREAM_LIMIT_CODE,
+  startFallbackSecurityPlaneMock,
+} from './helpers/securityPlaneWireMock.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SIBLING_SECURITY_PLANE = path.resolve(__dirname, '../../openclient-security-plane/dist/src/index.js');
 
 describe('Cross-Repo Security Plane Wire Integration (Composer DI <-> OpenClient Security Plane)', () => {
   let serverHandle = null;
   let baseUrl = process.env.SECURITY_PLANE_LIVE_URL || '';
+  let streamLimitCode = STREAM_LIMIT_CODE;
 
   before(async () => {
     if (!baseUrl) {
-      const services = createServices(mockSecurityPlaneConfig());
-      serverHandle = await startLocalWireServer(services, 0);
+      if (fs.existsSync(SIBLING_SECURITY_PLANE)) {
+        const mod = await import(SIBLING_SECURITY_PLANE);
+        streamLimitCode = mod.BEX_CODES.STREAM_LIMIT_REACHED;
+        const services = mod.createServices(mod.mockSecurityPlaneConfig());
+        serverHandle = await mod.startLocalWireServer(services, 0);
+      } else {
+        serverHandle = await startFallbackSecurityPlaneMock();
+      }
       baseUrl = serverHandle.baseUrl;
     }
   });
@@ -98,7 +109,7 @@ describe('Cross-Repo Security Plane Wire Integration (Composer DI <-> OpenClient
         requiresPremium: true,
       });
       assert.equal(blocked.code, 429);
-      assert.equal(blocked.data?.errorCode, BEX_CODES.STREAM_LIMIT_REACHED);
+      assert.equal(blocked.data?.errorCode, streamLimitCode);
 
       // 5. Release TV-1 lease -> TV-2 is now authorized!
       const released = await client.releaseLease(userId, auth1.data.leaseId);

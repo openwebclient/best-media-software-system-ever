@@ -22,7 +22,7 @@
 - [Demo 1 — Dual-Backend DI (Jellyfin vs. Streaming OTT from One Bundle)](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle)
 - [Demo 2 — Gated CloudFront PR Preview (`403` Edge Block -> `302` Bootstrap)](#demo-2--gated-cloudfront-pr-preview-403-edge-block---302-bootstrap)
 - [Demo 3 — 7-Target Multi-Platform Release Composition & `sw.js`](#demo-3--7-target-multi-platform-release-composition--swjs)
-- [Demo 4 — Single-Repo AWS CDK Wiring & Granular `@openclient/*` Registry Sync](#demo-4--single-repo-aws-cdk-wiring--granular-openclient-registry-sync)
+- [Demo 4 — Single-Repo AWS CDK Wiring & Granular `@openwebclient/*` Registry Sync](#demo-4--single-repo-aws-cdk-wiring--granular-openwebclient-registry-sync)
 - [Optional Live Runbook](#optional-live-runbook)
 
 </details>
@@ -36,7 +36,7 @@
 | **[Demo 1](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle)** | DI `MediaBackendContract` switching (`?backend=jellyfin` vs `?backend=ott`) | Navigation, hero, plans, admin console, music/books/photos, calendar, lists & community adapt dynamically from `backend.capabilities` | Missing required `targetConfig` fails fast at boot (`TypeError`); navigating away from `/watch/:id` stops playback automatically |
 | **[Demo 2](#demo-2--gated-cloudfront-pr-preview-403-edge-block---302-bootstrap)** | `@build-once-spa/cdk-spa-preview` edge gating + `@build-once-spa/deploy-cli verify` | `?preview_token` `302` cookie bootstrap unlocks `/previews/pr-142/items/feature-001` cleanly in headless Chromium | Unauthenticated `/previews/pr-142/` blocked at edge (`403 no-store`); missing chunks return `404`; SHA mismatch fails `verify` (`ok: false`) |
 | **[Demo 3](#demo-3--7-target-multi-platform-release-composition--swjs)** | `npm run build:all-targets` + `sw.js` generator + live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff E2E | Emits all 7 platform targets (`desktop-web`, `mobile-web`, `tizen` `config.xml`, `webos` `appinfo.json`, `vidaa`, `playstation`, `xbox`) + `sw.js` + `version.json` | Verifies WCAG AA contrast (`>= 4.5:1`), `0` Shadow-DOM WCAG errors across 4 live Chromium routes, `sw.js` 200 response, and exact RGBA pixel-diff (`<= 2%`) against committed golden PNG baselines across `1440×900`, `390×844`, and `1920×1080` |
-| **[Demo 4](#demo-4--single-repo-aws-cdk-wiring--granular-openclient-registry-sync)** | `infra/createMediaHostingStack.mjs` + `scripts/sync-component-registry.ts` + live Jellyfin HTTP/WS (`test:jellyfin-live`) + TV budget/zero-leak gate (`bench:tv`) | Single-repo CDK props match `BuildOnceSpaConstructProps`; `registry:sync --write-npmrc` syncs all 14 `@openclient/*` packages; live HTTP + RFC 6455 `/socket` drives `jellyfin-push`; composer measures **20.45 KB gzip** with `0` leaked listeners/plugins across 50 cycles | CI fails if IaC/bundler/CI packages leak into runtime `dependencies`, if composer exceeds `30 KB` gzip or leaks listeners/plugins, or if `/System/Info/Public` is unreachable |
+| **[Demo 4](#demo-4--single-repo-aws-cdk-wiring--granular-openwebclient-registry-sync)** | `infra/createMediaHostingStack.mjs` + `scripts/sync-component-registry.ts` + live Jellyfin HTTP/WS (`test:jellyfin-live`) + TV budget/zero-leak gate (`bench:tv`) | Single-repo CDK props match `BuildOnceSpaConstructProps`; `registry:sync --write-npmrc` syncs all 14 `@openwebclient/*` packages; live HTTP + RFC 6455 `/socket` drives `jellyfin-push`; composer measures **20.45 KB gzip** with `0` leaked listeners/plugins across 50 cycles | CI fails if IaC/bundler/CI packages leak into runtime `dependencies`, if composer exceeds `30 KB` gzip or leaks listeners/plugins, or if `/System/Info/Public` is unreachable |
 
 ---
 
@@ -84,13 +84,13 @@ npm run build:all-targets
 
 ---
 
-## Demo 4 — Single-Repo AWS CDK Wiring & Granular `@openclient/*` Registry Sync
+## Demo 4 — Single-Repo AWS CDK Wiring & Granular `@openwebclient/*` Registry Sync
 
 - **Single-Repo AWS Hosting (`infra/createMediaHostingStack.mjs`):** Consumes `BuildOnceSpaConstruct` from `@build-once-spa/cdk-spa-preview` (`devDependencies`) via `attachMediaHosting(scope, id, config)` so this repo can provision its own S3 + CloudFront OAC + preview gating + canary stack from any CI workflow runner.
-- **Injectable-Registry Consumer Sync (`npm run registry:sync`):** Delegates directly to `@build-once-spa/npm-publisher` to generate scoped `.npmrc` files (`--write-npmrc`) and verify all 14 `@openclient/*` packages against any injected `NPM_REGISTRY_URL`:
+- **Injectable-Registry Consumer Sync (`npm run registry:sync`):** Delegates directly to `@build-once-spa/npm-publisher` to generate scoped `.npmrc` files (`--write-npmrc`) and verify all 14 `@openwebclient/*` packages against any injected `NPM_REGISTRY_URL`:
 
 ```bash
-# Generate scoped .npmrc and inspect resolved @openclient/* dependency pins
+# Generate scoped .npmrc and inspect resolved @openwebclient/* dependency pins
 npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
 ```
 

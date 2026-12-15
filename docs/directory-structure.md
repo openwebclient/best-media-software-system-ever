@@ -29,7 +29,7 @@ best-media-software-system-ever/
 ├── scripts/
 │   ├── compose-release.ts          # CLI entry for single-target or --target all release composition
 │   ├── serve-ssr.ts                # Reference Node SSR HTTP server entrypoint (`npm run serve:ssr`)
-│   └── sync-component-registry.ts  # Injectable npm registry sync helper for @openclient/* packages
+│   └── sync-component-registry.ts  # Injectable npm registry sync helper for @openwebclient/* packages
 ├── src/
 │   ├── index.ts                    # Public package barrel
 │   ├── appStateTypes.ts            # ComposerState & target manifest TypeScript interfaces

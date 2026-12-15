@@ -12,7 +12,7 @@ import {
   verifyLiveDeployment,
 } from '@build-once-spa/deploy-cli';
 import { computeContrastRatio } from 'shared-browser-client-components';
-import { createLocalEdgeServer } from '../../build-once-spa-platform/tools/local-edge-server/server.mjs';
+import { createLocalEdgeServer } from './localEdgeServer.mjs';
 import { buildSolidPng, comparePngBuffers } from './helpers/pngPixelDiff.mjs';
 
 const execFileAsync = promisify(execFile);
