@@ -3,6 +3,7 @@ import {
   type ResolveBasePathOptions,
 } from '@build-once-spa/runtime-base-path';
 
+/** Boot-stage options for capturing the immutable runtime base-path resolution snapshot. */
 export interface InitRuntimeBasePathOptions {
   runtimeGlobal?: ResolveBasePathOptions['runtimeGlobal'];
   recordStage?: (stage: string, detail?: Record<string, unknown>) => void;

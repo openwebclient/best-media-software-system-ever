@@ -26,6 +26,7 @@ import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from './types.
 
 export { APP_ROUTES };
 
+/** Composition root options for target profile, injected backend, runtime globals, and telemetry sinks. */
 export interface CreateMediaAppOptions {
   targetConfig?: TargetConfig;
   backend?: ComposedBackendAdapter;
@@ -66,6 +67,7 @@ export function createMediaApp({
     lifecycle,
     recordStage,
   });
+
   const services = initStoreAndPlugins({
     targetConfig,
     backend: activeBackend,
@@ -96,6 +98,7 @@ export function createMediaApp({
     const registeredTags = registerAllComponents();
     await hydrate();
     const stopRouter = router.start();
+
     recordStage('ready', {
       registeredComponentCount: registeredTags.length,
       initialRoute: router.getCurrent().path,
@@ -113,6 +116,7 @@ export function createMediaApp({
       basePath: router.basePath,
       bootStages: bootStages.slice(),
     });
+
     return {
       stop: () => {
         stopRouter();

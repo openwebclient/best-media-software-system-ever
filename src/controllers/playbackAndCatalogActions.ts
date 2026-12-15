@@ -16,6 +16,7 @@ import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
 
 const MATURE_RATINGS = new Set(['TV-MA', 'R', 'NC-17', '18+']);
 
+/** Dependencies required to execute catalog navigation, search, DRM/ad-aware playback, and stop actions. */
 export interface PlaybackAndCatalogDeps {
   backend: ComposedBackendAdapter;
   deviceContext: DeviceContext;
@@ -96,12 +97,14 @@ export function createPlaybackAndCatalogActions({
       itemId: item.id, positionSec: state.positionSec, state: state.status,
       sessionToken: playbackInfo.sessionToken, playSessionId: playbackInfo.playSessionId,
     });
+
     store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
     telemetry.track('playback:start', {
       itemId: item.id, backendId: backend.id,
       playMethod: state.playMethod, maxBitrateKbps: state.hardwareConfig.maxBitrateKbps,
     });
     announcer.announce(`Playing ${item.title}`);
+
     router.navigate(`/watch/${item.id}`);
     return state;
   }

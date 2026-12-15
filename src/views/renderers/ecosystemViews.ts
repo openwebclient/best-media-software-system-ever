@@ -24,10 +24,12 @@ import type { ViewRendererContext } from './catalogViews.ts';
 export function renderLiveTvView({ app, state, viewHost }: ViewRendererContext): void {
   const liveTv = selectLiveTvState(state);
   const guide = document.createElement('sbc-live-tv-guide') as SbcLiveTvGuide;
+
   guide.channels = liveTv.channels;
   guide.programs = liveTv.programs;
   guide.timers = liveTv.timers;
   guide.supportsDvr = app.backend.capabilities.dvrTimers;
+
   viewHost.appendChild(guide);
 }
 
@@ -46,6 +48,7 @@ export function renderDownloadsView({ app, viewHost }: ViewRendererContext): voi
 export function renderCastView({ app, viewHost }: ViewRendererContext): void {
   const cp = document.createElement('sbc-cast-picker') as SbcCastPicker;
   const st = app.cast.getState();
+
   cp.castState = {
     supported: st.supported,
     selectedSessionId: st.selectedSessionId,
@@ -55,6 +58,7 @@ export function renderCastView({ app, viewHost }: ViewRendererContext): void {
       nowPlaying: typeof s.nowPlaying === 'string' ? s.nowPlaying : null,
     })),
   };
+
   viewHost.appendChild(cp);
 }
 
@@ -124,6 +128,7 @@ export function renderLiveCountdownView({ route, state, viewHost }: ViewRenderer
   const liveTv = selectLiveTvState(state);
   const prog = liveTv.programs.find((p) => p.id === route.params['id']) ?? liveTv.programs[0];
   const countdown = document.createElement('sbc-live-countdown') as SbcLiveCountdown;
+
   countdown.eventInfo = prog
     ? {
         id: prog.id,

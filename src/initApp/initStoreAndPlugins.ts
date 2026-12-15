@@ -14,6 +14,7 @@ import { createJellyfinPushPlugin } from '../bootstrap/createJellyfinPushPlugin.
 import { createMediaServices } from '../bootstrap/createMediaServices.ts';
 import type { ComposedBackendAdapter, TargetConfig } from '../types.ts';
 
+/** Boot-stage inputs for constructing the reactive store, media services, and plugin registry. */
 export interface InitStoreAndPluginsOptions {
   targetConfig?: TargetConfig;
   backend?: ComposedBackendAdapter;
@@ -142,8 +143,5 @@ export function initStoreAndPlugins({
     });
   }
 
-  return {
-    ...services,
-    pluginRegistry,
-  };
+  return { ...services, pluginRegistry };
 }

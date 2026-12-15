@@ -14,6 +14,7 @@ import type {
 } from 'shared-browser-client-components';
 import type { LibraryRecord, LiveTvSlice } from './appStateTypes.ts';
 
+/** Unified backend dependency-injection contract bridging auth, catalog, playback, Live TV, and admin APIs. */
 export interface ComposedBackendAdapter {
   id: string;
   label?: string;

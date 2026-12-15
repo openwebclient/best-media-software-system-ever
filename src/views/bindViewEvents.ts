@@ -53,6 +53,7 @@ export function bindViewEvents(
     async (d) => {
       const cmd = d.command;
       const cur = app.playback.getState();
+
       if (cmd === 'toggle-play') {
         if (cur.status === 'playing') app.playback.pause();
         else app.playback.play();
@@ -70,6 +71,7 @@ export function bindViewEvents(
       else if (cmd === 'play-next' && typeof cur.upNextItem?.['id'] === 'string') {
         await app.playItem(cur.upNextItem['id']);
       }
+
       renderView();
     },
   );

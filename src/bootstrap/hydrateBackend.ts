@@ -5,6 +5,7 @@ import type {
 } from 'shared-browser-client-components';
 import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
 
+/** Dependencies required to hydrate initial catalog, Live TV, and session slices from a backend. */
 export interface HydrateFromBackendOptions {
   backend: ComposedBackendAdapter;
   store: ReactiveStore<ComposerState>;

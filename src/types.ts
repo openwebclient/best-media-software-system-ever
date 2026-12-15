@@ -50,6 +50,7 @@ export type {
   TargetPackagingConfig,
 };
 
+/** Aggregated singleton services instantiated for a composed media client runtime. */
 export interface MediaServicesBundle {
   store: ReactiveStore<ComposerState>;
   featureFlags: FeatureFlags;
@@ -76,6 +77,7 @@ export interface MediaServicesBundle {
   tts: TtsEngine;
 }
 
+/** Public composer application facade exposing services, lifecycle hooks, and domain actions. */
 export interface ComposerApp extends MediaServicesBundle {
   targetConfig: TargetConfig;
   backend: ComposedBackendAdapter;

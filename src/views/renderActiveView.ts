@@ -7,11 +7,13 @@ import type {
 import type { ComposerApp, ComposerState } from '../types.ts';
 import { VIEW_RENDERERS } from './renderers/index.ts';
 
+/** Mutable handle preserving the mounted `<sbc-video-player>` instance and active stream URL across re-renders. */
 export interface PlayerMountContext {
   el: SbcVideoPlayer | null;
   loadedStreamUrl: string | null;
 }
 
+/** Route, reactive state, host container, and persistent player context passed to `renderActiveView`. */
 export interface RenderActiveViewArgs {
   app: ComposerApp;
   view: string;
@@ -36,6 +38,7 @@ export function renderActiveView({
       playerContext.loadedStreamUrl = null;
       viewHost.appendChild(playerContext.el);
     }
+
     playerContext.el.playerState = app.playback.getState();
     const pbInfo = app.getLastPlaybackInfo?.();
     if (pbInfo?.streamUrl && playerContext.loadedStreamUrl !== pbInfo.streamUrl) {
@@ -50,6 +53,7 @@ export function renderActiveView({
         autoplay: true,
       });
     }
+
     return;
   }
 

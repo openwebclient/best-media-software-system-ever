@@ -8,6 +8,7 @@ import {
 import type { ComposedBackendAdapter, TargetConfig } from '../types.ts';
 import { renderSsrRoute } from './renderSsrRoute.ts';
 
+/** Configuration for the Node HTTP and Web-Standard Fetch SSR servers serving composed routes and static assets. */
 export interface SsrServerOptions {
   readonly distDir?: string;
   readonly basePath?: string;
@@ -50,6 +51,26 @@ function resolveSafeDistFile(distDir: string, pathname: string): string | null {
   return candidate;
 }
 
+function renderUrlRoute(
+  url: URL,
+  options: SsrServerOptions,
+  backendFactory: (mode: string) => ComposedBackendAdapter,
+) {
+  const mode = url.searchParams.get('backend') || 'jellyfin';
+  const theme = (url.searchParams.get('theme') || 'jellyfin-dark') as BuiltInThemeId;
+  const lang = url.searchParams.get('lang') || 'en-US';
+
+  return renderSsrRoute({
+    urlPath: url.pathname,
+    origin: options.origin || url.origin,
+    basePath: options.basePath || '/',
+    backend: backendFactory(mode),
+    targetConfig: options.targetConfig,
+    lang,
+    themeId: theme,
+  });
+}
+
 /**
  * Web-Standard Fetch handler (`(Request) => Promise<Response>`) for Cloudflare
  * Workers, Deno Deploy, Bun, and AWS Lambda@Edge SSR deployments.
@@ -57,19 +78,7 @@ function resolveSafeDistFile(distDir: string, pathname: string): string | null {
 export function createEdgeFetchHandler(options: SsrServerOptions) {
   const backendFactory = options.createBackend ?? defaultCreateBackend;
   return async (request: Request): Promise<Response> => {
-    const url = new URL(request.url);
-    const mode = url.searchParams.get('backend') || 'jellyfin';
-    const theme = (url.searchParams.get('theme') || 'jellyfin-dark') as BuiltInThemeId;
-    const lang = url.searchParams.get('lang') || 'en-US';
-    const result = await renderSsrRoute({
-      urlPath: url.pathname,
-      origin: options.origin || url.origin,
-      basePath: options.basePath || '/',
-      backend: backendFactory(mode),
-      targetConfig: options.targetConfig,
-      lang,
-      themeId: theme,
-    });
+    const result = await renderUrlRoute(new URL(request.url), options, backendFactory);
     return new Response(result.html, { status: result.status, headers: result.headers });
   };
 }
@@ -102,18 +111,8 @@ export function createSsrHttpServer(options: SsrServerOptions) {
       return;
     }
 
-    const mode = url.searchParams.get('backend') || 'jellyfin';
-    const theme = (url.searchParams.get('theme') || 'jellyfin-dark') as BuiltInThemeId;
-    const lang = url.searchParams.get('lang') || 'en-US';
-    const result = await renderSsrRoute({
-      urlPath: url.pathname,
-      origin: options.origin || url.origin,
-      basePath: options.basePath || '/',
-      backend: backendFactory(mode),
-      targetConfig: options.targetConfig,
-      lang,
-      themeId: theme,
-    });
+    const result = await renderUrlRoute(url, options, backendFactory);
+
     res.writeHead(result.status, { ...result.headers });
     res.end(result.html);
   }

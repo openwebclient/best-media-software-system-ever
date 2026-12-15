@@ -11,6 +11,7 @@ import { bindViewEvents } from './bindViewEvents.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { renderActiveView, type PlayerMountContext } from './renderActiveView.ts';
 
+/** Shell mounting options for runtime backend switching and keyboard listener attachment. */
 export interface MountMediaViewsOptions {
   onSwitchBackend?: ((nextMode: string) => void) | null;
   windowRef?: Pick<Window, 'addEventListener' | 'removeEventListener'> | null;

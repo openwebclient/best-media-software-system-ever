@@ -1,6 +1,7 @@
 import type { HomeFeedResult, MediaItem, ReactiveStore } from 'shared-browser-client-components';
 import type { ComposerState, LibraryRecord, TargetConfig } from '../types.ts';
 
+/** Serializable SSR state snapshot embedded on the server and hydrated into the client store. */
 export interface SsrInitialStatePayload {
   readonly routePath: string;
   readonly backendMode: string;
@@ -13,6 +14,7 @@ export interface SsrInitialStatePayload {
   };
 }
 
+/** Minimal browser global shape exposing the SSR-injected initial state payload. */
 export interface SsrRuntimeWindowLike {
   __OPENCLIENT_INITIAL_STATE__?: unknown;
 }
@@ -43,8 +45,10 @@ export function readSsrInitialState(
     typeof window !== 'undefined' ? window : null,
 ): SsrInitialStatePayload | null {
   if (!runtimeGlobal || typeof runtimeGlobal !== 'object') return null;
+
   const raw = Reflect.get(runtimeGlobal, '__OPENCLIENT_INITIAL_STATE__');
   if (!isRecord(raw) || typeof raw['routePath'] !== 'string') return null;
+
   const backendMode = typeof raw['backendMode'] === 'string' ? raw['backendMode'] : 'jellyfin';
   const targetConfig = parseTargetConfig(raw['targetConfig']);
   const libraries = Array.isArray(raw['libraries'])
@@ -72,6 +76,7 @@ export function applySsrInitialState(
   payload: SsrInitialStatePayload | null | undefined,
 ): boolean {
   if (!payload) return false;
+
   const patch: Record<string, unknown> = {};
   if (payload.libraries) patch['libraries'] = payload.libraries;
   if (payload.catalog) {
@@ -83,6 +88,7 @@ export function applySsrInitialState(
       query: '',
     };
   }
+
   if (Object.keys(patch).length === 0) return false;
   store.dispatch('STATE/PATCH', patch as Partial<ComposerState>);
   return true;

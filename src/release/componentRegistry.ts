@@ -10,6 +10,7 @@ import {
   COMPONENT_PACKAGE_SPECS,
 } from 'shared-browser-client-components';
 
+/** Registry resolution options for syncing published `@openclient/sbc-*` component packages. */
 export interface ResolveComposerComponentRegistryOptions {
   registryUrl?: string;
   scope?: string;
@@ -22,6 +23,7 @@ export interface ResolveComposerComponentRegistryOptions {
   authToken?: string | null;
 }
 
+/** Immutable release provenance metadata recording the resolved component registry and package list. */
 export interface ComponentRegistryProvenance {
   readonly scope: string;
   readonly registryUrl: string;

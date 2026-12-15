@@ -36,6 +36,7 @@ export function renderProfileCustomizeView({ state, viewHost }: ViewRendererCont
   const items = profiles.items as ProfileRecord[];
   const active =
     items.find((p) => p.id === profiles.activeProfileId) ?? items[0];
+
   const panel = document.createElement('sbc-profile-customization') as SbcProfileCustomization;
   panel.config = {
     mode: 'customize',

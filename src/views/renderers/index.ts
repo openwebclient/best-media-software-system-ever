@@ -45,6 +45,7 @@ import {
 
 export type ViewRendererFn = (ctx: ViewRendererContext) => void;
 
+/** Registry mapping router view identifiers to their zero-framework Custom Element renderers. */
 export const VIEW_RENDERERS: Readonly<Record<string, ViewRendererFn>> = Object.freeze({
   home: renderHomeOrBrowse,
   browse: renderHomeOrBrowse,

@@ -63,6 +63,7 @@ export function bindJellyfinEvents(
 
   on<{ action?: string; serverId?: string; name?: string; url?: string }>('sbc-server-action', async (d) => {
     app.telemetry?.track('servers:action', { action: d.action, serverId: d.serverId, url: d.url });
+
     if (d.action === 'add' && d.url) {
       const ping = await app.serverRegistry.pingServer(d.url);
       app.serverRegistry.upsertServer({
@@ -77,6 +78,7 @@ export function bindJellyfinEvents(
     } else if (d.action === 'remove' && d.serverId) {
       app.serverRegistry.removeServer(d.serverId);
     }
+
     app.store.dispatch('NOTIFICATION/PUSH', { message: `Server action: ${d.action || 'connect'}` });
     renderView();
   });

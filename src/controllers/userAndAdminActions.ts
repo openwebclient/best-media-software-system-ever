@@ -9,6 +9,7 @@ import {
 } from '../selectors/index.ts';
 import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
 
+/** Dependencies required for watchlist, Live TV DVR scheduling, server admin, and locale actions. */
 export interface UserAndAdminDeps {
   backend: ComposedBackendAdapter;
   store: ReactiveStore<ComposerState>;
@@ -26,6 +27,7 @@ export function createUserAndAdminActions({
     const currentlySaved = selectIsItemInWatchlist(store.getState(), item.id);
     await backend.userData.toggleWatchlist(item.id, !currentlySaved);
     const updated = await backend.userData.getWatchlist();
+
     store.dispatch('STATE/PATCH', { watchlist: updated });
     telemetry?.track(currentlySaved ? 'watchlist:remove' : 'watchlist:add', {
       itemId: item.id,
@@ -34,6 +36,7 @@ export function createUserAndAdminActions({
     store.dispatch('NOTIFICATION/PUSH', {
       message: `${!currentlySaved ? 'Added to' : 'Removed from'} watchlist: ${item.title ?? ''}`,
     });
+
     return updated;
   }
 
@@ -44,6 +47,7 @@ export function createUserAndAdminActions({
   }: { programId?: string; channelId?: string; name?: string }) {
     const timer = await backend.liveTv.scheduleTimer({ programId, channelId, name });
     const timers = await backend.liveTv.listTimers();
+
     store.dispatch('STATE/PATCH', {
       liveTv: { ...selectLiveTvState(store.getState()), timers },
     });
@@ -53,6 +57,7 @@ export function createUserAndAdminActions({
       timerId: timer?.id ?? null,
       backendId: backend.id,
     });
+
     store.dispatch('NOTIFICATION/PUSH', {
       message: `Scheduled DVR timer: ${name ?? ''}`,
     });

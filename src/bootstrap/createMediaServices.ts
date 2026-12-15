@@ -35,6 +35,7 @@ import type {
   TargetConfig,
 } from '../types.ts';
 
+/** Target, backend, device, and telemetry inputs used to construct the media services bundle. */
 export interface CreateMediaServicesOptions {
   targetConfig: TargetConfig;
   backend: ComposedBackendAdapter;
@@ -70,6 +71,7 @@ export function createMediaServices({
   });
   const i18n = createI18n({ locale: 'en-US', eventBus });
   setComponentTranslator((key, params) => i18n.t(key, params));
+
   const telemetry = createTelemetryPipeline({
     deviceContext,
     sinks: telemetrySinks,
@@ -78,18 +80,22 @@ export function createMediaServices({
   });
   const announcer = createAccessibilityAnnouncer({ eventBus });
   const errorManager = createErrorManager({ eventBus, store });
+
   const drm = createDrmController({ deviceContext, eventBus });
   const adBreakManager = createAdBreakManager({ eventBus });
   const playback = createPlaybackEngine({ deviceContext, eventBus, store });
   const audioQueue = createAudioQueue({ eventBus });
+
   const syncPlay = createSyncPlayController({ backend, eventBus });
   const downloads = createDownloadManager({ backend, eventBus });
   const cast = createCastController({ backend, eventBus });
+
   const deepLinks = createDeepLinkCoordinator({ eventBus });
   const pageState = createPageStateSaver();
   const billing = createIapBillingAdapter({ targetId: targetConfig.targetId });
   const storage = createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
   const seo = createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' });
+
   const serverRegistry = createServerRegistry({ storage });
   const themeManager = createThemeManager({ themeId: 'jellyfin-dark' });
   const consentManager = createConsentManager({ eventBus });

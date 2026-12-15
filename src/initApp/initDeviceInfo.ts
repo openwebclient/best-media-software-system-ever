@@ -7,6 +7,7 @@ import {
 } from 'shared-browser-client-components';
 import type { ComposedBackendAdapter, TargetConfig } from '../types.ts';
 
+/** Boot-stage options for resolving target device capabilities and input mode detection. */
 export interface InitDeviceInfoOptions {
   targetConfig?: TargetConfig;
   backend?: Pick<ComposedBackendAdapter, 'id'>;

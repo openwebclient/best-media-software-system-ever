@@ -5,6 +5,7 @@ import type {
 } from 'shared-browser-client-components';
 import type { ComposerState } from '../types.ts';
 
+/** Dependencies wired into the real-time Jellyfin WebSocket push plugin. */
 export interface JellyfinPushPluginOptions {
   playback: PlaybackEngine;
   store: ReactiveStore<ComposerState>;
@@ -28,6 +29,7 @@ export function createJellyfinPushPlugin({
     install(context) {
       const eventBus = context?.eventBus;
       if (!eventBus) return;
+
       const unsubs: Array<() => void> = [
         eventBus.on('jellyfin:playstate', (raw: unknown) => {
           const data = (raw && typeof raw === 'object' ? raw : {}) as {
@@ -58,6 +60,7 @@ export function createJellyfinPushPlugin({
           void onLibraryChanged?.();
         }),
       ];
+
       return () => {
         for (const unsub of unsubs) unsub();
       };

@@ -36,10 +36,12 @@ export function bindLifecycleEvents(
 
   on<{ planId?: string; trialDays?: number }>('sbc-iap-checkout', async (d) => {
     if (!d.planId) return;
+
     const receipt = await app.billing.purchasePlan({
       planId: d.planId,
       trialDays: d.trialDays ?? 0,
     });
+
     app.telemetry?.track('billing:iap_checkout', {
       planId: d.planId,
       provider: receipt.provider,

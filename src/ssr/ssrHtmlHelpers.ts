@@ -1,6 +1,7 @@
 import type { MediaItem, SeoMetadataInput } from 'shared-browser-client-components';
 import { APP_ROUTES } from '../routes.ts';
 
+/** Human-readable section titles mapped to static SSR route paths for SEO and shell headings. */
 export const STATIC_ROUTE_TITLES: Readonly<Record<string, string>> = Object.freeze({
   '/': 'Home',
   '/browse': 'Browse Catalog',
@@ -53,6 +54,7 @@ export function buildItemSeoAndBody(
       : `${origin}/images/${encodeURIComponent(item.id)}.jpg`;
   const heading = mode === 'watch' ? `Watch ${item.title}` : item.title;
   const genres = item.genres.length > 0 ? `<p>${escapeSsrText(item.genres.join(' · '))}</p>` : '';
+
   return {
     seo: {
       title: `${heading} · ${siteName}`,

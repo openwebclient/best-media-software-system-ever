@@ -17,6 +17,7 @@ import {
   normalizeSsrPath,
 } from './ssrHtmlHelpers.ts';
 
+/** Inputs controlling server-side HTML rendering, SEO metadata, theming, and import-map injection. */
 export interface RenderSsrRouteOptions {
   readonly urlPath: string;
   readonly origin?: string;
@@ -30,6 +31,7 @@ export interface RenderSsrRouteOptions {
   readonly includeBrowserImportMap?: boolean;
 }
 
+/** HTTP status, headers, rendered HTML document, and hydration payload returned by `renderSsrRoute`. */
 export interface SsrRouteResult {
   readonly status: number;
   readonly headers: Readonly<Record<string, string>>;
@@ -65,6 +67,7 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
   let status = 200;
   let seo: SeoMetadataInput = { title: siteName, description: `${siteName} catalog`, canonicalUrl, ogType: 'website' };
   let bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(siteName)}</h1></main>`;
+
   let libraries: LibraryRecord[] = [];
   let selectedItem: MediaItem | null = null;
   let hero: MediaItem | null = null;
@@ -91,6 +94,7 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
     hero = homeFeed.hero ?? null;
     rails = homeFeed.rails ?? [];
     selectedItem = hero;
+
     const sectionTitle = STATIC_ROUTE_TITLES[routePath] || 'Catalog';
     seo = {
       title: routePath === '/' ? siteName : `${sectionTitle} · ${siteName}`,
@@ -98,6 +102,7 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
       canonicalUrl,
       ogType: 'website',
     };
+
     const links = (rails[0]?.items || []).slice(0, 6)
       .map((it) => `<li><a href="./items/${encodeURIComponent(it.id)}">${escapeSsrText(it.title)}</a></li>`)
       .join('');

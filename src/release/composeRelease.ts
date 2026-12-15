@@ -20,6 +20,7 @@ async function copyDir(src: string, dest: string): Promise<void> {
   }
 }
 
+/** Build inputs specifying the target profile, output directory, and Git version metadata for release composition. */
 export interface ComposeTargetReleaseOptions {
   repoRoot?: string;
   targetId?: string;
@@ -96,6 +97,7 @@ export async function composeTargetRelease({
     }),
   };
   await fs.writeFile(path.join(outDir, 'release-target.json'), JSON.stringify(releaseMetadata, null, 2), 'utf8');
+
   const { manifest } = await stampVersionManifest(outDir, { commitSha, ref, appName: `bmsse-${targetId}` });
   const swSource = generateServiceWorkerSource({
     cacheVersion: manifest.releaseId,

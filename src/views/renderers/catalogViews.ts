@@ -16,6 +16,7 @@ import {
 } from '../../selectors/index.ts';
 import type { ComposerApp, ComposerState } from '../../types.ts';
 
+/** Shared rendering context passed to each route view renderer in `VIEW_RENDERERS`. */
 export interface ViewRendererContext {
   app: ComposerApp;
   view: string;
@@ -38,6 +39,7 @@ export function renderHomeOrBrowse({ view, state, viewHost }: ViewRendererContex
       year: typeof h['year'] === 'number' ? h['year'] : null,
       durationLabel: typeof h['durationLabel'] === 'string' ? h['durationLabel'] : undefined,
     };
+
     viewHost.appendChild(hero);
   }
   for (const rail of (catalog.rails || []) as Array<{ title: string; items: CarouselCardItem[] }>) {
@@ -74,6 +76,7 @@ export function renderDetailsView({ state, viewHost }: ViewRendererContext): voi
 export function renderSearchView({ app, state, viewHost }: ViewRendererContext): void {
   const catalog = selectCatalogState(state);
   const search = document.createElement('sbc-search-view') as SbcSearchView;
+
   search.query = catalog.query;
   search.results = catalog.searchResults.map((r) => ({
     id: String(r['id'] ?? ''),
@@ -83,6 +86,7 @@ export function renderSearchView({ app, state, viewHost }: ViewRendererContext):
     durationLabel: typeof r['durationLabel'] === 'string' ? r['durationLabel'] : undefined,
   }));
   search.showVirtualKeyboard = Boolean(app.deviceContext.requiresVirtualKeyboard);
+
   viewHost.appendChild(search);
 }
 

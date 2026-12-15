@@ -4,12 +4,11 @@ import type {
   ReactiveStore,
   TelemetryPipeline,
 } from 'shared-browser-client-components';
-import {
-  selectCatalogState,
-  selectProfilesState,
-} from '../selectors/index.ts';
+import { selectProfilesState } from '../selectors/index.ts';
 import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
+import { createPrivacyAndPlanActions } from './privacyAndPlanActions.ts';
 
+/** Dependencies required for profile management, maturity PIN verification, authentication, and privacy actions. */
 export interface AccountAndPrivacyDeps {
   backend: ComposedBackendAdapter;
   store: ReactiveStore<ComposerState>;
@@ -27,6 +26,7 @@ export function createAccountAndPrivacyActions({
     await backend.profiles.select(profileId);
     store.dispatch('PROFILE/SELECT', profileId);
     store.dispatch('STATE/PATCH', { maturityUnlocked: false });
+
     telemetry?.setContext?.({ activeProfileId: profileId });
     telemetry?.track('profile:select', { profileId, backendId: backend.id });
     router.navigate('/');
@@ -36,6 +36,7 @@ export function createAccountAndPrivacyActions({
   async function upsertProfile(profile: ProfileRecord): Promise<ProfileRecord> {
     const created = await backend.profiles.upsert(profile);
     const items = await backend.profiles.list();
+
     store.dispatch('STATE/PATCH', {
       profiles: { ...selectProfilesState(store.getState()), items },
     });
@@ -93,12 +94,14 @@ export function createAccountAndPrivacyActions({
           password,
         });
       }
+
       store.dispatch('AUTH/SET_SESSION', {
         status: 'authenticated',
         user: session?.user || { name: email || 'Member' },
         token: session?.accessToken || 'session-ok',
       });
       telemetry?.track('auth:login_success', { mode, backendId: backend.id });
+
       store.dispatch('NOTIFICATION/PUSH', { message: 'Signed in successfully.' });
       router.navigate('/');
       return { ok: true, session };
@@ -110,39 +113,7 @@ export function createAccountAndPrivacyActions({
     }
   }
 
-  function selectPlan(planId: string) {
-    store.dispatch('STATE/PATCH', { selectedPlanId: planId });
-    telemetry?.track('paywall:plan_select', { planId, backendId: backend.id });
-    store.dispatch('NOTIFICATION/PUSH', { message: `Selected plan: ${planId}` });
-    return { planId };
-  }
+  const privacyAndPlan = createPrivacyAndPlanActions({ backend, store, telemetry });
 
-  async function clearWatchHistory() {
-    const res = await backend.userData.clearWatchHistory();
-    store.dispatch('HISTORY/CLEAR');
-    telemetry?.track('privacy:clear_watch_history', { backendId: backend.id });
-    store.dispatch('NOTIFICATION/PUSH', { message: 'Watch history cleared.' });
-    return res;
-  }
-
-  function clearSearchHistory() {
-    store.dispatch('STATE/PATCH', {
-      catalog: { ...selectCatalogState(store.getState()), query: '', searchResults: [] },
-    });
-    telemetry?.track('privacy:clear_search_history', { backendId: backend.id });
-    store.dispatch('NOTIFICATION/PUSH', { message: 'Search history cleared.' });
-    return { cleared: true };
-  }
-
-  function setDoNotSell(enabled = true) {
-    const value = Boolean(enabled);
-    store.dispatch('STATE/PATCH', { privacy: { doNotSell: value } });
-    telemetry?.track('privacy:do_not_sell', { enabled: value, backendId: backend.id });
-    store.dispatch('NOTIFICATION/PUSH', {
-      message: value ? 'Do Not Sell / Share preference enabled.' : 'Do Not Sell / Share preference disabled.',
-    });
-    return { doNotSell: value };
-  }
-
-  return { selectProfile, upsertProfile, removeProfile, verifyMaturityPin, submitAuth, selectPlan, clearWatchHistory, clearSearchHistory, setDoNotSell };
+  return { selectProfile, upsertProfile, removeProfile, verifyMaturityPin, submitAuth, ...privacyAndPlan };
 }
