@@ -1,6 +1,7 @@
 {
   "name": "best-media-software-system-ever",
   "version": "0.1.0",
+  "private": true,
   "description": "Framework-agnostic, strict-TypeScript event-based media application composer stitching shared-browser-client-components into viable releases for desktop/mobile browsers, Smart TVs, and game consoles — powered by build-once-spa-platform.",
   "type": "module",
   "main": "./dist-lib/index.js",
@@ -36,7 +37,8 @@
     "serve:ssr": "node scripts/serve-ssr.ts",
     "registry:npmrc": "npx build-once-spa-publish render-npmrc --scope @openclient",
     "registry:sync": "node scripts/sync-component-registry.ts",
-    "test:coverage": "npm run build:lib && node --test --experimental-test-coverage src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/ssr/__tests__/*.test.mjs src/views/__tests__/*.test.mjs",
+    "test:coverage": "npm run build:lib && node --test --experimental-test-coverage '--test-coverage-include=src/**' '--test-coverage-exclude=**/__tests__/**' '--test-coverage-exclude=**/__fixtures__/**' src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/ssr/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/composer.test.mjs tests/liveJellyfinIntegration.test.mjs tests/securityPlaneIntegration.test.mjs tests/tvPerformanceBudget.test.mjs",
+    "test:coverage:gate": "npm run build:lib && node ../build-once-spa-platform/tools/check-coverage-gate.ts --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**' --exclude '**/__fixtures__/**' -- src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/ssr/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/composer.test.mjs tests/liveJellyfinIntegration.test.mjs tests/securityPlaneIntegration.test.mjs tests/tvPerformanceBudget.test.mjs",
     "test:e2e": "npm run build && node --test tests/liveEdge.test.mjs tests/e2eVisual.test.mjs tests/ssrChromiumHydration.test.mjs",
     "test:jellyfin-live": "node --test tests/liveJellyfinIntegration.test.mjs",
     "bench:tv": "npm run build:lib && node --test tests/tvPerformanceBudget.test.mjs",

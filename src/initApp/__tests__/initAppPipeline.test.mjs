@@ -13,14 +13,14 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
     backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' });
   });
 
-  it('enforces Tier-A TypeError validation on missing required config keys', () => {
+  it('should enforce Tier-A TypeError validation on missing required config keys', () => {
     assert.throws(() => createMediaApp({}), TypeError);
     assert.throws(() => initDeviceInfo({}), TypeError);
     assert.throws(() => initStoreAndPlugins({}), TypeError);
     assert.throws(() => createMediaActionsController({}), TypeError);
   });
 
-  it('boots all staged gates, registers all 7 Event-Bus plugins, tracks app:ready, and destroys plugins on stop()', async () => {
+  it('should boot staged gates, register all 7 Event-Bus plugins, execute plugin hooks, and destroy plugins on stop()', async () => {
     const sinkEvents = [];
     const app = createMediaApp({
       targetConfig: createTargetConfigFixture(),
@@ -52,6 +52,16 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
         (e) => e.eventName === 'navigation:screen_view' && e.properties.path === '/history',
       ),
     );
+
+    // Exercise player-qos, watch-history, skip-cues, stream-keep-alive, and jellyfin-push hooks
+    const hero = app.store.getState().catalog.hero;
+    await app.playItem(hero.id);
+    app.eventBus.emit('playback:stall', { itemId: hero.id, qos: { rebufferCount: 1 } });
+    app.eventBus.emit('playback:timeupdate', { itemId: hero.id, positionSec: 30, durationSec: 120 });
+    app.eventBus.emit('jellyfin:syncplay', { GroupId: 'g-1' });
+    await app.stopPlayback();
+
+    assert.ok(sinkEvents.some((e) => e.eventName.startsWith('qos:')));
 
     handle.stop();
     assert.deepEqual(app.pluginRegistry.list(), []);

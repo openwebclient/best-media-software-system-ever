@@ -1,5 +1,12 @@
 export type * from './types.ts';
 export { APP_ROUTES, createMediaApp, type CreateMediaAppOptions } from './createMediaApp.ts';
+export {
+  createSecurityPlaneClient,
+  type SecurityPlaneClient,
+  type SecurityPlaneClientOptions,
+  type SecurityPlaneEnvelope,
+  type SecurityPlanePlaybackRequest,
+} from './bootstrap/index.ts';
 export { mountMediaViews } from './views/index.ts';
 export {
   applySsrInitialState,

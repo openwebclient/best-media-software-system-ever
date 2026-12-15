@@ -13,8 +13,7 @@ import type {
 } from 'shared-browser-client-components';
 import { selectActiveProfile, selectCatalogState } from '../selectors/index.ts';
 import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
-
-const MATURE_RATINGS = new Set(['TV-MA', 'R', 'NC-17', '18+']);
+import { isMatureRatingBlocked, startInitialAdPod } from './playbackPolicyHelpers.ts';
 
 /** Dependencies required to execute catalog navigation, search, DRM/ad-aware playback, and stop actions. */
 export interface PlaybackAndCatalogDeps {
@@ -47,10 +46,12 @@ export function createPlaybackAndCatalogActions({
   async function openItemDetails(itemId: string) {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
+
     store.dispatch('STATE/PATCH', {
       catalog: { ...selectCatalogState(store.getState()), selectedItem: { ...item } },
     });
     telemetry.track('catalog:view_details', { itemId: item.id, backendId: backend.id });
+
     return router.navigate(`/items/${item.id}`);
   }
 
@@ -60,10 +61,11 @@ export function createPlaybackAndCatalogActions({
   ) {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
+
     const currentState = store.getState();
     const activeProfile = selectActiveProfile(currentState);
-    if (activeProfile?.isKids && MATURE_RATINGS.has(String(item.rating || '').toUpperCase()) && !currentState.maturityUnlocked) {
-      telemetry.track('playback:maturity_blocked', { itemId: item.id, rating: item.rating, profileId: activeProfile.id });
+    if (isMatureRatingBlocked(activeProfile?.isKids, item.rating, currentState.maturityUnlocked)) {
+      telemetry.track('playback:maturity_blocked', { itemId: item.id, rating: item.rating, profileId: activeProfile?.id });
       store.dispatch('NOTIFICATION/PUSH', { message: `Maturity PIN required to play "${item.title}" (${item.rating}).` });
       return { blocked: true, reason: 'maturity-pin-required', item };
     }
@@ -83,14 +85,7 @@ export function createPlaybackAndCatalogActions({
     if (playbackInfo?.drm && drm?.probeSupportedKeySystem) {
       await drm.probeSupportedKeySystem().catch(() => null);
     }
-    if (Array.isArray(playbackInfo?.adBreaks) && playbackInfo.adBreaks.length > 0 && adBreakManager?.startPod) {
-      const firstPod = playbackInfo.adBreaks[0] as { id?: string; durationSec?: number; ads?: Array<{ id: string; durationSec: number }> };
-      adBreakManager.startPod(
-        Array.isArray(firstPod?.ads) && firstPod.ads.length > 0
-          ? { id: firstPod.id || 'pod-preroll', ads: firstPod.ads }
-          : { id: firstPod?.id || 'pod-preroll', ads: [{ id: firstPod?.id || 'ad-1', durationSec: firstPod?.durationSec || 15 }] },
-      );
-    }
+    startInitialAdPod(playbackInfo, adBreakManager);
 
     const state = playback.load(item, { playbackInfo, upNextItem });
     await backend.playback.reportProgress({
@@ -114,9 +109,11 @@ export function createPlaybackAndCatalogActions({
     episode: MediaEpisode | null | undefined,
   ) {
     if (!episode?.id) return null;
+
     const episodes = Array.isArray(item?.episodes) ? item.episodes : [];
     const idx = episodes.findIndex((ep) => ep.id === episode.id);
     const upNextItem = idx >= 0 && idx + 1 < episodes.length ? (episodes[idx + 1] ?? null) : null;
+
     telemetry.track('catalog:select_episode', { seriesId: item?.id ?? null, episodeId: episode.id, backendId: backend.id });
     return playItem(episode.id, { upNextItem });
   }
@@ -124,6 +121,7 @@ export function createPlaybackAndCatalogActions({
   async function stopPlayback() {
     const cur = playback.getState();
     if (!cur.item || cur.status === 'idle') return cur;
+
     const stopped = playback.stop();
     if (typeof backend.playback.stopPlayback === 'function') {
       await backend.playback.stopPlayback({
@@ -131,6 +129,7 @@ export function createPlaybackAndCatalogActions({
         sessionToken: lastPlaybackInfo?.sessionToken, playSessionId: lastPlaybackInfo?.playSessionId,
       });
     }
+
     telemetry.track('playback:stop', { itemId: cur.item.id, positionSec: cur.positionSec, backendId: backend.id });
     return stopped;
   }

@@ -5,7 +5,8 @@
 **`best-media-software-system-ever` — Unit tests, multi-target builds, live edge Chromium E2E, WCAG contrast & 3-viewport visual captures**
 
 [![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
-[![Tests: 33 Passing](https://img.shields.io/badge/Tests-33%2F33%20Passing-22c55e.svg)](#verification-commands)
+[![Tests: 68 + 4 E2E](https://img.shields.io/badge/Tests-68%20Unit%2FInt%20%2B%204%20E2E-22c55e.svg)](#verification-commands)
+[![Coverage Gate](https://img.shields.io/badge/Coverage-99.7%25%20L%20%7C%2082.2%25%20B%20%7C%2099.2%25%20F-10b981.svg)](#verification-commands)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#verification-commands)
 
 [README](../README.md) · [Architecture](./architecture.md) · [Directory Structure](./directory-structure.md) · [Contributing](../CONTRIBUTING.md)
@@ -26,7 +27,8 @@
 | `npm run build:all-targets` | Composes all 7 platform releases into `dist/targets/<target>/` (including Tizen & webOS manifests) |
 | `npm run quality:check` | Enforces `.github/PULL_REQUEST_TEMPLATE.md` contract via `@build-once-spa/deploy-cli` |
 | `npm run bench:tv` | Verifies composer `dist-lib/` `<= 30 KB` gzipped (**24.60 KB** measured) & `0` leaked listeners/plugins across 50 boot+route cycles |
-| `npm test` | Runs all 33 unit, SSR/hydration, DI integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, and pixel-diff Chromium E2E suites |
+| `npm test` | Runs all 68 unit, SSR/hydration, DI integration, cross-repo Security Plane wire integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, and pixel-diff Chromium E2E suites |
+| `npm run test:coverage:gate` | Enforces RFC-001 §10.4 coverage safety floors (`lines >= 80%`, `branches >= 75%`, `functions >= 80%`) across `src/**` |
 | `npm run test:jellyfin-live` | Runs the live Jellyfin REST + `/socket` integration suite (auto-uses local wire server or `JELLYFIN_LIVE_URL` Docker server) |
 | `npm run dev:edge` | Serves composed `dist/` via `build-once-spa-platform` local CloudFront + S3 edge simulator |
 | `npm run serve:ssr` | Launches the reference Node SSR server serving SEO-indexed HTML + `dist/` assets for `/`, `/items/:id`, and `/watch/:id` |
@@ -53,4 +55,5 @@
 ## CI/CD & Quality Gates
 
 - **Reusable GitHub Actions Workflow:** `.github/workflows/preview-release.yml` calls `bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` for ephemeral per-PR HTTPS previews, live smoke verification, and immutable release promotion.
-- **RFC-001 Static Audit:** Verifies `<= 150 LOC` per non-test source file, barrel `index.ts` files, zero sibling shims, zero `: any` / `@ts-*` suppressions, selector-only reads, and zero `navigator.userAgent` leaks in views or controllers.
+- **PR & `main` Merge Gate:** `.github/workflows/pr-merge-gate.yml` + `.github/rulesets/main-branch-protection.json` + `.github/CODEOWNERS` reject PRs and merges to `main` if strict TS, RFC-001 §7.5 AST lint, `test:coverage:gate` (`80/75/80`), `build:all-targets`, `test:e2e`, or PR template quality sections fail.
+- **RFC-001 Static Audit:** Verifies `<= 150 LOC` per non-test source file, barrel `index.ts` files, zero sibling shims, zero `: any` / `@ts-*` suppressions, §7.5 contract JSDoc + semantic spacing, selector-only reads, and zero `navigator.userAgent` leaks in views or controllers.

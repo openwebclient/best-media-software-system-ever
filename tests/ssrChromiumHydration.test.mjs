@@ -27,7 +27,7 @@ function extractA11yReport(html) {
 }
 
 describe('Live Headless Chromium SSR -> Client Hydration Verification', () => {
-  it('hydrates SSR /items/:id HTML into live Web Components with SEO metadata and 0 Shadow-DOM WCAG errors', async (t) => {
+  it('should hydrate SSR /items/:id HTML into live Web Components with SEO title/meta tags, rendered DOM state, and 0 WCAG errors across desktop & mobile viewports', async (t) => {
     const chromeBin = findSystemChromeExecutable();
     if (!chromeBin) {
       t.skip('No system Chrome/Chromium available for SSR hydration E2E check');
@@ -55,29 +55,37 @@ describe('Live Headless Chromium SSR -> Client Hydration Verification', () => {
     const { url } = await server.listen(0);
     try {
       const targetUrl = `${url}/items/${encodeURIComponent(targetItem.id)}?a11y=1`;
-      const { stdout: dom } = await execFileAsync(chromeBin, [
-        '--headless=new',
-        '--no-sandbox',
-        '--disable-gpu',
-        '--no-first-run',
-        '--disable-background-networking',
-        `--user-data-dir=${tmpProfile}`,
-        '--window-size=1440,900',
-        '--virtual-time-budget=2500',
-        '--dump-dom',
-        targetUrl,
-      ], { maxBuffer: 10 * 1024 * 1024, timeout: 25_000 });
 
-      assert.ok(dom.includes('"@type":"TVSeries"'), 'Expected SSR JSON-LD TVSeries schema in DOM');
-      assert.ok(dom.includes('id="openclient-ssr-theme"'), 'Expected SSR theme style block in DOM');
-      assert.ok(dom.includes('data-ssr-hydrated="1"'), 'Expected browserEntry.js to hydrate SSR initial state');
-      assert.ok(dom.includes('<sbc-side-nav'), 'Expected hydrated sbc-side-nav component');
-      assert.ok(dom.includes('<sbc-content-details'), 'Expected hydrated sbc-content-details view for /items/:id');
-      assert.ok(dom.includes(targetItem.title), `Expected hydrated DOM to render SSR item title "${targetItem.title}"`);
+      for (const viewport of ['1440,900', '390,844']) {
+        const { stdout: dom } = await execFileAsync(chromeBin, [
+          '--headless=new',
+          '--no-sandbox',
+          '--disable-gpu',
+          '--no-first-run',
+          '--disable-background-networking',
+          `--user-data-dir=${tmpProfile}`,
+          `--window-size=${viewport}`,
+          '--virtual-time-budget=2500',
+          '--dump-dom',
+          targetUrl,
+        ], { maxBuffer: 10 * 1024 * 1024, timeout: 25_000 });
 
-      const report = extractA11yReport(dom);
-      assert.equal(report.passed, true, `Hydrated SSR /items/:id failed WCAG: ${JSON.stringify(report.violations)}`);
-      assert.ok(report.shadowRootsVisited >= 2, 'Expected Shadow-DOM audit traversal after hydration');
+        assert.ok(dom.includes('"@type":"TVSeries"'), 'Expected SSR JSON-LD TVSeries schema in DOM');
+        assert.match(dom, /<title>[^<]+<\/title>/i, 'Expected populated SEO <title> element');
+        assert.match(dom, /<meta[^>]+name="description"/i, 'Expected SEO <meta name="description"> tag');
+        assert.match(dom, /<meta[^>]+property="og:title"/i, 'Expected OpenGraph og:title meta tag');
+        assert.match(dom, /<link[^>]+rel="canonical"/i, 'Expected SEO canonical link tag');
+        assert.ok(dom.includes('id="openclient-ssr-theme"'), 'Expected SSR theme style block in DOM');
+        assert.ok(dom.includes('data-ssr-hydrated="1"'), 'Expected browserEntry.js to hydrate SSR initial state');
+        assert.ok(dom.includes('<sbc-side-nav'), 'Expected hydrated sbc-side-nav component');
+        assert.ok(dom.includes('<sbc-content-details'), 'Expected hydrated sbc-content-details view for /items/:id');
+        assert.ok(dom.includes(targetItem.title), `Expected hydrated DOM to render SSR item title "${targetItem.title}"`);
+        assert.ok(dom.includes(`"route": "/items/${targetItem.id}"`), 'Expected hydrated diagnostics to reflect /items/:id route');
+
+        const report = extractA11yReport(dom);
+        assert.equal(report.passed, true, `Hydrated SSR /items/:id failed WCAG at ${viewport}: ${JSON.stringify(report.violations)}`);
+        assert.ok(report.shadowRootsVisited >= 2, `Expected Shadow-DOM audit traversal at ${viewport}`);
+      }
     } finally {
       await server.close();
       await fs.rm(tmpProfile, { recursive: true, force: true });
