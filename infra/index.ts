@@ -1,4 +1,11 @@
 export {
+  CLOUD_MEDIA_HOST_MAP,
+  resolveMediaHostPolicy,
+  type MediaHostProvider,
+  type MediaOriginHostSpec,
+  type ResolvedMediaHostPolicy,
+} from './cloudMediaHostSpec.ts';
+export {
   attachNightlyAutoStopSchedule,
   type AutoStopScheduleProps,
 } from './jellyfinAutoStop.ts';

@@ -30,18 +30,18 @@ jobs:
       - run: npm run build
       - name: Configure build-once subpath meta tag and SPA 404 fallback
         run: |
-          node -e '
-            const fs = require("node:fs");
-            const repo = process.env.GITHUB_REPOSITORY.split("/")[1];
-            const html = fs.readFileSync("dist/index.html", "utf8");
-            const meta = `<meta name="app-base-path" content="/${repo}" />`;
-            const stamped = html.includes('<meta name="app-base-path"')
-              ? html
-              : html.replace("<head>", `<head>\n    ${meta}`);
-            fs.writeFileSync("dist/index.html", stamped, "utf8");
-            fs.writeFileSync("dist/404.html", stamped, "utf8");
-            fs.writeFileSync("dist/.nojekyll", "", "utf8");
-          '
+          node <<'EOF'
+          const fs = require("node:fs");
+          const repo = process.env.GITHUB_REPOSITORY.split("/")[1];
+          const html = fs.readFileSync("dist/index.html", "utf8");
+          const meta = `<meta name="app-base-path" content="/${repo}" />`;
+          const stamped = html.includes('<meta name="app-base-path"')
+            ? html
+            : html.replace("<head>", `<head>\n    ${meta}`);
+          fs.writeFileSync("dist/index.html", stamped, "utf8");
+          fs.writeFileSync("dist/404.html", stamped, "utf8");
+          fs.writeFileSync("dist/.nojekyll", "", "utf8");
+          EOF
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

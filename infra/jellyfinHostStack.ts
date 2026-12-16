@@ -5,6 +5,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as s3 from 'aws-cdk-lib/aws-s3';
 import type * as scheduler from 'aws-cdk-lib/aws-scheduler';
 import type { Construct } from 'constructs';
+import { resolveMediaHostPolicy } from './cloudMediaHostSpec.ts';
 import { attachNightlyAutoStopSchedule } from './jellyfinAutoStop.ts';
 import { buildJellyfinBootstrapUserData } from './jellyfinUserData.ts';
 
@@ -39,8 +40,18 @@ export class JellyfinHostStack extends cdk.Stack {
     super(scope, id, props);
 
     const prefix = `openclient-jellyfin-${props.stage}`;
-    const isProd = props.stage === 'prod';
-    const removalPolicy = isProd ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY;
+    const hostPolicy = resolveMediaHostPolicy({
+      stage: props.stage,
+      provider: 'aws',
+      basePath: props.basePath,
+      volumeSizeGb: props.volumeSizeGb,
+      enableAutoStopSchedule: props.enableAutoStopSchedule,
+    });
+
+    const isProd = hostPolicy.isProduction;
+    const removalPolicy = hostPolicy.retainStatefulVolumes
+      ? cdk.RemovalPolicy.RETAIN
+      : cdk.RemovalPolicy.DESTROY;
 
     this.vpc = new ec2.Vpc(this, 'JellyfinPrivateVpc', {
       vpcName: `${prefix}-vpc`,
@@ -73,7 +84,7 @@ export class JellyfinHostStack extends cdk.Stack {
         {
           id: 'ExpireTemporaryBootstrapUploads',
           prefix: 'bootstrap/',
-          expiration: cdk.Duration.days(isProd ? 14 : 7),
+          expiration: cdk.Duration.days(hostPolicy.bootstrapRetentionDays),
         },
       ],
     });
