@@ -1,5 +1,8 @@
 import {
+  createOpsSignalsClient,
   createSpatialDomNavigator,
+  getComponentMemoryStats,
+  getDefaultViewportReclaimer,
   type KeyEventLike,
   type SbcAudioMiniPlayer,
   type SbcNotificationCenter,
@@ -118,6 +121,11 @@ export function mountMediaViews(
     rootContainer,
     eventBus: app.eventBus,
   });
+  const opsSignals = createOpsSignalsClient({
+    app: 'best-media-software-system-ever',
+    targetId: app.deviceContext.targetId,
+    attachBrowserListeners: false,
+  });
 
   function renderView(): void {
     const route = app.router.getCurrent();
@@ -137,6 +145,11 @@ export function mountMediaViews(
     renderActiveView({ app, view, route, state, viewHost, playerContext });
     devTools.sync();
 
+    const memStats = getComponentMemoryStats();
+    const reclaimStats = getDefaultViewportReclaimer().getStats();
+    opsSignals.recordRouteView(route.path);
+    opsSignals.recordMemorySnapshot({ mountedComponents: memStats.mountedCount, reclaimedRegions: reclaimStats.reclaimedCount });
+
     if (diagEl) {
       diagEl.textContent = JSON.stringify({
         app: 'best-media-software-system-ever', targetId: app.deviceContext.targetId,
@@ -144,6 +157,8 @@ export function mountMediaViews(
         route: route.path, view, basePath: app.router.basePath,
         publicPath: app.router.publicPath, packaged: app.router.packaged,
         inputMode: app.inputManager.getMode(),
+        memory: { ...memStats, ...reclaimStats },
+        opsSignals: opsSignals.getSnapshot(),
       }, null, 2);
     }
   }
@@ -187,6 +202,7 @@ export function mountMediaViews(
     searchForm?.removeEventListener('submit', onQuickSearch);
     devToggle?.removeEventListener('click', onDevToggle);
 
+    opsSignals.destroy();
     devTools.teardown();
     unbindEvents();
     unsubRouter();

@@ -28,20 +28,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Configure build-once subpath meta tag and SPA 404 fallback
-        run: |
-          node <<'EOF'
-          const fs = require("node:fs");
-          const repo = process.env.GITHUB_REPOSITORY.split("/")[1];
-          const html = fs.readFileSync("dist/index.html", "utf8");
-          const meta = `<meta name="app-base-path" content="/${repo}" />`;
-          const stamped = html.includes('<meta name="app-base-path"')
-            ? html
-            : html.replace("<head>", `<head>\n    ${meta}`);
-          fs.writeFileSync("dist/index.html", stamped, "utf8");
-          fs.writeFileSync("dist/404.html", stamped, "utf8");
-          fs.writeFileSync("dist/.nojekyll", "", "utf8");
-          EOF
+      - name: Stamp static bundle for GitHub Pages (injectable platform adapter)
+        run: npx build-once-spa stamp-static --dist dist --platform github-pages --base-path "/${GITHUB_REPOSITORY#*/}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
