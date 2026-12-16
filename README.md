@@ -83,6 +83,7 @@ npm run typecheck           # Strict TypeScript check (zero any / zero @ts-*)
 npm run build               # Compiles dist-lib/ + composes desktop-web release + stamps version.json
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
+npm run rfc:score           # Scores PR diff against pinned RFC-001 v2.6 manifest (injectable --rfc-repo / --rfc-source)
 npm run bench:tv            # Enforces <= 30 KB composer gzip budget & 50-cycle zero-leak teardown gate
 npm test                    # Runs all 33 unit, SSR/hydration, DI backend, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
 npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)

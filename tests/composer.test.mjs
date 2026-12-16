@@ -146,9 +146,9 @@ describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packagin
   await ottApp.clearWatchHistory();
   assert.equal(ottApp.store.getState().watchHistory.length, 0);
 
-  const results = await ottApp.searchCatalog('optics');
+  const results = await ottApp.searchCatalog('heliocentrism');
   assert.equal(results.length, 1);
-  assert.equal(results[0].id, 'doc-005');
+  assert.equal(results[0].id, 'doc-011');
 });
 
   it('boots cleanly with real HTTP Jellyfin and OTT REST adapters injected via DI', async () => {

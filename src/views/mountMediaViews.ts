@@ -8,6 +8,7 @@ import {
   getDefaultViewportReclaimer,
   type KeyEventLike,
   type SbcAudioMiniPlayer,
+  type SbcDevToolsOverlay,
   type SbcNotificationCenter,
   type SbcSideNav,
 } from 'shared-browser-client-components';
@@ -43,15 +44,8 @@ export function mountMediaViews(
   }
 
   const docEl = rootContainer.ownerDocument?.documentElement ?? null;
-  const activeTheme = applyTheme(getActiveTheme().id, undefined, docEl);
+  applyTheme(getActiveTheme().id, undefined, docEl);
   const presentation = applyDeviceTargetPresentation(app.deviceContext, docEl);
-  const controlsHtml = renderShellControlsHtml({
-    activeThemeId: activeTheme.id,
-    activeTargetId: app.deviceContext.targetId,
-    activeBackendFlavor: app.backend.flavor ?? 'jellyfin',
-    showTargetSwitcher: Boolean(onSwitchTarget),
-    showBackendSwitcher: Boolean(onSwitchBackend),
-  });
 
   rootContainer.innerHTML = `
     <div class="bmsse-shell" style="padding: ${presentation.safeAreaInsetPx}px;">
@@ -63,25 +57,20 @@ export function mountMediaViews(
               id="bmsse-quick-search-input"
               class="bmsse-search-input"
               type="search"
-              placeholder="Search movies, shows, live channels..."
+              placeholder="Search anime, boxing, combat, sci-fi, comics..."
               aria-label="Search catalog"
             />
           </form>
-          <div class="bmsse-controls">${controlsHtml}</div>
+          <div class="bmsse-controls">${renderShellControlsHtml()}</div>
         </header>
         <div class="bmsse-guide-strip" id="bmsse-guide-strip">
-          <span><strong>Watch immediately:</strong> Press <strong>Play Now</strong> on the featured title, click any card below, or switch themes, targets, and sources above.</span>
+          <span><strong>Watch immediately:</strong> Press <strong>Play Now</strong> or pick any Anime, Classic Boxing, Combat, Sci-Fi, or Comics/Manga title below.</span>
           <span class="bmsse-cap-badge" id="bmsse-cap-badge">${presentation.summary}</span>
         </div>
         <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
         <section id="bmsse-view"></section>
         <sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player>
-        <footer class="bmsse-dev-drawer">
-          <button type="button" id="bmsse-dev-toggle" class="bmsse-dev-toggle">Developer Telemetry</button>
-          <div id="bmsse-dev-body" class="bmsse-dev-body">
-            <pre id="diagnostics"></pre>
-          </div>
-        </footer>
+        <pre id="diagnostics" class="bmsse-sr-only"></pre>
       </main>
     </div>
   `;
@@ -90,37 +79,12 @@ export function mountMediaViews(
   const notifsEl = rootContainer.querySelector('#bmsse-notifs') as SbcNotificationCenter | null;
   const viewHost = rootContainer.querySelector('#bmsse-view') as HTMLElement;
   const audioBar = rootContainer.querySelector('#bmsse-audio-bar') as SbcAudioMiniPlayer | null;
-  const diagEl = rootContainer.querySelector('#diagnostics');
 
   const guideStrip = rootContainer.querySelector('#bmsse-guide-strip') as HTMLElement | null;
-  const themeSel = rootContainer.querySelector('#bmsse-theme-select') as HTMLSelectElement | null;
-  const targetSel = rootContainer.querySelector('#bmsse-target-select') as HTMLSelectElement | null;
-  const backendSel = rootContainer.querySelector('#bmsse-backend-select') as HTMLSelectElement | null;
-
+  const devToolsEl = rootContainer.querySelector('#bmsse-devtools') as SbcDevToolsOverlay | null;
+  const diagEl = rootContainer.querySelector('#diagnostics');
   const searchForm = rootContainer.querySelector('#bmsse-quick-search') as HTMLFormElement | null;
   const searchInput = rootContainer.querySelector('#bmsse-quick-search-input') as HTMLInputElement | null;
-  const devToggle = rootContainer.querySelector('#bmsse-dev-toggle') as HTMLButtonElement | null;
-  const devBody = rootContainer.querySelector('#bmsse-dev-body') as HTMLElement | null;
-
-  const onDevToggle = (): void => {
-    devBody?.classList.toggle('open');
-  };
-  devToggle?.addEventListener('click', onDevToggle);
-
-  const onThemeChange = (): void => {
-    if (themeSel) applyTheme(themeSel.value, undefined, docEl);
-  };
-  themeSel?.addEventListener('change', onThemeChange);
-
-  const onTargetChange = (): void => {
-    if (targetSel) onSwitchTarget?.(targetSel.value);
-  };
-  if (targetSel && onSwitchTarget) targetSel.addEventListener('change', onTargetChange);
-
-  const onBackendChange = (): void => {
-    if (backendSel) onSwitchBackend?.(backendSel.value);
-  };
-  if (backendSel && onSwitchBackend) backendSel.addEventListener('change', onBackendChange);
 
   const onQuickSearch = (e: Event): void => {
     e.preventDefault();
@@ -145,6 +109,26 @@ export function mountMediaViews(
     attachBrowserListeners: isHttps,
   });
 
+  const devTools = mountDevToolsAndAutomation(app, rootContainer, {
+    overlayEl: devToolsEl,
+    getCapabilitySummary: () => `${presentation.summary} · ${app.backend.label ?? app.backend.id}`,
+    getTelemetrySnapshot: () => ({
+      uiMode: presentation.uiMode,
+      theme: getActiveTheme().id,
+      memory: { ...getComponentMemoryStats(), ...getDefaultViewportReclaimer().getStats() },
+      opsSignals: opsSignals.getSnapshot(),
+    }),
+    onSelectTheme: (themeId) => {
+      const t = applyTheme(themeId, undefined, docEl);
+      app.store.dispatch('NOTIFICATION/PUSH', { message: `Theme: ${t.label}` });
+    },
+    onSelectTarget: onSwitchTarget,
+    onSelectBackend: onSwitchBackend,
+    onToggleOpen: (open, overlay) => {
+      spatialNav.setFocusTrap(open ? overlay.shadowRoot : null);
+    },
+  });
+
   function renderView(): void {
     const route = app.router.getCurrent();
     const state = app.store.getState();
@@ -161,39 +145,52 @@ export function mountMediaViews(
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
 
     renderActiveView({ app, view, route, state, viewHost, playerContext });
-    devTools.sync();
+    opsSignals.recordRouteView(route.path);
 
     const memStats = getComponentMemoryStats();
     const reclaimStats = getDefaultViewportReclaimer().getStats();
-    opsSignals.recordRouteView(route.path);
     opsSignals.recordMemorySnapshot({ mountedComponents: memStats.mountedCount, reclaimedRegions: reclaimStats.reclaimedCount });
 
     if (diagEl) {
       diagEl.textContent = JSON.stringify({
         app: 'best-media-software-system-ever', targetId: app.deviceContext.targetId,
-        uiMode: presentation.uiMode, theme: getActiveTheme().id,
-        clientClass: app.deviceContext.clientClass, backendId: app.backend.id,
-        route: route.path, view, basePath: app.router.basePath,
-        publicPath: app.router.publicPath, packaged: app.router.packaged,
-        inputMode: app.inputManager.getMode(),
-        memory: { ...memStats, ...reclaimStats },
-        opsSignals: opsSignals.getSnapshot(),
+        backendId: app.backend.id, route: route.path, view,
       }, null, 2);
     }
+    devTools.sync();
   }
 
   const handleKeyDown: EventListener = (event) => {
     const kb = event as KeyboardEvent;
+    const tag = (kb.target as HTMLElement | null)?.tagName;
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
+
+    if ((kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) && !isTyping) {
+      kb.preventDefault?.();
+      devTools.toggle();
+      return;
+    }
+
+    if (kb.key === 'Escape' && devTools.isOpen()) {
+      kb.preventDefault?.();
+      devTools.close();
+      return;
+    }
+
     const keyEvent: KeyEventLike = { key: kb.key, keyCode: kb.keyCode, target: kb.target };
     const action = app.inputManager.handleKeyEvent(keyEvent)?.action;
     if (!action) return;
-    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') spatialNav.move(action);
-    else if (action === 'back' && app.router.getCurrent().path !== '/') app.router.navigate('/');
+
+    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
+      kb.preventDefault?.();
+      spatialNav.move(action);
+    } else if (action === 'back') {
+      if (devTools.isOpen()) devTools.close();
+      else if (app.router.getCurrent().path !== '/') app.router.navigate('/');
+    }
   };
 
-  const handlePageHide: EventListener = () => {
-    teardownPlayerContext(playerContext, app);
-  };
+  const handlePageHide: EventListener = () => teardownPlayerContext(playerContext, app);
   const handlePageShow: EventListener = () => {
     app.router.resolveCurrent();
     renderView();
@@ -203,7 +200,6 @@ export function mountMediaViews(
   windowRef?.addEventListener?.('pagehide', handlePageHide);
   windowRef?.addEventListener?.('pageshow', handlePageShow);
 
-  const devTools = mountDevToolsAndAutomation(app, rootContainer);
   const unbindEvents = bindViewEvents(app, rootContainer, renderView);
   const unsubRouter = app.router.subscribe(renderView);
   const unsubStore = app.store.subscribe(renderView);
@@ -214,12 +210,7 @@ export function mountMediaViews(
     windowRef?.removeEventListener?.('pagehide', handlePageHide);
     windowRef?.removeEventListener?.('pageshow', handlePageShow);
     teardownPlayerContext(playerContext, app);
-
-    if (backendSel && onSwitchBackend) backendSel.removeEventListener('change', onBackendChange);
-    if (targetSel && onSwitchTarget) targetSel.removeEventListener('change', onTargetChange);
-    themeSel?.removeEventListener('change', onThemeChange);
     searchForm?.removeEventListener('submit', onQuickSearch);
-    devToggle?.removeEventListener('click', onDevToggle);
 
     opsSignals.destroy();
     devTools.teardown();

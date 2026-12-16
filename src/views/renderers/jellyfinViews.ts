@@ -1,11 +1,12 @@
-import type {
-  SbcBookReader,
-  SbcMetadataEditor,
-  SbcMusicHub,
-  SbcPhotoViewer,
-  SbcServerAdminConsole,
-  SbcServerSwitcher,
-  SbcSetupWizard,
+import {
+  OPEN_COMICS_AND_MANGA_LIBRARY,
+  type SbcBookReader,
+  type SbcMetadataEditor,
+  type SbcMusicHub,
+  type SbcPhotoViewer,
+  type SbcServerAdminConsole,
+  type SbcServerSwitcher,
+  type SbcSetupWizard,
 } from 'shared-browser-client-components';
 import { selectCatalogState, selectSelectedItem } from '../../selectors/index.ts';
 import type { ViewRendererContext } from './catalogViews.ts';
@@ -32,15 +33,37 @@ export function renderMusicView({ viewHost }: ViewRendererContext): void {
 }
 
 export function renderBooksView({ viewHost }: ViewRendererContext): void {
+  const picker = document.createElement('div');
+  picker.className = 'bmsse-comic-picker';
+
   const reader = document.createElement('sbc-book-reader') as SbcBookReader;
-  reader.bookState = {
-    title: 'OpenClient Reader Sample',
-    format: 'epub',
-    pages: [
-      { index: 0, chapterTitle: 'Chapter 1', text: 'Welcome to the built-in EPUB, PDF, and CBZ reader.' },
-      { index: 1, chapterTitle: 'Chapter 2', text: 'Reading progress is emitted cleanly via sbc-reader-progress.' },
-    ],
-  };
+  let activeId = OPEN_COMICS_AND_MANGA_LIBRARY[0]?.id ?? '';
+
+  function selectVolume(id: string): void {
+    activeId = id;
+    const vol = OPEN_COMICS_AND_MANGA_LIBRARY.find((v) => v.id === activeId) ?? OPEN_COMICS_AND_MANGA_LIBRARY[0];
+
+    picker.innerHTML = OPEN_COMICS_AND_MANGA_LIBRARY.map(
+      (v) => `<button type="button" class="bmsse-comic-pill${v.id === vol?.id ? ' active' : ''}" data-comic="${v.id}" data-focusable="true">${v.kind} · ${v.title.split('—')[0]?.trim()}</button>`,
+    ).join('');
+
+    if (vol) {
+      reader.bookState = {
+        title: vol.title,
+        format: vol.format,
+        pages: vol.pages,
+        currentPage: 0,
+      };
+    }
+  }
+
+  picker.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-comic]');
+    if (btn?.dataset['comic']) selectVolume(btn.dataset['comic']);
+  });
+
+  selectVolume(activeId);
+  viewHost.appendChild(picker);
   viewHost.appendChild(reader);
 }
 

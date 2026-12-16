@@ -5,7 +5,7 @@
 **End-to-end onboarding for strict-TypeScript multi-target composition, consuming `@openwebclient/*` from `npmjs.org`, GitHub Pages, and AWS CDK deployment.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![RFC-001 v2.5](https://img.shields.io/badge/Standard-RFC--001%20v2.5-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
+[![RFC-001 v2.6](https://img.shields.io/badge/Standard-RFC--001%20v2.6-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
 [![Live App](https://img.shields.io/badge/Demo-GitHub%20Pages%20Composer-22c55e.svg)](https://openwebclient.github.io/best-media-software-system-ever/)
 [![AWS CDK](https://img.shields.io/badge/AWS%20CDK-SPA%20%2B%20Unified%20Host-FF9900.svg)](#4-aws-onboarding--cdk-deployment)
 
@@ -49,7 +49,10 @@ npm run build:all-targets
 npm run test:coverage:gate
 npm run test:cdk
 npm run quality:check
+npm run rfc:score
 ```
+
+- **Executable RFC Compliance Gate (`RFC-001 §10.5`):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned `v2.6` (overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-4` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback).
 
 ---
 
@@ -149,7 +152,10 @@ npm run build:all-targets
 npm run test:coverage:gate
 npm run test:cdk
 npm run quality:check
+npm run rfc:score
 ```
+
+- **Executable RFC Compliance Gate (`RFC-001 §10.5`):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned `v2.6` (overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-4` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback).
 
 Optional live/visual verification commands:
 

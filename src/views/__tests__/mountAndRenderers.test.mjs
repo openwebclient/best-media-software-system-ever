@@ -87,7 +87,7 @@ function createMockMountHost(includeBackendSelect = true) {
     '#bmsse-view': createMockElement('section', doc),
     '#bmsse-audio-bar': createMockElement('sbc-audio-mini-player', doc),
     '#diagnostics': createMockElement('pre', doc),
-    '#bmsse-backend-select': includeBackendSelect ? createMockElement('select', doc) : null,
+    '#bmsse-devtools': includeBackendSelect ? createMockElement('sbc-devtools-overlay', doc) : null,
   };
 
   const root = createMockElement('div', doc);
@@ -144,14 +144,14 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
           windowRef,
         });
 
-        assert.ok(root.innerHTML.includes('bmsse-backend-select'));
+        assert.ok(root.innerHTML.includes('bmsse-devtools'));
+        assert.equal(root.innerHTML.includes('<select'), false);
         assert.ok(Array.isArray(slots['#bmsse-nav'].items) && slots['#bmsse-nav'].items.length > 0);
         assert.equal(slots['#bmsse-nav'].activePath, '/');
         assert.ok(JSON.parse(slots['#diagnostics'].textContent).backendId === app.backend.id);
 
-        // Backend DI switcher callback
-        slots['#bmsse-backend-select'].value = 'ott';
-        void slots['#bmsse-backend-select'].dispatch('change');
+        // Backend DI switcher callback via LRUD-safe DevTools CustomEvent
+        void root.dispatch('sbc-devtools-source-change', { flavor: 'ott' });
         assert.deepEqual(switched, ['ott']);
 
         // Keyboard navigation: directional keys + Back returns from sub-route to /
@@ -167,7 +167,7 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
         assert.equal(doc.documentElement.lang, 'ar-SA');
 
         // DevTools overlay + ring-buffer cap (>20 events) + flag toggle + automation bridge
-        const overlay = root.children.find((c) => c.tagName === 'SBC-DEVTOOLS-OVERLAY');
+        const overlay = slots['#bmsse-devtools'] || root.children.find((c) => c.tagName === 'SBC-DEVTOOLS-OVERLAY');
         assert.ok(overlay, 'Expected sbc-devtools-overlay to be mounted');
         for (let i = 0; i < 25; i += 1) {
           app.eventBus.emit('test:ping', { seq: i });
@@ -188,7 +188,7 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
         // Teardown removes all listeners and uninstalls automation bridge
         unmount();
         assert.equal(windowRef.listeners.get('keydown')?.size ?? 0, 0);
-        assert.equal(slots['#bmsse-backend-select'].listeners.get('change')?.size ?? 0, 0);
+        assert.equal(root.listeners.get('sbc-devtools-source-change')?.size ?? 0, 0);
         assert.equal(root.listeners.get('sbc-devtools-flag-toggle')?.size ?? 0, 0);
         assert.equal(globalThis.__OPENCLIENT_AUTOMATION__, undefined);
       } finally {
@@ -197,12 +197,13 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       }
     });
 
-    it('should omit backend selector markup when onSwitchBackend is not provided', () => {
+    it('should omit backendOptions in DevTools snapshot when onSwitchBackend is not provided', () => {
       const { doc, root, windowRef } = createMockMountHost(false);
       globalThis.document = doc;
       try {
         const unmount = mountMediaViews(app, root, { windowRef });
-        assert.equal(root.innerHTML.includes('bmsse-backend-select'), false);
+        const overlay = root.children.find((c) => c.tagName === 'SBC-DEVTOOLS-OVERLAY');
+        assert.equal(overlay?.snapshot?.backendOptions, undefined);
         unmount();
       } finally {
         delete globalThis.document;
@@ -282,8 +283,8 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
             `Expected renderer "${viewName}" to append at least one custom element`,
           );
           assert.ok(
-            viewHost.children[0].tagName.startsWith('SBC-'),
-            `Expected renderer "${viewName}" to render an sbc-* component, got ${viewHost.children[0].tagName}`,
+            viewHost.children.some((c) => c.tagName.startsWith('SBC-')),
+            `Expected renderer "${viewName}" to render an sbc-* component, got ${viewHost.children.map((c) => c.tagName).join(', ')}`,
           );
         }
 
