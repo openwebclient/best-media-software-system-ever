@@ -13,12 +13,14 @@
 [![Coverage Gate](https://img.shields.io/badge/Coverage-99.7%25%20L%20%7C%2082.2%25%20B%20%7C%2099.2%25%20F-10b981.svg)](./docs/testing-and-ci.md)
 [![Composer Budget: 24.6 KB Gzip](https://img.shields.io/badge/Composer%20Budget-24.6%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 
-[<kbd>&nbsp;Codebase Tour&nbsp;</kbd>](./CODEBASE_TOUR.md) [<kbd>&nbsp;Visual Walkthrough & Demo (`DEMO.md`)&nbsp;</kbd>](./DEMO.md) [<kbd>&nbsp;Hosted Jellyfin Migration&nbsp;</kbd>](./docs/jellyfin-local-to-hosted-migration.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./docs/architecture.md) [<kbd>&nbsp;Directory Map&nbsp;</kbd>](./docs/directory-structure.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](./docs/testing-and-ci.md) [<kbd>&nbsp;Contributing&nbsp;</kbd>](./CONTRIBUTING.md)
+**Jump to:** &nbsp; [**🚀 Live App ↗**](https://bbcawodu.github.io/best-media-software-system-ever/) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin Guide →**](./docs/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
 
 </div>
 
 > [!TIP]
-> MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies. Composes desktop/mobile browsers, Samsung Tizen, LG webOS, Hisense VIDAA, PlayStation, and Xbox releases from declarative JSON manifests under `targets/`. See **[`DEMO.md`](./DEMO.md)** for verified screenshots covering Jellyfin DI, OTT DI, gated PR previews, and 7-target packaging.
+> MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies—try the **[live `$0` GitHub Pages build](https://bbcawodu.github.io/best-media-software-system-ever/)** or see **[`DEMO.md`](./DEMO.md)** for verified screenshots covering Jellyfin DI, OTT DI, gated PR previews, and 7-target packaging.
+>
+> **Plain-Language Key Terms:** **Dependency Injection (DI)** = swapping backends (Jellyfin vs. commercial OTT vs. in-memory demo) via a single contract without editing UI code · **Build-Once Promotion** = compiling one bundle per commit and running it on root domains, PR subpaths, or packaged TV `file://` apps without rebuilding · **Zero-Framework Web Components** = standard browser Custom Elements (`<sbc-*>`) instead of React/Vue so low-RAM Smart TVs stay fast.
 
 <details>
 <summary><b>Table of Contents</b></summary>
@@ -118,6 +120,8 @@ const ottApp = createMediaApp({
 ```
 
 In the browser build, switch live between adapters via `?backend=jellyfin`, `?backend=ott`, or `?backend=jellyfin-live&server=http://localhost:8096` (or using the header switcher).
+
+> **Backend OpenAPI 3.1 (Swagger) Contracts:** The full 41-route AWS Serverless OTT + Zero-Trust Security backend matching `createStreamingOttBackendAdapter` is documented interactively in **[`openclient-security-plane` API Contracts](https://github.com/bbcawodu/openclient-security-plane#4-api-contracts-openapi-31--swagger)** ([Security Swagger](https://editor.swagger.io/?url=https://raw.githubusercontent.com/bbcawodu/openclient-security-plane/main/open-api.yaml) · [OTT Edge Swagger](https://editor.swagger.io/?url=https://raw.githubusercontent.com/bbcawodu/openclient-security-plane/main/ott-open-api.yaml)).
 
 ---
 

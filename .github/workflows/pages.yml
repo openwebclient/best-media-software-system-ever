@@ -35,9 +35,9 @@ jobs:
             const repo = process.env.GITHUB_REPOSITORY.split("/")[1];
             const html = fs.readFileSync("dist/index.html", "utf8");
             const meta = `<meta name="app-base-path" content="/${repo}" />`;
-            const stamped = html.includes("app-base-path")
+            const stamped = html.includes('<meta name="app-base-path"')
               ? html
-              : html.replace("</head>", `    ${meta}\n  </head>`);
+              : html.replace("<head>", `<head>\n    ${meta}`);
             fs.writeFileSync("dist/index.html", stamped, "utf8");
             fs.writeFileSync("dist/404.html", stamped, "utf8");
             fs.writeFileSync("dist/.nojekyll", "", "utf8");
