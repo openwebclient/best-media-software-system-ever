@@ -121,10 +121,16 @@ export function mountMediaViews(
     rootContainer,
     eventBus: app.eventBus,
   });
+
+  const signalsMeta = rootContainer.ownerDocument?.querySelector?.('meta[name="ops-signals-url"]')?.getAttribute('content')?.trim();
+  const isHttps = typeof window !== 'undefined' && window.location?.protocol === 'https:';
   const opsSignals = createOpsSignalsClient({
     app: 'best-media-software-system-ever',
     targetId: app.deviceContext.targetId,
-    attachBrowserListeners: false,
+    endpointUrl: isHttps && signalsMeta ? signalsMeta : null,
+    batchSize: 5,
+    flushIntervalMs: 8000,
+    attachBrowserListeners: isHttps,
   });
 
   function renderView(): void {
