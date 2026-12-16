@@ -1,0 +1,50 @@
+name: Deploy Live SPA to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.18'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Configure build-once subpath meta tag and SPA 404 fallback
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const repo = process.env.GITHUB_REPOSITORY.split("/")[1];
+            const html = fs.readFileSync("dist/index.html", "utf8");
+            const meta = `<meta name="app-base-path" content="/${repo}" />`;
+            const stamped = html.includes("app-base-path")
+              ? html
+              : html.replace("</head>", `    ${meta}\n  </head>`);
+            fs.writeFileSync("dist/index.html", stamped, "utf8");
+            fs.writeFileSync("dist/404.html", stamped, "utf8");
+            fs.writeFileSync("dist/.nojekyll", "", "utf8");
+          '
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v4

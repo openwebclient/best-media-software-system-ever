@@ -65,6 +65,17 @@ export class JellyfinHostStack extends cdk.Stack {
       enforceSSL: true,
       removalPolicy,
       autoDeleteObjects: !isProd,
+      lifecycleRules: [
+        {
+          id: 'AbortStaleMultipartUploads',
+          abortIncompleteMultipartUploadAfter: cdk.Duration.days(1),
+        },
+        {
+          id: 'ExpireTemporaryBootstrapUploads',
+          prefix: 'bootstrap/',
+          expiration: cdk.Duration.days(isProd ? 14 : 7),
+        },
+      ],
     });
 
     const eicSecurityGroup = new ec2.SecurityGroup(this, 'EicEndpointSecurityGroup', {
