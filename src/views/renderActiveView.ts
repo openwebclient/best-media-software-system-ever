@@ -23,6 +23,36 @@ export interface RenderActiveViewArgs {
   playerContext: PlayerMountContext;
 }
 
+/** Stops any playing HTMLMediaElement inside a player component and tears it down cleanly. */
+export function teardownPlayerContext(
+  playerContext: PlayerMountContext,
+  app: Pick<ComposerApp, 'stopPlayback'>,
+): void {
+  const el = playerContext.el;
+  if (!el) return;
+
+  const stoppable = el as SbcVideoPlayer & { stop?: () => void };
+  stoppable.stop?.();
+
+  const mediaNodes = el.shadowRoot?.querySelectorAll?.('video, audio');
+  mediaNodes?.forEach((node) => {
+    const media = node as HTMLMediaElement;
+    try {
+      media.pause?.();
+      media.removeAttribute?.('src');
+      if ('src' in media) media.src = '';
+      media.load?.();
+    } catch {
+      // Ignore teardown errors on synthetic DOM video mocks
+    }
+  });
+
+  el.remove?.();
+  void app.stopPlayback?.();
+  playerContext.el = null;
+  playerContext.loadedStreamUrl = null;
+}
+
 export function renderActiveView({
   app,
   view,
@@ -58,9 +88,7 @@ export function renderActiveView({
   }
 
   if (playerContext.el) {
-    void app.stopPlayback?.();
-    playerContext.el = null;
-    playerContext.loadedStreamUrl = null;
+    teardownPlayerContext(playerContext, app);
   }
   viewHost.innerHTML = '';
 

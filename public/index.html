@@ -153,17 +153,16 @@
           s.src = window.__BUILD_ONCE_RESOLVE_ASSET__('browserEntry.js');
           document.body.appendChild(s);
         }
-        function loadShaka() {
-          var shakaScript = document.createElement('script');
-          shakaScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('vendor/shaka-player/shaka-player.compiled.js');
-          shakaScript.onload = bootEntry;
-          shakaScript.onerror = bootEntry;
-          document.body.appendChild(shakaScript);
-        }
+
+        var shakaScript = document.createElement('script');
+        shakaScript.async = true;
+        shakaScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('vendor/shaka-player/shaka-player.compiled.js');
+        document.body.appendChild(shakaScript);
+
         var configScript = document.createElement('script');
         configScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('openclient-config.js');
-        configScript.onload = loadShaka;
-        configScript.onerror = loadShaka;
+        configScript.onload = bootEntry;
+        configScript.onerror = bootEntry;
         document.body.appendChild(configScript);
       })();
     </script>

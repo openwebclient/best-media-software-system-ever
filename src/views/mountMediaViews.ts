@@ -9,7 +9,11 @@ import { buildNavItems } from '../routes.ts';
 import type { ComposerApp } from '../types.ts';
 import { bindViewEvents } from './bindViewEvents.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
-import { renderActiveView, type PlayerMountContext } from './renderActiveView.ts';
+import {
+  renderActiveView,
+  teardownPlayerContext,
+  type PlayerMountContext,
+} from './renderActiveView.ts';
 
 /** Shell mounting options for runtime backend switching and keyboard listener attachment. */
 export interface MountMediaViewsOptions {
@@ -153,7 +157,18 @@ export function mountMediaViews(
     else if (action === 'back' && app.router.getCurrent().path !== '/') app.router.navigate('/');
   };
 
+  const handlePageHide: EventListener = () => {
+    teardownPlayerContext(playerContext, app);
+  };
+  const handlePageShow: EventListener = () => {
+    app.router.resolveCurrent();
+    renderView();
+  };
+
   windowRef?.addEventListener?.('keydown', handleKeyDown);
+  windowRef?.addEventListener?.('pagehide', handlePageHide);
+  windowRef?.addEventListener?.('pageshow', handlePageShow);
+
   const devTools = mountDevToolsAndAutomation(app, rootContainer);
   const unbindEvents = bindViewEvents(app, rootContainer, renderView);
   const unsubRouter = app.router.subscribe(renderView);
@@ -162,6 +177,10 @@ export function mountMediaViews(
 
   return () => {
     windowRef?.removeEventListener?.('keydown', handleKeyDown);
+    windowRef?.removeEventListener?.('pagehide', handlePageHide);
+    windowRef?.removeEventListener?.('pageshow', handlePageShow);
+    teardownPlayerContext(playerContext, app);
+
     if (backendSel && onSwitchBackend) {
       backendSel.removeEventListener('change', onBackendChange);
     }
