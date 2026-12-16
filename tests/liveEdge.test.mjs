@@ -43,7 +43,7 @@ describe('Live Edge Preview E2E (CloudFront+S3 Simulator & Headless Chromium)', 
 
     const jfReport = await verifyLiveDeployment({
       url: `${baseUrl}/previews/pr-142/`,
-      expectedSha: '1111aaaa',
+      expectedSha: (process.env.GITHUB_SHA || '1111aaaa').slice(0, 8),
       deepLinkPath: 'items/feature-001',
       previewToken: 'media-qa-secret',
       browserSmoke: useBrowser
@@ -59,7 +59,7 @@ describe('Live Edge Preview E2E (CloudFront+S3 Simulator & Headless Chromium)', 
 
     const ottReport = await verifyLiveDeployment({
       url: `${baseUrl}/previews/pr-142/`,
-      expectedSha: '1111aaaa',
+      expectedSha: (process.env.GITHUB_SHA || '1111aaaa').slice(0, 8),
       deepLinkPath: 'items/feature-001?backend=ott',
       previewToken: 'media-qa-secret',
       browserSmoke: useBrowser

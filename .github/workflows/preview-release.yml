@@ -7,14 +7,15 @@ on:
 
 jobs:
   spa:
+    if: ${{ vars.SPA_BUCKET_NAME != '' && vars.CLOUDFRONT_DISTRIBUTION_ID != '' && vars.SPA_SITE_URL != '' }}
     uses: bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main
     with:
       app_name: best-media-software-system-ever
       build_command: npm run build
       test_command: npm test
       dist_dir: dist
-      spa_bucket_name: ${{ vars.SPA_BUCKET_NAME }}
-      cloudfront_distribution_id: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}
-      spa_site_url: ${{ vars.SPA_SITE_URL }}
+      spa_bucket_name: ${{ vars.SPA_BUCKET_NAME || 'unconfigured' }}
+      cloudfront_distribution_id: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID || 'unconfigured' }}
+      spa_site_url: ${{ vars.SPA_SITE_URL || 'https://example.invalid' }}
       browser_smoke: true
     secrets: inherit

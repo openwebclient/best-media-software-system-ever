@@ -75,7 +75,7 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
       for (const scenario of VIEWPORT_MATRIX) {
         const report = await verifyLiveDeployment({
           url: `${baseUrl}/previews/pr-200/`,
-          expectedSha: '1111aaaa',
+          expectedSha: (process.env.GITHUB_SHA || '1111aaaa').slice(0, 8),
           deepLinkPath: scenario.path || 'browse',
           previewToken: 'visual-qa-token',
           browserSmoke: useBrowser
