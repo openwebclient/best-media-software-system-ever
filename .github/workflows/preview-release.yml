@@ -13,7 +13,7 @@ permissions:
 jobs:
   spa:
     if: ${{ vars.SPA_BUCKET_NAME != '' && vars.CLOUDFRONT_DISTRIBUTION_ID != '' && vars.SPA_SITE_URL != '' }}
-    uses: bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main
     with:
       app_name: best-media-software-system-ever
       build_command: npm run build

@@ -1,6 +1,9 @@
 import {
+  applyDeviceTargetPresentation,
+  applyTheme,
   createOpsSignalsClient,
   createSpatialDomNavigator,
+  getActiveTheme,
   getComponentMemoryStats,
   getDefaultViewportReclaimer,
   type KeyEventLike,
@@ -17,10 +20,12 @@ import {
   teardownPlayerContext,
   type PlayerMountContext,
 } from './renderActiveView.ts';
+import { renderShellControlsHtml } from './renderShellControls.ts';
 
-/** Shell mounting options for runtime backend switching and keyboard listener attachment. */
+/** Shell mounting options for runtime backend/target switching and keyboard listener attachment. */
 export interface MountMediaViewsOptions {
   onSwitchBackend?: ((nextMode: string) => void) | null;
+  onSwitchTarget?: ((nextTargetId: string) => void) | null;
   windowRef?: Pick<Window, 'addEventListener' | 'removeEventListener'> | null;
 }
 
@@ -29,6 +34,7 @@ export function mountMediaViews(
   rootContainer: HTMLElement | null | undefined,
   {
     onSwitchBackend = null,
+    onSwitchTarget = null,
     windowRef = typeof window !== 'undefined' ? window : null,
   }: MountMediaViewsOptions = {},
 ): () => void {
@@ -36,9 +42,19 @@ export function mountMediaViews(
     throw new TypeError('mountMediaViews requires a root DOM container.');
   }
 
-  const inset = app.deviceContext.safeAreaInsetPx || 0;
+  const docEl = rootContainer.ownerDocument?.documentElement ?? null;
+  const activeTheme = applyTheme(getActiveTheme().id, undefined, docEl);
+  const presentation = applyDeviceTargetPresentation(app.deviceContext, docEl);
+  const controlsHtml = renderShellControlsHtml({
+    activeThemeId: activeTheme.id,
+    activeTargetId: app.deviceContext.targetId,
+    activeBackendFlavor: app.backend.flavor ?? 'jellyfin',
+    showTargetSwitcher: Boolean(onSwitchTarget),
+    showBackendSwitcher: Boolean(onSwitchBackend),
+  });
+
   rootContainer.innerHTML = `
-    <div class="bmsse-shell" style="padding: ${inset}px;">
+    <div class="bmsse-shell" style="padding: ${presentation.safeAreaInsetPx}px;">
       <sbc-side-nav id="bmsse-nav"></sbc-side-nav>
       <main class="bmsse-main">
         <header class="bmsse-header">
@@ -51,23 +67,11 @@ export function mountMediaViews(
               aria-label="Search catalog"
             />
           </form>
-          <div class="bmsse-controls">
-            ${
-              onSwitchBackend
-                ? `<label>
-                     Source:
-                     <select id="bmsse-backend-select">
-                       <option value="jellyfin" ${app.backend.flavor === 'jellyfin' ? 'selected' : ''}>Jellyfin Server</option>
-                       <option value="ott" ${app.backend.flavor === 'ott' ? 'selected' : ''}>Streaming OTT</option>
-                     </select>
-                   </label>`
-                : ''
-            }
-            <sbc-app-version></sbc-app-version>
-          </div>
+          <div class="bmsse-controls">${controlsHtml}</div>
         </header>
         <div class="bmsse-guide-strip" id="bmsse-guide-strip">
-          <span><strong>Watch immediately:</strong> Press <strong>Play Now</strong> on the featured title, click any card below, or switch between Jellyfin and OTT sources above.</span>
+          <span><strong>Watch immediately:</strong> Press <strong>Play Now</strong> on the featured title, click any card below, or switch themes, targets, and sources above.</span>
+          <span class="bmsse-cap-badge" id="bmsse-cap-badge">${presentation.summary}</span>
         </div>
         <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
         <section id="bmsse-view"></section>
@@ -89,7 +93,10 @@ export function mountMediaViews(
   const diagEl = rootContainer.querySelector('#diagnostics');
 
   const guideStrip = rootContainer.querySelector('#bmsse-guide-strip') as HTMLElement | null;
+  const themeSel = rootContainer.querySelector('#bmsse-theme-select') as HTMLSelectElement | null;
+  const targetSel = rootContainer.querySelector('#bmsse-target-select') as HTMLSelectElement | null;
   const backendSel = rootContainer.querySelector('#bmsse-backend-select') as HTMLSelectElement | null;
+
   const searchForm = rootContainer.querySelector('#bmsse-quick-search') as HTMLFormElement | null;
   const searchInput = rootContainer.querySelector('#bmsse-quick-search-input') as HTMLInputElement | null;
   const devToggle = rootContainer.querySelector('#bmsse-dev-toggle') as HTMLButtonElement | null;
@@ -100,12 +107,20 @@ export function mountMediaViews(
   };
   devToggle?.addEventListener('click', onDevToggle);
 
+  const onThemeChange = (): void => {
+    if (themeSel) applyTheme(themeSel.value, undefined, docEl);
+  };
+  themeSel?.addEventListener('change', onThemeChange);
+
+  const onTargetChange = (): void => {
+    if (targetSel) onSwitchTarget?.(targetSel.value);
+  };
+  if (targetSel && onSwitchTarget) targetSel.addEventListener('change', onTargetChange);
+
   const onBackendChange = (): void => {
     if (backendSel) onSwitchBackend?.(backendSel.value);
   };
-  if (backendSel && onSwitchBackend) {
-    backendSel.addEventListener('change', onBackendChange);
-  }
+  if (backendSel && onSwitchBackend) backendSel.addEventListener('change', onBackendChange);
 
   const onQuickSearch = (e: Event): void => {
     e.preventDefault();
@@ -117,10 +132,7 @@ export function mountMediaViews(
 
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
-  const spatialNav = createSpatialDomNavigator({
-    rootContainer,
-    eventBus: app.eventBus,
-  });
+  const spatialNav = createSpatialDomNavigator({ rootContainer, eventBus: app.eventBus });
 
   const signalsMeta = rootContainer.ownerDocument?.querySelector?.('meta[name="ops-signals-url"]')?.getAttribute('content')?.trim();
   const isHttps = typeof window !== 'undefined' && window.location?.protocol === 'https:';
@@ -137,7 +149,7 @@ export function mountMediaViews(
     const route = app.router.getCurrent();
     const state = app.store.getState();
     const view = route.matched?.view || 'home';
-    const docEl = rootContainer?.ownerDocument?.documentElement;
+
     if (docEl) {
       docEl.dir = state.settings?.textDirection || 'ltr';
       docEl.lang = state.settings?.appLanguage || 'en-US';
@@ -159,6 +171,7 @@ export function mountMediaViews(
     if (diagEl) {
       diagEl.textContent = JSON.stringify({
         app: 'best-media-software-system-ever', targetId: app.deviceContext.targetId,
+        uiMode: presentation.uiMode, theme: getActiveTheme().id,
         clientClass: app.deviceContext.clientClass, backendId: app.backend.id,
         route: route.path, view, basePath: app.router.basePath,
         publicPath: app.router.publicPath, packaged: app.router.packaged,
@@ -202,9 +215,9 @@ export function mountMediaViews(
     windowRef?.removeEventListener?.('pageshow', handlePageShow);
     teardownPlayerContext(playerContext, app);
 
-    if (backendSel && onSwitchBackend) {
-      backendSel.removeEventListener('change', onBackendChange);
-    }
+    if (backendSel && onSwitchBackend) backendSel.removeEventListener('change', onBackendChange);
+    if (targetSel && onSwitchTarget) targetSel.removeEventListener('change', onTargetChange);
+    themeSel?.removeEventListener('change', onThemeChange);
     searchForm?.removeEventListener('submit', onQuickSearch);
     devToggle?.removeEventListener('click', onDevToggle);
 

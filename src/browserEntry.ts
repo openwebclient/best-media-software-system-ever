@@ -1,8 +1,11 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import {
+  applyDeviceTargetPresentation,
+  applyTheme,
   createInMemoryBackendAdapter,
   createJellyfinBackendAdapter,
   createStreamingOttBackendAdapter,
+  DEFAULT_THEME_ID,
   runA11yAudit,
 } from 'shared-browser-client-components';
 
@@ -29,6 +32,25 @@ let unmountViews: (() => void) | null = null;
 let stopApp: (() => void) | null = null;
 let cachedTargetConfig: TargetConfig | null = null;
 let pendingSsrState: SsrInitialStatePayload | null = null;
+let activeMode = 'jellyfin';
+let activeServerOverride: string | null = null;
+
+function buildRuntimeTargetConfig(base: TargetConfig, nextTargetId: string): TargetConfig {
+  const isTvOrConsole = ['tizen', 'webos', 'vidaa', 'playstation', 'xbox'].includes(nextTargetId);
+
+  return {
+    ...base,
+    targetId: nextTargetId,
+    deviceOverrides: {
+      ...(base.deviceOverrides ?? {}),
+      safeAreaInsetPx: isTvOrConsole ? 32 : 0,
+    },
+    featureFlags: {
+      ...(base.featureFlags ?? {}),
+      virtualKeyboard: isTvOrConsole,
+    },
+  };
+}
 
 function createSelectedBackend(
   mode: string,
@@ -49,11 +71,17 @@ function createSelectedBackend(
   });
 }
 
-async function startWithMode(mode: string, serverOverride: string | null = null): Promise<void> {
+async function startWithMode(
+  mode: string,
+  serverOverride: string | null = null,
+  announceKind?: 'target' | 'backend',
+): Promise<void> {
   if (unmountViews) unmountViews();
   if (stopApp) stopApp();
   if (!cachedTargetConfig) return;
 
+  activeMode = mode;
+  activeServerOverride = serverOverride;
   const backend = createSelectedBackend(mode, serverOverride);
   const app = createMediaApp({ targetConfig: cachedTargetConfig, backend });
   const handle = await app.boot();
@@ -67,11 +95,25 @@ async function startWithMode(mode: string, serverOverride: string | null = null)
     pendingSsrState = null;
   }
 
+  const pres = applyDeviceTargetPresentation(app.deviceContext);
+  if (announceKind === 'target') {
+    app.store.dispatch('NOTIFICATION/PUSH', { message: `Device target: ${pres.summary}` });
+  } else if (announceKind === 'backend') {
+    app.store.dispatch('NOTIFICATION/PUSH', {
+      message: `Switched source: ${mode === 'ott' ? 'Streaming OTT' : 'Jellyfin Server'}`,
+    });
+  }
+
   const root = document.getElementById('app');
   if (root) {
     unmountViews = mountMediaViews(app, root, {
       onSwitchBackend: (nextMode: string) => {
-        void startWithMode(nextMode);
+        void startWithMode(nextMode, null, 'backend');
+      },
+      onSwitchTarget: (nextTargetId: string) => {
+        if (!cachedTargetConfig) return;
+        cachedTargetConfig = buildRuntimeTargetConfig(cachedTargetConfig, nextTargetId);
+        void startWithMode(activeMode, activeServerOverride, 'target');
       },
     });
   }
@@ -110,9 +152,16 @@ async function bootstrapBrowserApp(): Promise<void> {
     injectedConfig: injected,
     ssrBackendMode: pendingSsrState?.backendMode ?? null,
   });
-  if (document.documentElement) {
-    document.documentElement.dataset['uiMode'] = bootConfig.uiMode;
+  const urlParams = new URLSearchParams(window.location.search);
+  applyTheme(urlParams.get('theme') || DEFAULT_THEME_ID);
+
+  const requestedTarget = urlParams.get('target');
+  if (requestedTarget && cachedTargetConfig) {
+    cachedTargetConfig = buildRuntimeTargetConfig(cachedTargetConfig, requestedTarget);
+  } else if (bootConfig.uiMode === 'tv' && cachedTargetConfig && cachedTargetConfig.targetId === 'desktop-web') {
+    cachedTargetConfig = buildRuntimeTargetConfig(cachedTargetConfig, 'tizen');
   }
+
   await startWithMode(bootConfig.mode, bootConfig.serverUrl);
 }
 

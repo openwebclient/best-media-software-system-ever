@@ -54,6 +54,6 @@
 
 ## CI/CD & Quality Gates
 
-- **Reusable GitHub Actions Workflow:** `.github/workflows/preview-release.yml` calls `bbcawodu/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` for ephemeral per-PR HTTPS previews, live smoke verification, and immutable release promotion.
+- **Reusable GitHub Actions Workflow:** `.github/workflows/preview-release.yml` calls `build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` for ephemeral per-PR HTTPS previews, live smoke verification, and immutable release promotion.
 - **PR & `main` Merge Gate:** `.github/workflows/pr-merge-gate.yml` + `.github/rulesets/main-branch-protection.json` + `.github/CODEOWNERS` reject PRs and merges to `main` if strict TS, RFC-001 §7.5 AST lint, `test:coverage:gate` (`80/75/80`), `build:all-targets`, `test:e2e`, or PR template quality sections fail.
 - **RFC-001 Static Audit:** Verifies `<= 150 LOC` per non-test source file, barrel `index.ts` files, zero sibling shims, zero `: any` / `@ts-*` suppressions, §7.5 contract JSDoc + semantic spacing, selector-only reads, and zero `navigator.userAgent` leaks in views or controllers.

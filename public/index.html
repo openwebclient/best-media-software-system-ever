@@ -4,30 +4,36 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="ops-signals-url" content="https://dru0yryfj9.execute-api.us-east-1.amazonaws.com/v1/ops/signals" />
-    <link rel="icon" href="data:," />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ffd447'/%3E%3Cstop offset='55%25' stop-color='%23ff2a85'/%3E%3Cstop offset='100%25' stop-color='%2300e5ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23140a2b'/%3E%3Crect x='4' y='4' width='56' height='56' rx='13' fill='url(%23g)'/%3E%3Cpath d='M32 13l4.6 14.4L51 32l-14.4 4.6L32 51l-4.6-14.4L13 32l14.4-4.6z' fill='%231a0a2e'/%3E%3C/svg%3E"
+    />
     <title>OpenClient Media — Composed Release</title>
     <!-- __BUILD_ONCE_BOOTSTRAP__ -->
     <style>
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        background: #060911;
-        color: #f8fafc;
-        font-family: system-ui, -apple-system, sans-serif;
+        background: var(--sbc-canvas, #0b0617);
+        background-image: var(--sbc-canvas-gradient, linear-gradient(155deg, #090414 0%, #140a2b 52%, #1d0d3a 100%));
+        background-attachment: fixed;
+        color: var(--sbc-text, #fff9ec);
+        font-family: var(--sbc-font-sans, system-ui, -apple-system, sans-serif);
       }
       .bmsse-shell {
         display: grid;
-        grid-template-columns: 215px 1fr;
+        grid-template-columns: 220px 1fr;
         min-height: 100vh;
       }
       @media (max-width: 780px) {
         .bmsse-shell { grid-template-columns: 1fr; }
       }
       .bmsse-main {
-        padding: 1.15rem 2rem 2.5rem;
+        padding: 1.25rem 2.15rem 2.75rem;
         display: flex;
         flex-direction: column;
-        gap: 1.25rem;
+        gap: 1.35rem;
         min-width: 0;
       }
       .bmsse-header {
@@ -35,9 +41,9 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 0.85rem;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-        padding-bottom: 0.9rem;
+        gap: 0.9rem;
+        border-bottom: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.26));
+        padding-bottom: 1rem;
       }
       .bmsse-search-form {
         display: flex;
@@ -48,16 +54,19 @@
       }
       .bmsse-search-input {
         width: 100%;
-        background: #0f172a;
-        color: #f8fafc;
-        border: 1px solid #334155;
-        border-radius: 999px;
-        padding: 0.52rem 1rem;
-        font-size: 0.9rem;
+        background: var(--sbc-surface, #170d30);
+        color: var(--sbc-text, #fff9ec);
+        border: 1px solid var(--sbc-border-strong, rgba(255, 42, 133, 0.48));
+        border-radius: var(--sbc-radius-pill, 999px);
+        padding: 0.56rem 1.05rem;
+        font-size: 0.92rem;
+        transition: border-color var(--sbc-duration-fast, 140ms) ease, box-shadow var(--sbc-duration-fast, 140ms) ease;
       }
+      .bmsse-search-input::placeholder { color: var(--sbc-text-muted, #c5a8e6); }
       .bmsse-search-input:focus {
-        outline: 2px solid #38bdf8;
-        border-color: #38bdf8;
+        outline: none;
+        border-color: var(--sbc-border-accent, #ffd447);
+        box-shadow: var(--sbc-focus-glow, 0 0 0 3px rgba(255, 212, 71, 0.45));
       }
       .bmsse-controls {
         display: flex;
@@ -67,18 +76,26 @@
       }
       .bmsse-controls label {
         font-size: 0.82rem;
-        color: #cbd5e1;
+        font-weight: 700;
+        color: var(--sbc-text-secondary, #f3d9ff);
         display: flex;
         align-items: center;
         gap: 0.45rem;
       }
       .bmsse-controls select {
-        background: #0f172a;
-        color: #f8fafc;
-        border: 1px solid #334155;
-        border-radius: 8px;
-        padding: 0.42rem 0.65rem;
+        background: var(--sbc-surface-alt, #241447);
+        color: var(--sbc-text, #fff9ec);
+        border: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.3));
+        border-radius: var(--sbc-radius-sm, 8px);
+        padding: 0.44rem 0.72rem;
         font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .bmsse-controls select:focus-visible, .bmsse-controls select:hover {
+        border-color: var(--sbc-border-accent, #ffd447);
+        box-shadow: var(--sbc-focus-glow, 0 0 0 3px rgba(255, 212, 71, 0.45));
+        outline: none;
       }
       .bmsse-guide-strip {
         display: flex;
@@ -86,35 +103,45 @@
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 0.75rem;
-        background: linear-gradient(90deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.1));
-        border: 1px solid rgba(56, 189, 248, 0.22);
-        border-radius: 12px;
-        padding: 0.75rem 1rem;
-        font-size: 0.88rem;
-        color: #e2e8f0;
+        background: linear-gradient(95deg, rgba(255, 212, 71, 0.14), rgba(255, 42, 133, 0.16), rgba(0, 229, 255, 0.12));
+        border: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.32));
+        border-radius: var(--sbc-radius-md, 14px);
+        padding: 0.8rem 1.05rem;
+        font-size: 0.89rem;
+        color: var(--sbc-text, #fff9ec);
+      }
+      #bmsse-view {
+        animation: sbc-fade-up var(--sbc-duration-base, 240ms) var(--sbc-ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
+      }
+      .bmsse-cap-badge {
+        color: var(--sbc-primary, #ffd447);
+        font-size: 0.8rem;
+        font-weight: 800;
       }
       .bmsse-dev-drawer {
         margin-top: auto;
-        border-top: 1px solid rgba(148, 163, 184, 0.14);
-        padding-top: 0.75rem;
-        color: #94a3b8;
+        border-top: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.22));
+        padding-top: 0.8rem;
+        color: var(--sbc-text-muted, #c5a8e6);
         font-size: 0.8rem;
       }
       .bmsse-dev-toggle {
-        background: transparent;
-        border: 1px solid rgba(148, 163, 184, 0.25);
-        color: #94a3b8;
-        border-radius: 6px;
-        padding: 0.3rem 0.6rem;
+        background: var(--sbc-surface-alt, #241447);
+        border: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.3));
+        color: var(--sbc-primary, #ffd447);
+        border-radius: var(--sbc-radius-sm, 8px);
+        padding: 0.34rem 0.7rem;
         font-size: 0.78rem;
+        font-weight: 700;
         cursor: pointer;
       }
-      .bmsse-dev-toggle:hover { color: #f8fafc; border-color: #38bdf8; }
+      .bmsse-dev-toggle:hover { color: var(--sbc-text, #fff9ec); border-color: var(--sbc-border-accent, #ffd447); }
       .bmsse-dev-body {
         max-height: 0;
         overflow: hidden;
         opacity: 0;
         pointer-events: none;
+        transition: opacity var(--sbc-duration-fast, 140ms) ease;
       }
       .bmsse-dev-body.open {
         max-height: 400px;
@@ -122,25 +149,39 @@
         pointer-events: auto;
       }
       pre {
-        background: #0b1120;
-        border: 1px solid #1e293b;
-        border-radius: 8px;
+        background: var(--sbc-surface-deep, #090414);
+        border: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.24));
+        border-radius: var(--sbc-radius-sm, 8px);
         padding: 0.85rem;
-        color: #7dd3fc;
+        color: var(--sbc-highlight, #00e5ff);
         font-size: 0.8rem;
         overflow-x: auto;
         margin: 0.65rem 0 0;
       }
       html[data-ui-mode="tv"] body {
-        font-size: 1.15rem;
+        font-size: 1.14rem;
       }
       html[data-ui-mode="tv"] .bmsse-shell {
-        padding: 1.5rem 2rem;
-        grid-template-columns: 235px 1fr;
+        padding: var(--sbc-safe-area-inset, 32px);
+        grid-template-columns: 245px 1fr;
+        border: 2px dashed rgba(255, 212, 71, 0.35);
       }
       html[data-ui-mode="tv"] :focus-visible {
-        outline: 3px solid #38bdf8;
+        outline: 3px solid var(--sbc-border-accent, #ffd447);
         outline-offset: 3px;
+      }
+      html[data-ui-mode="mobile"] .bmsse-shell {
+        grid-template-columns: 1fr;
+        max-width: 430px;
+        margin: 1rem auto;
+        min-height: calc(100vh - 2rem);
+        border: 2px solid var(--sbc-border-accent, #ffd447);
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: var(--sbc-hero-shadow, 0 24px 60px rgba(8, 2, 24, 0.8));
+      }
+      html[data-ui-mode="mobile"] .bmsse-main {
+        padding: 1rem 1.05rem 2rem;
       }
     </style>
   </head>
