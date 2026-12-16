@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 
 import { stampVersionManifest } from '@build-once-spa/deploy-cli';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
@@ -10,16 +12,7 @@ import type { TargetConfig } from '../types.ts';
 import { buildComponentRegistryProvenance } from './componentRegistry.ts';
 import { renderTizenConfigXml, renderWebosAppInfo } from './oemManifests.ts';
 
-async function copyDir(src: string, dest: string): Promise<void> {
-  await fs.mkdir(dest, { recursive: true });
-  const entries = await fs.readdir(src, { withFileTypes: true });
-  for (const entry of entries) {
-    const srcPath = path.join(src, entry.name);
-    const destPath = path.join(dest, entry.name);
-    if (entry.isDirectory()) await copyDir(srcPath, destPath);
-    else await fs.copyFile(srcPath, destPath);
-  }
-}
+const execFileAsync = promisify(execFile);
 
 /** Build inputs specifying the target profile, output directory, and Git version metadata for release composition. */
 export interface ComposeTargetReleaseOptions {
@@ -55,27 +48,21 @@ export async function composeTargetRelease({
     .replace('<title>OpenClient Media — Composed Release</title>', `<title>${targetConfig.displayName}</title>`);
   await fs.writeFile(path.join(outDir, 'index.html'), html, 'utf8');
 
-  const compiledRoot = path.join(repoRoot, 'dist-lib');
-  const rawEntry = await fs.readFile(path.join(compiledRoot, 'browserEntry.js'), 'utf8');
-  const browserEntry = rawEntry
-    .replaceAll("'./bootstrap/runtimeConfig.js'", "'./src/bootstrap/runtimeConfig.js'")
-    .replaceAll('"./bootstrap/runtimeConfig.js"', '"./src/bootstrap/runtimeConfig.js"')
-    .replaceAll("'./createMediaApp.js'", "'./src/createMediaApp.js'")
-    .replaceAll('"./createMediaApp.js"', '"./src/createMediaApp.js"')
-    .replaceAll("'./ssr/hydrateInitialState.js'", "'./src/ssr/hydrateInitialState.js'")
-    .replaceAll('"./ssr/hydrateInitialState.js"', '"./src/ssr/hydrateInitialState.js"')
-    .replaceAll("'./views/index.js'", "'./src/views/index.js'")
-    .replaceAll('"./views/index.js"', '"./src/views/index.js"');
+  const rolldownBin = path.join(repoRoot, 'node_modules', '.bin', 'rolldown');
+  const entrySource = path.join(repoRoot, 'dist-lib', 'browserEntry.js');
+  const outBundle = path.join(outDir, 'browserEntry.js');
 
-  await fs.writeFile(path.join(outDir, 'browserEntry.js'), browserEntry, 'utf8');
+  await execFileAsync(rolldownBin, [
+    entrySource,
+    '-o',
+    outBundle,
+    '-f',
+    'esm',
+    '-p',
+    'browser',
+    '-m',
+  ]);
   await fs.writeFile(path.join(outDir, 'openclient-config.js'), renderOpenClientConfigScript({}), 'utf8');
-  await copyDir(compiledRoot, path.join(outDir, 'src'));
-
-  const sbcDist = path.join(repoRoot, 'node_modules', 'shared-browser-client-components', 'dist-lib');
-  await copyDir(sbcDist, path.join(outDir, 'vendor', 'shared-browser-client-components'));
-
-  const runtimeDist = path.join(repoRoot, 'node_modules', '@build-once-spa', 'runtime-base-path', 'dist');
-  await copyDir(runtimeDist, path.join(outDir, 'vendor', 'runtime-base-path'));
 
   const shakaCandidates = [
     path.join(repoRoot, 'node_modules', 'shaka-player', 'dist', 'shaka-player.compiled.js'),

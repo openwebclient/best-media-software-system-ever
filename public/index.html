@@ -6,69 +6,136 @@
     <link rel="icon" href="data:," />
     <title>OpenClient Media — Composed Release</title>
     <!-- __BUILD_ONCE_BOOTSTRAP__ -->
-    <script type="importmap">
-      {
-        "imports": {
-          "@build-once-spa/runtime-base-path": "./vendor/runtime-base-path/index.js",
-          "shared-browser-client-components": "./vendor/shared-browser-client-components/index.js"
-        }
-      }
-    </script>
     <style>
+      * { box-sizing: border-box; }
       body {
         margin: 0;
-        background: #020617;
+        background: #060911;
         color: #f8fafc;
         font-family: system-ui, -apple-system, sans-serif;
       }
       .bmsse-shell {
         display: grid;
-        grid-template-columns: 185px 1fr;
+        grid-template-columns: 215px 1fr;
         min-height: 100vh;
-        box-sizing: border-box;
+      }
+      @media (max-width: 780px) {
+        .bmsse-shell { grid-template-columns: 1fr; }
       }
       .bmsse-main {
-        padding: 1.2rem 1.5rem;
-        display: grid;
-        gap: 1rem;
-        align-content: start;
+        padding: 1.15rem 2rem 2.5rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        min-width: 0;
       }
       .bmsse-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 0.75rem;
-        border-bottom: 1px solid #1e293b;
-        padding-bottom: 0.75rem;
+        gap: 0.85rem;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+        padding-bottom: 0.9rem;
       }
-      .bmsse-sub {
-        color: #94a3b8;
-        font-size: 0.82rem;
-        margin-top: 0.25rem;
+      .bmsse-search-form {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        flex: 1;
+        max-width: 440px;
       }
-      code {
+      .bmsse-search-input {
+        width: 100%;
         background: #0f172a;
-        padding: 0.1rem 0.35rem;
-        border-radius: 4px;
-        color: #7dd3fc;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 999px;
+        padding: 0.52rem 1rem;
+        font-size: 0.9rem;
+      }
+      .bmsse-search-input:focus {
+        outline: 2px solid #38bdf8;
+        border-color: #38bdf8;
+      }
+      .bmsse-controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+      .bmsse-controls label {
+        font-size: 0.82rem;
+        color: #cbd5e1;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+      .bmsse-controls select {
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 0.42rem 0.65rem;
+        font-size: 0.85rem;
+      }
+      .bmsse-guide-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        background: linear-gradient(90deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.1));
+        border: 1px solid rgba(56, 189, 248, 0.22);
+        border-radius: 12px;
+        padding: 0.75rem 1rem;
+        font-size: 0.88rem;
+        color: #e2e8f0;
+      }
+      .bmsse-dev-drawer {
+        margin-top: auto;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+        padding-top: 0.75rem;
+        color: #94a3b8;
+        font-size: 0.8rem;
+      }
+      .bmsse-dev-toggle {
+        background: transparent;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        color: #94a3b8;
+        border-radius: 6px;
+        padding: 0.3rem 0.6rem;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+      .bmsse-dev-toggle:hover { color: #f8fafc; border-color: #38bdf8; }
+      .bmsse-dev-body {
+        max-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .bmsse-dev-body.open {
+        max-height: 400px;
+        opacity: 1;
+        pointer-events: auto;
       }
       pre {
-        background: #0f172a;
+        background: #0b1120;
         border: 1px solid #1e293b;
         border-radius: 8px;
         padding: 0.85rem;
         color: #7dd3fc;
         font-size: 0.8rem;
         overflow-x: auto;
-        margin: 0;
+        margin: 0.65rem 0 0;
       }
       html[data-ui-mode="tv"] body {
         font-size: 1.15rem;
       }
       html[data-ui-mode="tv"] .bmsse-shell {
         padding: 1.5rem 2rem;
-        grid-template-columns: 230px 1fr;
+        grid-template-columns: 235px 1fr;
       }
       html[data-ui-mode="tv"] :focus-visible {
         outline: 3px solid #38bdf8;
@@ -77,22 +144,26 @@
     </style>
   </head>
   <body>
-    <div id="app">Loading composed media release...</div>
+    <div id="app">Loading OpenClient Media...</div>
     <script>
       (function () {
-        var configScript = document.createElement('script');
-        configScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('openclient-config.js');
-        configScript.onload = function () {
+        function bootEntry() {
+          var s = document.createElement('script');
+          s.type = 'module';
+          s.src = window.__BUILD_ONCE_RESOLVE_ASSET__('browserEntry.js');
+          document.body.appendChild(s);
+        }
+        function loadShaka() {
           var shakaScript = document.createElement('script');
           shakaScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('vendor/shaka-player/shaka-player.compiled.js');
-          shakaScript.onload = function () {
-            var s = document.createElement('script');
-            s.type = 'module';
-            s.src = window.__BUILD_ONCE_RESOLVE_ASSET__('browserEntry.js');
-            document.body.appendChild(s);
-          };
+          shakaScript.onload = bootEntry;
+          shakaScript.onerror = bootEntry;
           document.body.appendChild(shakaScript);
-        };
+        }
+        var configScript = document.createElement('script');
+        configScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('openclient-config.js');
+        configScript.onload = loadShaka;
+        configScript.onerror = loadShaka;
         document.body.appendChild(configScript);
       })();
     </script>

@@ -35,22 +35,23 @@ export function mountMediaViews(
       <sbc-side-nav id="bmsse-nav"></sbc-side-nav>
       <main class="bmsse-main">
         <header class="bmsse-header">
-          <div>
-            <strong>${app.targetConfig.displayName}</strong>
-            <div class="bmsse-sub">
-              Target: <code>${app.deviceContext.targetId}</code> ·
-              Backend DI: <code>${app.backend.id}</code> ·
-              BasePath: <code>${app.router.basePath}</code>
-            </div>
-          </div>
-          <div style="display:flex;gap:0.65rem;align-items:center;flex-wrap:wrap;">
+          <form id="bmsse-quick-search" class="bmsse-search-form" role="search">
+            <input
+              id="bmsse-quick-search-input"
+              class="bmsse-search-input"
+              type="search"
+              placeholder="Search movies, shows, live channels..."
+              aria-label="Search catalog"
+            />
+          </form>
+          <div class="bmsse-controls">
             ${
               onSwitchBackend
-                ? `<label style="font-size:0.82rem;color:#cbd5e1;">
-                     Injected Backend:
-                     <select id="bmsse-backend-select" style="background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:0.25rem 0.5rem;">
-                       <option value="jellyfin" ${app.backend.flavor === 'jellyfin' ? 'selected' : ''}>Jellyfin Server (DI)</option>
-                       <option value="ott" ${app.backend.flavor === 'ott' ? 'selected' : ''}>Streaming OTT / SVOD (DI)</option>
+                ? `<label>
+                     Source:
+                     <select id="bmsse-backend-select">
+                       <option value="jellyfin" ${app.backend.flavor === 'jellyfin' ? 'selected' : ''}>Jellyfin Server</option>
+                       <option value="ott" ${app.backend.flavor === 'ott' ? 'selected' : ''}>Streaming OTT</option>
                      </select>
                    </label>`
                 : ''
@@ -58,10 +59,18 @@ export function mountMediaViews(
             <sbc-app-version></sbc-app-version>
           </div>
         </header>
+        <div class="bmsse-guide-strip" id="bmsse-guide-strip">
+          <span><strong>Watch immediately:</strong> Press <strong>Play Now</strong> on the featured title, click any card below, or switch between Jellyfin and OTT sources above.</span>
+        </div>
         <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
         <section id="bmsse-view"></section>
         <sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player>
-        <pre id="diagnostics"></pre>
+        <footer class="bmsse-dev-drawer">
+          <button type="button" id="bmsse-dev-toggle" class="bmsse-dev-toggle">Developer Telemetry</button>
+          <div id="bmsse-dev-body" class="bmsse-dev-body">
+            <pre id="diagnostics"></pre>
+          </div>
+        </footer>
       </main>
     </div>
   `;
@@ -71,7 +80,18 @@ export function mountMediaViews(
   const viewHost = rootContainer.querySelector('#bmsse-view') as HTMLElement;
   const audioBar = rootContainer.querySelector('#bmsse-audio-bar') as SbcAudioMiniPlayer | null;
   const diagEl = rootContainer.querySelector('#diagnostics');
+
+  const guideStrip = rootContainer.querySelector('#bmsse-guide-strip') as HTMLElement | null;
   const backendSel = rootContainer.querySelector('#bmsse-backend-select') as HTMLSelectElement | null;
+  const searchForm = rootContainer.querySelector('#bmsse-quick-search') as HTMLFormElement | null;
+  const searchInput = rootContainer.querySelector('#bmsse-quick-search-input') as HTMLInputElement | null;
+  const devToggle = rootContainer.querySelector('#bmsse-dev-toggle') as HTMLButtonElement | null;
+  const devBody = rootContainer.querySelector('#bmsse-dev-body') as HTMLElement | null;
+
+  const onDevToggle = (): void => {
+    devBody?.classList.toggle('open');
+  };
+  devToggle?.addEventListener('click', onDevToggle);
 
   const onBackendChange = (): void => {
     if (backendSel) onSwitchBackend?.(backendSel.value);
@@ -79,6 +99,14 @@ export function mountMediaViews(
   if (backendSel && onSwitchBackend) {
     backendSel.addEventListener('change', onBackendChange);
   }
+
+  const onQuickSearch = (e: Event): void => {
+    e.preventDefault();
+    const q = searchInput?.value.trim() || '';
+    app.router.navigate('/search');
+    void app.searchCatalog(q);
+  };
+  searchForm?.addEventListener('submit', onQuickSearch);
 
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
@@ -97,6 +125,7 @@ export function mountMediaViews(
       docEl.lang = state.settings?.appLanguage || 'en-US';
     }
 
+    if (guideStrip) guideStrip.hidden = view !== 'home';
     if (navEl) navEl.activePath = route.path;
     if (notifsEl) notifsEl.notifications = state.notifications;
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
@@ -136,6 +165,9 @@ export function mountMediaViews(
     if (backendSel && onSwitchBackend) {
       backendSel.removeEventListener('change', onBackendChange);
     }
+    searchForm?.removeEventListener('submit', onQuickSearch);
+    devToggle?.removeEventListener('click', onDevToggle);
+
     devTools.teardown();
     unbindEvents();
     unsubRouter();
