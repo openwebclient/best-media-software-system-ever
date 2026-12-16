@@ -110,6 +110,9 @@ async function bootstrapBrowserApp(): Promise<void> {
     injectedConfig: injected,
     ssrBackendMode: pendingSsrState?.backendMode ?? null,
   });
+  if (document.documentElement) {
+    document.documentElement.dataset['uiMode'] = bootConfig.uiMode;
+  }
   await startWithMode(bootConfig.mode, bootConfig.serverUrl);
 }
 

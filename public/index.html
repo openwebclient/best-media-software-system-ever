@@ -63,6 +63,17 @@
         overflow-x: auto;
         margin: 0;
       }
+      html[data-ui-mode="tv"] body {
+        font-size: 1.15rem;
+      }
+      html[data-ui-mode="tv"] .bmsse-shell {
+        padding: 1.5rem 2rem;
+        grid-template-columns: 230px 1fr;
+      }
+      html[data-ui-mode="tv"] :focus-visible {
+        outline: 3px solid #38bdf8;
+        outline-offset: 3px;
+      }
     </style>
   </head>
   <body>

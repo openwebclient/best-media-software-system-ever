@@ -2,12 +2,14 @@
 export interface OpenClientRuntimeConfig {
   readonly backendMode?: string;
   readonly serverUrl?: string;
+  readonly uiMode?: 'web' | 'tv';
 }
 
-/** Resolved runtime backend mode and optional live server URL for browser bootstrap. */
+/** Resolved runtime backend mode, UI layout mode (`web` | `tv`), and optional live server URL for browser bootstrap. */
 export interface ResolvedRuntimeBootConfig {
   readonly mode: string;
   readonly serverUrl: string | null;
+  readonly uiMode: 'web' | 'tv';
 }
 
 /** Inputs used to resolve initial backend mode and server URL with deterministic precedence. */
@@ -52,8 +54,10 @@ export function resolveRuntimeBootConfig(
     || 'jellyfin';
 
   const serverUrl = normalizeServerUrl(queryServer ?? injectedServer, origin);
+  const rawUi = (params.get('ui') || injected?.uiMode || 'web').trim().toLowerCase();
+  const uiMode: 'web' | 'tv' = rawUi === 'tv' ? 'tv' : 'web';
 
-  return Object.freeze({ mode, serverUrl });
+  return Object.freeze({ mode, serverUrl, uiMode });
 }
 
 /** Renders a safe `openclient-config.js` payload for Docker runtime env injection or Jellyfin `--webdir` drop-ins. */
