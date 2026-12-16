@@ -1,0 +1,25 @@
+<div align="center">
+
+# AGENTS.md — OpenClient Media Composer
+
+**AI agent operating contract for the multi-target, zero-framework OTT media application composer (Web, PWA, Tizen, webOS, VIDAA, PlayStation, Xbox, Jellyfin drop-in).**
+
+**Jump to:** &nbsp; [**🏠 README →**](./README.md) &nbsp;·&nbsp; [**🗺️ Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Demo →**](./DEMO.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/architecture.md)
+
+</div>
+
+---
+
+## Governing Standards & Mechanical Invariants
+
+Follow **RFC-001 v2.5**, **RFC-002 v1.5**, and **RFC-003 v1.5** across every edit:
+
+- **Thin View Composition & Zero Platform Leaks (`MUST`):** Keep views declarative — zero raw `fetch()`, zero `eval()`/`new Function()`, zero `navigator.userAgent` or OEM globals outside `platform/`, zero React/Vue imports, and zero direct `store.getState().*` reads outside selectors.
+- **Build-Once & Multi-Target Determinism (`MUST` / `SHOULD`):** Never bake environment URLs or subpath prefixes at compile time; resolve base paths at runtime via `@build-once-spa/runtime-base-path`, route intra-app transitions via SPA/hash navigation, bundle neutral ad-blocker-safe asset names, and keep `.nvmrc` aligned with `package.json` `"engines"`.
+- **Strict TypeScript, Defensive Boundaries & Testing (`MUST`):** Zero `: any` or `@ts-*` suppressions; zero silent empty `catch {}` blocks; handle empty user collections (`[]` / `undefined`) gracefully without blocking mount; `<= 150 LOC` soft / `<= 250 LOC` hard ceiling; RFC-001 §7.5 contract JSDoc & semantic paragraphing; behavioral `describe -> it('should ... when ...')` specs with zero `autoUpdate: true` coverage drift and zero mega-snapshot bloat.
+
+## Required Verification Before Completing Changes
+
+```bash
+npm run typecheck && npm run lint && npm run build && npm run build:legacy && npm test && npm run coverage:gate && npm run quality:check && npm run build:all-targets
+```
