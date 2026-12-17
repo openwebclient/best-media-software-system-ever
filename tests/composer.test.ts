@@ -227,7 +227,7 @@ describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packagin
       commitSha: 'aaaa1111bbbb2222',
       ref: 'release/tizen',
     });
-    assert.deepEqual(tizenRes.packagingFiles, ['config.xml']);
+    assert.deepEqual(tizenRes.packagingFiles, ['config.xml', 'icon.png']);
     const configXml = await fs.readFile(path.join(tmpDir, 'tizen', 'config.xml'), 'utf8');
     assert.match(configXml, /org\.openclient\.media\.tizen/);
 
@@ -238,7 +238,7 @@ describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packagin
       commitSha: 'aaaa1111bbbb2222',
       ref: 'release/webos',
     });
-    assert.deepEqual(webosRes.packagingFiles, ['appinfo.json']);
+    assert.deepEqual(webosRes.packagingFiles, ['appinfo.json', 'icon.png', 'largeIcon.png']);
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true });
   }

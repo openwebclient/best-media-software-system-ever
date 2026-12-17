@@ -38,6 +38,9 @@ export function renderHomeOrBrowse({ view, state, viewHost }: ViewRendererContex
       synopsis: typeof h['synopsis'] === 'string' ? h['synopsis'] : undefined,
       year: typeof h['year'] === 'number' ? h['year'] : null,
       durationLabel: typeof h['durationLabel'] === 'string' ? h['durationLabel'] : undefined,
+      backdropUrl: typeof h['backdropUrl'] === 'string' ? h['backdropUrl'] : undefined,
+      posterUrl: typeof h['posterUrl'] === 'string' ? h['posterUrl'] : undefined,
+      previewUrl: typeof h['previewUrl'] === 'string' ? h['previewUrl'] : undefined,
     };
 
     viewHost.appendChild(hero);

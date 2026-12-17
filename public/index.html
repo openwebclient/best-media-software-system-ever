@@ -15,10 +15,10 @@
       * { box-sizing: border-box; }
       body {
         margin: 0;
-        background: var(--sbc-canvas, #0b0617);
-        background-image: var(--sbc-canvas-gradient, linear-gradient(155deg, #090414 0%, #140a2b 52%, #1d0d3a 100%));
+        background: var(--sbc-canvas, #0b0c10);
+        background-image: var(--sbc-canvas-gradient, linear-gradient(180deg, #0b0c10 0%, #0e1017 100%));
         background-attachment: fixed;
-        color: var(--sbc-text, #fff9ec);
+        color: var(--sbc-text, #f5f7fa);
         font-family: var(--sbc-font-sans, system-ui, -apple-system, sans-serif);
       }
       .bmsse-shell {
@@ -30,10 +30,10 @@
         .bmsse-shell { grid-template-columns: 1fr; }
       }
       .bmsse-main {
-        padding: 1.25rem 2.15rem 2.75rem;
+        padding: 1.1rem 2rem 2.75rem;
         display: flex;
         flex-direction: column;
-        gap: 1.35rem;
+        gap: 1.2rem;
         min-width: 0;
       }
       .bmsse-header {
@@ -42,31 +42,31 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 0.9rem;
-        border-bottom: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.26));
-        padding-bottom: 1rem;
+        border-bottom: 1px solid var(--sbc-border, rgba(255, 255, 255, 0.08));
+        padding-bottom: 0.85rem;
       }
       .bmsse-search-form {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         flex: 1;
-        max-width: 440px;
+        max-width: 380px;
       }
       .bmsse-search-input {
         width: 100%;
-        background: var(--sbc-surface, #170d30);
-        color: var(--sbc-text, #fff9ec);
-        border: 1px solid var(--sbc-border-strong, rgba(255, 42, 133, 0.48));
+        background: var(--sbc-surface, #14161d);
+        color: var(--sbc-text, #f5f7fa);
+        border: 1px solid var(--sbc-border, rgba(255, 255, 255, 0.1));
         border-radius: var(--sbc-radius-pill, 999px);
-        padding: 0.56rem 1.05rem;
-        font-size: 0.92rem;
+        padding: 0.5rem 1rem;
+        font-size: 0.88rem;
         transition: border-color var(--sbc-duration-fast, 140ms) ease, box-shadow var(--sbc-duration-fast, 140ms) ease;
       }
-      .bmsse-search-input::placeholder { color: var(--sbc-text-muted, #c5a8e6); }
+      .bmsse-search-input::placeholder { color: var(--sbc-text-muted, #8b93a4); }
       .bmsse-search-input:focus {
         outline: none;
-        border-color: var(--sbc-border-accent, #ffd447);
-        box-shadow: var(--sbc-focus-glow, 0 0 0 3px rgba(255, 212, 71, 0.45));
+        border-color: var(--sbc-border-accent, #ffffff);
+        box-shadow: var(--sbc-focus-glow, 0 0 0 2px rgba(255, 255, 255, 0.85));
       }
       .bmsse-controls {
         display: flex;
@@ -177,11 +177,10 @@
       }
       html[data-ui-mode="tv"] .bmsse-shell {
         padding: var(--sbc-safe-area-inset, 32px);
-        grid-template-columns: 245px 1fr;
-        border: 2px dashed rgba(255, 212, 71, 0.35);
+        grid-template-columns: 72px 1fr;
       }
       html[data-ui-mode="tv"] :focus-visible {
-        outline: 3px solid var(--sbc-border-accent, #ffd447);
+        outline: 2px solid var(--sbc-border-accent, #ffffff);
         outline-offset: 3px;
       }
       html[data-ui-mode="mobile"] .bmsse-shell {
@@ -190,10 +189,10 @@
         max-width: 430px;
         margin: 1rem auto;
         min-height: calc(100vh - 2rem);
-        border: 2px solid var(--sbc-border-accent, #ffd447);
+        border: 1px solid var(--sbc-border-strong, rgba(255, 255, 255, 0.16));
         border-radius: 28px;
         overflow: hidden;
-        box-shadow: var(--sbc-hero-shadow, 0 24px 60px rgba(8, 2, 24, 0.8));
+        box-shadow: var(--sbc-hero-shadow, 0 24px 60px rgba(0, 0, 0, 0.8));
       }
       html[data-ui-mode="mobile"] .bmsse-main {
         padding: 1rem 1.05rem 2rem;
