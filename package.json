@@ -33,6 +33,7 @@
     "build:legacy": "tsc -p tsconfig.legacy.json",
     "build": "npm run build:lib && node scripts/compose-release.ts --target desktop-web",
     "build:jellyfin-dropin": "npm run build:lib && node scripts/build-jellyfin-dropin.ts",
+    "package:jellyfin-dropin": "npm run build:lib && node scripts/build-jellyfin-dropin.ts --same-origin --out dist/jellyfin-dropin --zip dist/openclient-jellyfin-web.zip",
     "package:tv": "npm run build:lib && node scripts/package-tv-apps.ts",
     "build:all-targets": "npm run build:lib && node scripts/compose-release.ts --target all",
     "quality:check": "npx build-once-gov check-quality --root .",
@@ -42,7 +43,7 @@
     "registry:npmrc": "npx build-once-spa-publish render-npmrc --scope @openwebclient",
     "registry:sync": "node scripts/sync-component-registry.ts",
     "test:coverage": "npm run build:lib && node --test --experimental-test-coverage '--test-coverage-include=src/**' '--test-coverage-exclude=**/__tests__/**' '--test-coverage-exclude=**/__fixtures__/**' src/__tests__/*.test.ts src/bootstrap/__tests__/*.test.ts src/controllers/__tests__/*.test.ts src/initApp/__tests__/*.test.ts src/release/__tests__/*.test.ts src/selectors/__tests__/*.test.ts src/ssr/__tests__/*.test.ts src/views/__tests__/*.test.ts tests/composer.test.ts tests/liveJellyfinIntegration.test.ts tests/securityPlaneIntegration.test.ts tests/tvPerformanceBudget.test.ts",
-    "test:coverage:gate": "npm run build:lib && npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**' --exclude '**/__tests__/**,**/__fixtures__/**' --tests 'src/__tests__/*.test.ts,src/bootstrap/__tests__/*.test.ts,src/controllers/__tests__/*.test.ts,src/initApp/__tests__/*.test.ts,src/release/__tests__/*.test.ts,src/selectors/__tests__/*.test.ts,src/ssr/__tests__/*.test.ts,src/views/__tests__/*.test.ts,tests/composer.test.ts,tests/liveJellyfinIntegration.test.ts,tests/liveOttIntegration.test.ts,tests/securityPlaneIntegration.test.ts,tests/tvPerformanceBudget.test.ts'",
+    "test:coverage:gate": "npm run build:lib && npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**' --exclude '**/__tests__/**,**/__fixtures__/**' --tests 'src/__tests__/*.test.ts,src/bootstrap/__tests__/*.test.ts,src/controllers/__tests__/*.test.ts,src/initApp/__tests__/*.test.ts,src/release/__tests__/*.test.ts,src/selectors/__tests__/*.test.ts,src/ssr/__tests__/*.test.ts,src/views/__tests__/*.test.ts,tests/composer.test.ts,tests/jellyfinDropinBundle.test.ts,tests/liveJellyfinIntegration.test.ts,tests/liveOttIntegration.test.ts,tests/securityPlaneIntegration.test.ts,tests/tvPerformanceBudget.test.ts'",
     "test:e2e": "npm run build && node --test --test-reporter=spec tests/liveEdge.test.ts tests/e2eVisual.test.ts tests/ssrChromiumHydration.test.ts",
     "test:jellyfin-live": "node --test --test-reporter=spec tests/liveJellyfinIntegration.test.ts",
     "test:cdk": "node --test --test-reporter=spec tests/jellyfinHostStack.test.ts",
@@ -51,7 +52,7 @@
   },
   "dependencies": {
     "@build-once-spa/runtime-base-path": "^0.1.0",
-    "shared-browser-client-components": "^0.1.12"
+    "shared-browser-client-components": "^0.1.13"
   },
   "devDependencies": {
     "@build-once-spa/cdk-spa-preview": "^0.1.1",

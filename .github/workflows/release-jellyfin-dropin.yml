@@ -1,0 +1,54 @@
+name: Release Jellyfin Drop-In Bundle
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach openclient-jellyfin-web.zip to (defaults to current ref name)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish-dropin:
+    name: Build & Publish openclient-jellyfin-web.zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies & verify strict TypeScript
+        run: npm ci && npm run typecheck
+
+      - name: Package Jellyfin same-origin drop-in bundle & SHA-256 checksum
+        run: npm run package:jellyfin-dropin
+
+      - name: Verify zip integrity, required drop-in files & SHA-256 checksum
+        run: |
+          unzip -t dist/openclient-jellyfin-web.zip
+          unzip -l dist/openclient-jellyfin-web.zip | grep -q "index.html"
+          unzip -l dist/openclient-jellyfin-web.zip | grep -q "version.json"
+          unzip -l dist/openclient-jellyfin-web.zip | grep -q "openclient-config.js"
+          (cd dist && sha256sum -c openclient-jellyfin-web.zip.sha256)
+
+      - name: Upload drop-in bundle & SHA-256 checksum to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          TAG="${INPUT_TAG:-${GITHUB_REF_NAME}}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/openclient-jellyfin-web.zip dist/openclient-jellyfin-web.zip.sha256 --clobber
+          else
+            gh release create "$TAG" dist/openclient-jellyfin-web.zip dist/openclient-jellyfin-web.zip.sha256 \
+              --title "$TAG — OpenClient Jellyfin Drop-In Web Bundle" \
+              --notes "Drop-in replacement for Jellyfin \`--webdir\` with zero build tools required. Verify integrity with \`sha256sum -c openclient-jellyfin-web.zip.sha256\`."
+          fi
