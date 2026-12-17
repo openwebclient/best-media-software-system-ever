@@ -43,3 +43,4 @@
 - [ ] `npm run build:all-targets` and `npm test` pass with zero failures.
 - [ ] Live preview verified via `@build-once-spa/deploy-cli verify --browser` (0 console/page/network errors).
 - [ ] Packaged TV targets (`tizen` `config.xml`, `webos` `appinfo.json`) emit valid manifests alongside `version.json`.
+- [ ] **AI-Assisted Review & Verification (`RFC-004`):** Any AI-assisted code was reviewed line-by-line by the PR author, verified post-edit, and contains zero leaked secrets, fabricated claims, or placeholder stubs.
