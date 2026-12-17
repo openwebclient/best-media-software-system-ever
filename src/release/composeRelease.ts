@@ -75,6 +75,14 @@ export async function composeTargetRelease({
   await fs.writeFile(path.join(outDir, 'index.html'), html, 'utf8');
   await fs.writeFile(path.join(outDir, 'openclient-config.js'), renderOpenClientConfigScript({}), 'utf8');
 
+  const artworkSourceDir = path.join(repoRoot, 'public', 'artwork');
+  try {
+    await fs.access(artworkSourceDir);
+    await fs.cp(artworkSourceDir, path.join(outDir, 'artwork'), { recursive: true });
+  } catch {
+    // Optional studio artwork directory omitted in minimal fixture builds.
+  }
+
   const shakaCandidates = [
     path.join(repoRoot, 'node_modules', 'shaka-player', 'dist', 'shaka-player.compiled.js'),
     path.join(
