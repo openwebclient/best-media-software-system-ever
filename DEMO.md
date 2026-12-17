@@ -6,14 +6,24 @@
 
 [![Composer README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](./README.md)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#demo-3--7-target-multi-platform-release-composition--swjs)
-[![Tests: 29 Passing](https://img.shields.io/badge/Tests-29%2F29%20Passing-22c55e.svg)](#optional-live-runbook)
+[![Tests: 86 Passing](https://img.shields.io/badge/Tests-86%2F86%20Passing-22c55e.svg)](#optional-live-runbook)
 
-[<kbd>&nbsp;README&nbsp;</kbd>](./README.md) [<kbd>&nbsp;Coverage Matrix&nbsp;</kbd>](#coverage-matrix-happy-paths--sad-paths) [<kbd>&nbsp;Demo 1: Dual-Backend DI&nbsp;</kbd>](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle) [<kbd>&nbsp;Demo 2: Gated PR Preview&nbsp;</kbd>](#demo-2--gated-cloudfront-pr-preview-403-edge-block---302-bootstrap) [<kbd>&nbsp;Demo 3: 7-Target Releases&nbsp;</kbd>](#demo-3--7-target-multi-platform-release-composition--swjs) [<kbd>&nbsp;Live Runbook&nbsp;</kbd>](#optional-live-runbook)
+**Jump to:** &nbsp; [**🏠 README →**](./README.md) &nbsp;·&nbsp; [**☁️ Sky-High Boundary Matrix →**](#sky-high-control-plane-overview-targets-backends--gates) &nbsp;·&nbsp; [**✅ Coverage Matrix →**](#coverage-matrix-happy-paths--sad-paths) &nbsp;·&nbsp; [**🎬 Demo 1: Dual-Backend DI →**](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle) &nbsp;·&nbsp; [**🛠 Live Runbook →**](#optional-live-runbook)
 
 </div>
 
 > [!NOTE]
 > Every screenshot and JSON capture below comes directly from this repository's composed `dist/` bundle running on the local CloudFront Functions JS 2.0 + S3 edge simulator (`build-once-spa-platform`) with headless Chromium—zero AWS credentials or live media server required.
+
+## Sky-High Control-Plane Overview (Targets, Backends & Gates)
+
+Before diving into individual screenshots, view the **entire 7-target × 2-backend × edge-gate system matrix** from above, then isolate any individual target, backend, or security boundary in the live app (`https://openwebclient.github.io/best-media-software-system-ever/`) via **Dev Tools**:
+
+| Boundary Axis | Stage 1: Sky-High Baseline (All Scopes) | Stage 2: Isolated Scope Projection | Stage 3: Active Adversarial Probe (`ALLOW` vs. `DENY`) | Stage 4: Plain-Language Blast-Radius Contrast |
+| :--- | :--- | :--- | :--- | :--- |
+| **7 Platform Targets (`targets/*.json`)** | `desktop-web`, `mobile-web`, `tizen` (`.wgt`), `webos` (`.ipk`), `vidaa`, `playstation`, `xbox` built from 1 core | Select any device target in Dev Tools → layout, mobile drawer vs. 10-foot LRUD focus, and OEM manifests adapt cleanly | Missing required `targetConfig` throws `TypeError` fail-fast at boot; `bench:tv` verifies `0` leaked listeners across 50 mount/unmount cycles | Maintaining 7 separate platform forks multiplies QA regressions and shipping cost by 7× |
+| **Dual-Backend DI (`Jellyfin` vs. `OTT`)** | Both self-hosted Jellyfin (`Password` + `QuickConnect` + `/socket`) and commercial OTT (`Plans` + `OEM IAP`) run on 1 bundle | Switch backend source in Dev Tools or `/servers` → navigation rail exposes only capabilities supported by that backend | Disallowed routes/actions stay hidden; navigating away from `/watch/:id` deterministically tears down `<video>` & `JASSUB` workers | Tightly coupled UI/backend logic prevents reusing one player shell across commercial OTT and self-hosted media servers |
+| **Edge Preview & Subpath Gate** | Root `/`, gated `/previews/pr-142/`, and `/releases/*` served from one private S3 OAC bucket | Switch between public root and gated QA preview | Unauthenticated `/previews/pr-142/` → `HTTP 403 no-store` at edge; valid `?preview_token` → `302` `HttpOnly` cookie unlock; missing JS chunk → clean `404` | Eliminates shared-staging collisions and prevents private QA builds from leaking publicly |
 
 <details>
 <summary><b>Table of Contents</b></summary>

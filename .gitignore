@@ -4,6 +4,7 @@ dist-docs/
 dist-lib/
 dist-legacy/
 coverage/
+cdk.out/
 .DS_Store
 *.log
 .npmrc
