@@ -34,4 +34,20 @@ describe('Composer playNetworkUrl action (VLC network links & YouTube)', () => {
     assert.equal(app.playback.getState().item?.title, 'Front Porch Camera');
     assert.ok(app.playback.getState().streamUrl?.startsWith('https://gw.local/hls?source=rtsp'));
   });
+
+  it('should mark tuned live IPTV streams as isLive and expose streamUrl via getLastPlaybackInfo', async () => {
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      runtimeGlobal: { location: { protocol: 'https:', pathname: '/' } },
+    });
+
+    const liveUrl = 'https://live.example.com/hls/channel1.m3u8';
+    const res = assertRecord(await app.playNetworkUrl(liveUrl, { title: 'Live News HD', isLive: true }));
+
+    assert.equal(res['blocked'], false);
+    assert.equal(app.playback.getState().isLive, true);
+    assert.equal(app.playback.getState().item?.title, 'Live News HD');
+    assert.equal(app.getLastPlaybackInfo()?.streamUrl, liveUrl);
+    assert.equal(app.getLastPlaybackInfo()?.format, 'hls');
+  });
 });

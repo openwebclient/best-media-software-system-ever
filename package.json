@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@build-once-spa/runtime-base-path": "^0.1.0",
-    "shared-browser-client-components": "^0.1.7"
+    "shared-browser-client-components": "^0.1.9"
   },
   "devDependencies": {
     "@build-once-spa/cdk-spa-preview": "^0.1.1",

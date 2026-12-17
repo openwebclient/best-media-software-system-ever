@@ -2,6 +2,7 @@ import {
   resolveNetworkStream,
   type ParsedNetworkStream,
   type PlaybackEngine,
+  type PlaybackInfoResult,
   type ReactiveStore,
   type ResolveNetworkStreamOptions,
   type TelemetryPipeline,
@@ -24,6 +25,7 @@ export interface NetworkPlaybackDeps {
   telemetry: TelemetryPipeline;
   announcer: AccessibilityAnnouncer;
   playback: PlaybackEngine;
+  onPlaybackInfo?: (info: PlaybackInfoResult) => void;
 }
 
 /**
@@ -37,10 +39,11 @@ export function createPlayNetworkUrlAction({
   telemetry,
   announcer,
   playback,
+  onPlaybackInfo,
 }: NetworkPlaybackDeps) {
   return async function playNetworkUrl(
     rawUrl: string,
-    options: ResolveNetworkStreamOptions & { title?: string } = {},
+    options: ResolveNetworkStreamOptions & { title?: string; isLive?: boolean } = {},
   ): Promise<PlayNetworkUrlResult> {
     const resolved = resolveNetworkStream(rawUrl, options);
 
@@ -61,21 +64,32 @@ export function createPlayNetworkUrlAction({
     const itemId = resolved.youtube ? `yt-${resolved.youtube.videoId}` : `net-${resolved.protocol}`;
     const playMethod = resolved.strategy === 'remux-gateway' ? 'RemuxGateway' : 'DirectStream';
 
+    const streamUrl = resolved.playableUrl ?? resolved.rawUrl;
+    const isLive = Boolean(options.isLive ?? resolved.isLive);
+
+    const playbackInfo: PlaybackInfoResult = {
+      itemId,
+      streamUrl,
+      format: resolved.format,
+      playMethod,
+      audioTracks: ['en-US'],
+      subtitleTracks: ['off', 'en-US'],
+      skipSegments: [],
+      trickplayCues: [],
+      adBreaks: [],
+    };
+
+    onPlaybackInfo?.(playbackInfo);
+
     playback.load(
       {
         id: itemId,
         title: label,
         kind: 'VIDEO',
-        isLive: resolved.isLive,
-        streamUrl: resolved.playableUrl ?? resolved.rawUrl,
+        isLive,
+        streamUrl,
       },
-      {
-        playbackInfo: {
-          streamUrl: resolved.playableUrl ?? resolved.rawUrl,
-          format: resolved.format,
-          playMethod,
-        },
-      },
+      { playbackInfo },
     );
 
     store.dispatch('HISTORY/RECORD', { id: itemId, title: label });
