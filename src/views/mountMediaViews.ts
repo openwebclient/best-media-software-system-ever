@@ -166,8 +166,10 @@ export function mountMediaViews(
 
   const handleKeyDown: EventListener = (event) => {
     const kb = event as KeyboardEvent;
+    if (kb.defaultPrevented) return;
+
     const tag = (kb.target as HTMLElement | null)?.tagName;
-    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 
     if ((kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) && !isTyping) {
       kb.preventDefault?.();

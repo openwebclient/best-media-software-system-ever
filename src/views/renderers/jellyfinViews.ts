@@ -44,13 +44,14 @@ export function renderBooksView({ viewHost }: ViewRendererContext): void {
     const vol = OPEN_COMICS_AND_MANGA_LIBRARY.find((v) => v.id === activeId) ?? OPEN_COMICS_AND_MANGA_LIBRARY[0];
 
     picker.innerHTML = OPEN_COMICS_AND_MANGA_LIBRARY.map(
-      (v) => `<button type="button" class="bmsse-comic-pill${v.id === vol?.id ? ' active' : ''}" data-comic="${v.id}" data-focusable="true">${v.kind} · ${v.title.split('—')[0]?.trim()}</button>`,
+      (v) => `<button type="button" class="bmsse-comic-pill${v.id === vol?.id ? ' active' : ''}" data-comic="${v.id}" data-focusable="true">${v.kind} · ${v.title.split('—')[0]?.trim()} (${v.pages.length}p)</button>`,
     ).join('');
 
     if (vol) {
       reader.bookState = {
         title: vol.title,
         format: vol.format,
+        readingDirection: vol.readingDirection,
         pages: vol.pages,
         currentPage: 0,
       };

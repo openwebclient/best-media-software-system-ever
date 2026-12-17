@@ -104,7 +104,7 @@ export function renderDetailsView({ state, viewHost }: ViewRendererContext): voi
 
 function toCatalogCardItem(entry: Record<string, unknown>): CarouselCardItem {
   const id = String(entry['id'] ?? '');
-  const art = resolveCatalogArtworkUrl(id, entry['backdropUrl'] ?? entry['posterUrl']);
+  const art = resolveCatalogArtworkUrl(id, entry['backdropUrl'] ?? entry['posterUrl'], entry['artSlug']);
 
   return {
     id,
