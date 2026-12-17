@@ -200,3 +200,10 @@ npm run build && npm run dev:edge
 - [Contributing Guidelines](CONTRIBUTING.md) — strict TypeScript, RFC-001 modularity, selector discipline, and PR requirements
 - [Security Policy](SECURITY.md) — vulnerability reporting, PoC policy, and hosting security boundaries
 - [Code of Conduct](CODE_OF_CONDUCT.md) — community participation standards
+
+---
+
+## Where to Go Next
+
+- **Status:** You have the multi-target app architecture, Jellyfin/OTT adapter overview, and deployment model.
+- **Next Logical Steps:** [**🎬 Visual Walkthrough & Boundary Proof (`DEMO.md`) →**](./DEMO.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🤝 Contributing Guide →**](./CONTRIBUTING.md)

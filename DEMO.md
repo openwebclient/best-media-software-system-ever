@@ -142,3 +142,10 @@ JELLYFIN_LIVE_URL=http://localhost:8096 npm run test:jellyfin-live
 ```
 
 </details>
+
+---
+
+## Where to Go Next
+
+- **Status:** **End of Media Composer Walkthrough** — you now have the full 7-target build, Jellyfin/OTT DI, gated preview, and visual E2E guide.
+- **Next Logical Steps:** [**🏠 Back to Composer README →**](./README.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🤝 Contributing Guide →**](./CONTRIBUTING.md)
