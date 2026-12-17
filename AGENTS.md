@@ -17,6 +17,7 @@ Follow **RFC-001 v2.5**, **RFC-002 v1.5**, and **RFC-003 v1.5** across every edi
 - **Thin View Composition & Zero Platform Leaks (`MUST`):** Keep views declarative — zero raw `fetch()`, zero `eval()`/`new Function()`, zero `navigator.userAgent` or OEM globals outside `platform/`, zero React/Vue imports, and zero direct `store.getState().*` reads outside selectors.
 - **Build-Once & Multi-Target Determinism (`MUST` / `SHOULD`):** Never bake environment URLs or subpath prefixes at compile time; resolve base paths at runtime via `@build-once-spa/runtime-base-path`, route intra-app transitions via SPA/hash navigation, bundle neutral ad-blocker-safe asset names, and keep `.nvmrc` aligned with `package.json` `"engines"`.
 - **Strict TypeScript, Defensive Boundaries & Testing (`MUST`):** Zero `: any` or `@ts-*` suppressions; zero silent empty `catch {}` blocks; handle empty user collections (`[]` / `undefined`) gracefully without blocking mount; `<= 150 LOC` soft / `<= 250 LOC` hard ceiling; RFC-001 §7.5 contract JSDoc & semantic paragraphing; behavioral `describe -> it('should ... when ...')` specs with zero `autoUpdate: true` coverage drift and zero mega-snapshot bloat.
+- **Cold-Start UX & Verified Onboarding Walkthroughs (`MUST` / `SHOULD`):** Never fabricate or over-compress manual UI setup steps (AWS Console, Jellyfin server wizard, npmjs tokens) — verify current official docs and walk through every screen/field/success cue explicitly; close docs with **Where to Go Next** footers.
 
 ## Required Verification Before Completing Changes
 
