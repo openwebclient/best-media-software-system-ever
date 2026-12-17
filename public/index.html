@@ -25,16 +25,25 @@
         display: grid;
         grid-template-columns: 220px 1fr;
         min-height: 100vh;
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
       }
-      @media (max-width: 780px) {
-        .bmsse-shell { grid-template-columns: 1fr; }
+      .bmsse-shell[data-nav-layout="top-bar"] {
+        display: flex;
+        flex-direction: column;
       }
       .bmsse-main {
         padding: 1.1rem 2rem 2.75rem;
         display: flex;
         flex-direction: column;
         gap: 1.2rem;
+        width: 100%;
         min-width: 0;
+      }
+      @media (max-width: 780px) {
+        .bmsse-shell { grid-template-columns: 1fr; }
+        .bmsse-main { padding: 0.9rem 1rem 2.25rem; }
       }
       .bmsse-header {
         display: flex;
@@ -114,6 +123,8 @@
         color: var(--sbc-text, #fff9ec);
       }
       #bmsse-view {
+        min-width: 0;
+        max-width: 100%;
         animation: sbc-fade-up var(--sbc-duration-base, 240ms) var(--sbc-ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
       }
       .bmsse-cap-badge {

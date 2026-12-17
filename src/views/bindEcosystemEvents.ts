@@ -23,7 +23,7 @@ export function bindEcosystemEvents(
     async (detail) => {
       if (detail.action === 'tune' && detail.streamUrl) {
         app.telemetry?.track('livetv:tune', { channelId: detail.channelId, iptv: true });
-        await app.playNetworkUrl(detail.streamUrl, { title: detail.name || detail.channelId });
+        await app.playNetworkUrl(detail.streamUrl, { title: detail.name || detail.channelId, isLive: true });
       } else if (detail.action === 'tune' && detail.channelId) {
         app.telemetry?.track('livetv:tune', { channelId: detail.channelId });
         await app.playItem(detail.channelId);

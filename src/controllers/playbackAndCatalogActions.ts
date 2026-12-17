@@ -178,6 +178,9 @@ export function createPlaybackAndCatalogActions({
     telemetry,
     announcer,
     playback,
+    onPlaybackInfo: (info) => {
+      lastPlaybackInfo = info;
+    },
   });
 
   return {
