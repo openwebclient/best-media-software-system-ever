@@ -15,7 +15,23 @@ const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-function extractA11yReport(html) {
+interface A11yReport {
+  passed: boolean;
+  shadowRootsVisited: number;
+  violations: unknown[];
+}
+
+function isA11yReport(value: unknown): value is A11yReport {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'passed') === 'boolean' &&
+    typeof Reflect.get(value, 'shadowRootsVisited') === 'number' &&
+    Array.isArray(Reflect.get(value, 'violations'))
+  );
+}
+
+function extractA11yReport(html: string): A11yReport {
   const match = /<pre[^>]*id="openclient-a11y-report"[^>]*>([\s\S]*?)<\/pre>/i.exec(html);
   assert.ok(match?.[1], 'Expected live Shadow-DOM #openclient-a11y-report after SSR hydration');
   const raw = match[1]
@@ -23,7 +39,9 @@ function extractA11yReport(html) {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&amp;/g, '&');
-  return JSON.parse(raw);
+  const parsed: unknown = JSON.parse(raw);
+  assert.ok(isA11yReport(parsed), 'Expected valid Shadow-DOM a11y report JSON');
+  return parsed;
 }
 
 describe('Live Headless Chromium SSR -> Client Hydration Verification', () => {

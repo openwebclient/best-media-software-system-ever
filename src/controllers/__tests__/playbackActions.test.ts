@@ -1,10 +1,36 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
+import {
+  createAdBreakManager,
+  createInMemoryBackendAdapter,
+  normalizeMediaItem,
+  type PlaybackInfoResult,
+  type TelemetryEnvelope,
+} from 'shared-browser-client-components';
+import type { ComposerApp } from '../../types.ts';
+import {
+  assertRecord,
+  assertString,
+  createTargetConfigFixture,
+  requireHeroId,
+} from '../../__tests__/fixtures.ts';
 import { createMediaApp } from '../../createMediaApp.ts';
 import { createPlaybackAndCatalogActions } from '../playbackAndCatalogActions.ts';
 import { isMatureRatingBlocked, startInitialAdPod } from '../playbackPolicyHelpers.ts';
+
+function makePlaybackInfo(adBreaks: Array<Record<string, unknown>>): PlaybackInfoResult {
+  return {
+    itemId: 'test-item',
+    streamUrl: 'https://example.com/stream.m3u8',
+    format: 'hls',
+    playMethod: 'DirectPlay',
+    audioTracks: [],
+    subtitleTracks: [],
+    skipSegments: [],
+    trickplayCues: [],
+    adBreaks,
+  };
+}
 
 describe('Playback & Catalog Actions + Policy Helpers', () => {
   describe('playbackPolicyHelpers', () => {
@@ -20,23 +46,24 @@ describe('Playback & Catalog Actions + Policy Helpers', () => {
     });
 
     it('should start pre-roll ad pods using explicit ads or fallback single ad entry, and no-op when absent', () => {
-      const started = [];
-      const adManager = { startPod: (pod) => started.push(pod) };
+      const started: Array<Parameters<ReturnType<typeof createAdBreakManager>['startPod']>[0]> = [];
+      const baseAdManager = createAdBreakManager();
+      const adManager: ReturnType<typeof createAdBreakManager> = {
+        ...baseAdManager,
+        startPod: (pod) => {
+          started.push(pod);
+          return baseAdManager.startPod(pod);
+        },
+      };
 
       startInitialAdPod(null, adManager);
-      startInitialAdPod({ adBreaks: [] }, adManager);
-      startInitialAdPod({ adBreaks: [{ id: 'p1', durationSec: 30 }] }, null);
+      startInitialAdPod(makePlaybackInfo([]), adManager);
+      startInitialAdPod(makePlaybackInfo([{ id: 'p1', durationSec: 30 }]), null);
       assert.equal(started.length, 0);
 
-      startInitialAdPod({
-        adBreaks: [{ id: 'pod-explicit', ads: [{ id: 'a1', durationSec: 15 }, { id: 'a2', durationSec: 15 }] }],
-      }, adManager);
-      startInitialAdPod({
-        adBreaks: [{ id: 'pod-fallback', durationSec: 20 }],
-      }, adManager);
-      startInitialAdPod({
-        adBreaks: [{}],
-      }, adManager);
+      startInitialAdPod(makePlaybackInfo([{ id: 'pod-explicit', ads: [{ id: 'a1', durationSec: 15 }, { id: 'a2', durationSec: 15 }] }]), adManager);
+      startInitialAdPod(makePlaybackInfo([{ id: 'pod-fallback', durationSec: 20 }]), adManager);
+      startInitialAdPod(makePlaybackInfo([{}]), adManager);
 
       assert.deepEqual(started[0], {
         id: 'pod-explicit',
@@ -54,8 +81,8 @@ describe('Playback & Catalog Actions + Policy Helpers', () => {
   });
 
   describe('createPlaybackAndCatalogActions', () => {
-    let events;
-    let app;
+    let events: TelemetryEnvelope[];
+    let app: ComposerApp;
 
     beforeEach(async () => {
       events = [];
@@ -75,23 +102,25 @@ describe('Playback & Catalog Actions + Policy Helpers', () => {
     });
 
     it('should enqueue AUDIO items into audioQueue and emit audio:play when audioQueue capability is enabled', async () => {
-      app.backend.catalog.getItemDetails = async () => ({
-        id: 'audio-track-1',
-        title: 'Symphony No. 9',
-        kind: 'AUDIO',
-        rating: 'G',
-        durationSec: 240,
-      });
+      app.backend.catalog.getItemDetails = async () =>
+        normalizeMediaItem({
+          id: 'audio-track-1',
+          title: 'Symphony No. 9',
+          kind: 'AUDIO',
+          rating: 'G',
+          durationSec: 240,
+        });
 
-      const queueState = await app.playItem('audio-track-1');
-      assert.equal(queueState.currentTrack.id, 'audio-track-1');
-      assert.ok(events.some((e) => e.eventName === 'audio:play' && e.properties.itemId === 'audio-track-1'));
+      const queueState = assertRecord(await app.playItem('audio-track-1'));
+      assert.equal(assertRecord(queueState['currentTrack'])['id'], 'audio-track-1');
+      assert.ok(events.some((e) => e.eventName === 'audio:play' && e.properties['itemId'] === 'audio-track-1'));
     });
 
     it('should probe DRM key systems and start ad pods when playbackInfo includes DRM and adBreaks', async () => {
       let drmProbed = false;
-      const startedPods = [];
-      const hero = app.store.getState().catalog.hero;
+      const startedPods: Array<Parameters<ReturnType<typeof createAdBreakManager>['startPod']>[0]> = [];
+      const state = app.store.getState();
+      const heroId = requireHeroId(state.catalog.hero);
       const origResolve = app.backend.playback.resolvePlaybackInfo;
       app.backend.playback.resolvePlaybackInfo = async (id, opts) => {
         const info = await origResolve(id, opts);
@@ -112,44 +141,54 @@ describe('Playback & Catalog Actions + Policy Helpers', () => {
         playback: app.playback,
         audioQueue: app.audioQueue,
         drm: {
+          ...app.drm,
           probeSupportedKeySystem: async () => {
             drmProbed = true;
             throw new Error('EME unavailable in Node');
           },
         },
         adBreakManager: {
-          startPod: (pod) => startedPods.push(pod),
+          ...app.adBreakManager,
+          startPod: (pod) => {
+            startedPods.push(pod);
+            return app.adBreakManager.startPod(pod);
+          },
         },
       });
 
-      const playbackState = await actions.playItem(hero.id);
+      const playbackState = assertRecord(await actions.playItem(heroId));
       assert.equal(drmProbed, true);
       assert.equal(startedPods.length, 1);
-      assert.equal(startedPods[0].id, 'preroll-1');
-      assert.equal(playbackState.item.id, hero.id);
-      assert.equal(actions.getLastPlaybackInfo().drm.keySystem, 'com.widevine.alpha');
-      assert.equal(app.router.getCurrent().path, `/watch/${hero.id}`);
+      assert.equal(startedPods[0]?.id, 'preroll-1');
+      assert.equal(assertRecord(playbackState['item'])['id'], heroId);
+      const lastInfo = actions.getLastPlaybackInfo();
+      assert.ok(lastInfo);
+      assert.equal(assertRecord(lastInfo.drm)['keySystem'], 'com.widevine.alpha');
+      assert.equal(app.router.getCurrent().path, `/watch/${heroId}`);
     });
 
     it('should allow mature playback for a Kids profile once the maturity PIN has been unlocked', async () => {
       const kids = await app.upsertProfile({ id: 'kids-1', name: 'Kids', isKids: true });
-      await app.selectProfile(kids.id);
+      await app.selectProfile(assertString(kids.id));
 
-      const hero = app.store.getState().catalog.hero;
+      const state = app.store.getState();
+      const hero = state.catalog.hero;
+      const heroId = requireHeroId(hero);
       const origGet = app.backend.catalog.getItemDetails;
-      app.backend.catalog.getItemDetails = async () => ({
-        ...hero,
-        id: hero.id,
-        rating: 'TV-MA',
-      });
+      app.backend.catalog.getItemDetails = async () =>
+        normalizeMediaItem({
+          id: heroId,
+          title: typeof hero?.['title'] === 'string' ? hero['title'] : 'Hero',
+          rating: 'TV-MA',
+        });
 
-      const blocked = await app.playItem(hero.id);
-      assert.equal(blocked.blocked, true);
+      const blocked = assertRecord(await app.playItem(heroId));
+      assert.equal(blocked['blocked'], true);
 
       app.verifyMaturityPin('4321');
-      const allowed = await app.playItem(hero.id);
-      assert.equal(allowed.blocked, undefined);
-      assert.equal(allowed.item.id, hero.id);
+      const allowed = assertRecord(await app.playItem(heroId));
+      assert.equal(allowed['blocked'], undefined);
+      assert.equal(assertRecord(allowed['item'])['id'], heroId);
 
       app.backend.catalog.getItemDetails = origGet;
     });
@@ -157,33 +196,35 @@ describe('Playback & Catalog Actions + Policy Helpers', () => {
     it('should chain upNextItem when playing a non-final episode and clear upNextItem on the finale', async () => {
       assert.equal(await app.playEpisode({ id: 's1', episodes: [] }, null), null);
 
-      const ep1 = { id: 'ep-1', title: 'Pilot', kind: 'EPISODE', durationSec: 1400 };
-      const ep2 = { id: 'ep-2', title: 'Finale', kind: 'EPISODE', durationSec: 1500 };
-      app.backend.catalog.getItemDetails = async (id) => (id === 'ep-1' ? ep1 : ep2);
+      const ep1 = normalizeMediaItem({ id: 'ep-1', title: 'Pilot', kind: 'EPISODE', durationSec: 1400 });
+      const ep2 = normalizeMediaItem({ id: 'ep-2', title: 'Finale', kind: 'EPISODE', durationSec: 1500 });
+      app.backend.catalog.getItemDetails = async (id: string) => (id === 'ep-1' ? ep1 : ep2);
 
-      const firstState = await app.playEpisode({ id: 'series-1', episodes: [ep1, ep2] }, ep1);
-      assert.equal(firstState.upNextItem?.id, 'ep-2');
+      const firstState = assertRecord(await app.playEpisode({ id: 'series-1', episodes: [ep1, ep2] }, ep1));
+      assert.equal(assertRecord(firstState['upNextItem'])['id'], 'ep-2');
 
-      const finaleState = await app.playEpisode({ id: 'series-1', episodes: [ep1, ep2] }, ep2);
-      assert.equal(finaleState.upNextItem, null);
+      const finaleState = assertRecord(await app.playEpisode({ id: 'series-1', episodes: [ep1, ep2] }, ep2));
+      assert.equal(finaleState['upNextItem'], null);
     });
 
     it('should no-op stopPlayback when idle and notify backend + telemetry when stopping active playback', async () => {
-      const idleRes = await app.stopPlayback();
-      assert.equal(idleRes.status, 'idle');
+      const idleRes = assertRecord(await app.stopPlayback());
+      assert.equal(idleRes['status'], 'idle');
       assert.equal(events.some((e) => e.eventName === 'playback:stop'), false);
 
-      const hero = app.store.getState().catalog.hero;
-      await app.playItem(hero.id);
-      const stopped = await app.stopPlayback();
-      assert.equal(stopped.status, 'idle');
+      const state = app.store.getState();
+      const heroId = requireHeroId(state.catalog.hero);
+      await app.playItem(heroId);
+      const stopped = assertRecord(await app.stopPlayback());
+      assert.equal(stopped['status'], 'idle');
       assert.equal(events.some((e) => e.eventName === 'playback:stop'), true);
     });
 
     it('should update search query and results in store on searchCatalog', async () => {
       const results = await app.searchCatalog('Star');
-      assert.equal(app.store.getState().catalog.query, 'Star');
-      assert.deepEqual(app.store.getState().catalog.searchResults, results);
+      const searchState = app.store.getState();
+      assert.equal(searchState.catalog.query, 'Star');
+      assert.deepEqual(searchState.catalog.searchResults, results);
     });
   });
 });

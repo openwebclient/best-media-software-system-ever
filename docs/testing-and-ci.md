@@ -37,7 +37,7 @@
 
 ## Test Coverage
 
-### 1. Domain Unit Suites (`src/**/__tests__/*.test.mjs`)
+### 1. Domain Unit Suites (`src/**/__tests__/*.test.ts`)
 - **Routes & Targets (`src/__tests__/`):** Validates all 7 target JSON profiles and route matchers.
 - **Staged Init & Plugins (`src/initApp/__tests__/`):** Enforces Tier-A config validation (`TypeError` on missing keys), boots all staged gates, verifies all **7 EventBus plugins** (including `stream-keep-alive` and `jellyfin-push`), and asserts clean teardown on `app.stop()`.
 - **Bootstrap & Controllers (`src/bootstrap/__tests__/`, `src/controllers/__tests__/`):** Tests backend hydration, playback/catalog actions, account/privacy actions, and admin/user operations.
@@ -45,10 +45,10 @@
 - **SSR Route Renderer, Edge Fetch & HTTP Server (`src/ssr/__tests__/`):** Verifies OpenGraph/JSON-LD (`WebSite`, `TVSeries`, `VideoObject`), `404` handling, RTL direction, XSS-safe `window.__OPENCLIENT_INITIAL_STATE__` serialization, `ReactiveStore` hydration, Web-Standard Edge Fetch responses, and Node HTTP static/traversal guards.
 - **Views & Event Wiring (`src/views/__tests__/`):** Verifies every route renderer (including `end-slate` and `live-countdown`), automatic `stopPlayback()` on player exit, VOD end -> `/end-slate`, `sbc-endslate-action`, `sbc-live-ended` -> `/live-tv`, and symmetric `unbind()` cleanup.
 
-### 2. Multi-Backend Integration & Live Edge E2E (`tests/*.test.mjs`)
-- **Composer Integration (`tests/composer.test.mjs`):** Exercises full Jellyfin DI and Streaming OTT DI workflows, real HTTP REST adapter boot, and hosted + packaged Smart TV (`.wgt` / `.ipk`) release composition.
-- **Live Edge Preview E2E (`tests/liveEdge.test.mjs`):** Serves the composed build behind the local CloudFront + S3 edge simulator under a gated PR preview subpath and runs headless Chromium happy/sad-path checks across both Jellyfin DI and OTT DI modes.
-- **Live Chromium SSR Hydration (`tests/ssrChromiumHydration.test.mjs`):** Boots `createSsrHttpServer` against `dist/`, loads `/items/:id?a11y=1` in headless Chromium, and verifies SSR JSON-LD + theme CSS, `data-ssr-hydrated="1"`, `<sbc-content-details>` rendering, and `0` Shadow-DOM WCAG errors.
+### 2. Multi-Backend Integration & Live Edge E2E (`tests/*.test.ts`)
+- **Composer Integration (`tests/composer.test.ts`):** Exercises full Jellyfin DI and Streaming OTT DI workflows, real HTTP REST adapter boot, and hosted + packaged Smart TV (`.wgt` / `.ipk`) release composition.
+- **Live Edge Preview E2E (`tests/liveEdge.test.ts`):** Serves the composed build behind the local CloudFront + S3 edge simulator under a gated PR preview subpath and runs headless Chromium happy/sad-path checks across both Jellyfin DI and OTT DI modes.
+- **Live Chromium SSR Hydration (`tests/ssrChromiumHydration.test.ts`):** Boots `createSsrHttpServer` against `dist/`, loads `/items/:id?a11y=1` in headless Chromium, and verifies SSR JSON-LD + theme CSS, `data-ssr-hydrated="1"`, `<sbc-content-details>` rendering, and `0` Shadow-DOM WCAG errors.
 
 ---
 

@@ -2,7 +2,7 @@ import zlib from 'node:zlib';
 
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
-function paethPredictor(a, b, c) {
+function paethPredictor(a: number, b: number, c: number): number {
   const p = a + b - c;
   const pa = Math.abs(p - a);
   const pb = Math.abs(p - b);
@@ -12,8 +12,15 @@ function paethPredictor(a, b, c) {
   return c;
 }
 
+/** Decoded 8-bit RGBA PNG pixel buffer and dimensions. */
+export interface DecodedPng {
+  width: number;
+  height: number;
+  rgba: Uint8Array;
+}
+
 /** Clean-room zero-dependency PNG decoder (8-bit RGB/RGBA, filters 0–4) -> RGBA Uint8Array. */
-export function decodePngBuffer(buffer) {
+export function decodePngBuffer(buffer: Buffer | Uint8Array): DecodedPng {
   const buf = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
   if (buf.length < 33 || !buf.subarray(0, 8).equals(PNG_SIG)) {
     throw new Error('Invalid PNG buffer: signature mismatch.');
@@ -23,7 +30,7 @@ export function decodePngBuffer(buffer) {
   let height = 0;
   let bitDepth = 0;
   let colorType = 0;
-  const idatChunks = [];
+  const idatChunks: Buffer[] = [];
 
   while (pos + 12 <= buf.length) {
     const len = buf.readUInt32BE(pos);
@@ -33,8 +40,8 @@ export function decodePngBuffer(buffer) {
     if (type === 'IHDR') {
       width = data.readUInt32BE(0);
       height = data.readUInt32BE(4);
-      bitDepth = data[8];
-      colorType = data[9];
+      bitDepth = data[8] ?? 0;
+      colorType = data[9] ?? 0;
     } else if (type === 'IDAT') {
       idatChunks.push(data);
     } else if (type === 'IEND') {
@@ -55,10 +62,10 @@ export function decodePngBuffer(buffer) {
     const srcOff = y * (stride + 1) + 1;
     const dstOff = y * stride;
     for (let x = 0; x < stride; x += 1) {
-      const val = inflated[srcOff + x];
-      const left = x >= bpp ? raw[dstOff + x - bpp] : 0;
-      const up = y > 0 ? raw[dstOff - stride + x] : 0;
-      const upLeft = x >= bpp && y > 0 ? raw[dstOff - stride + x - bpp] : 0;
+      const val = inflated[srcOff + x] ?? 0;
+      const left = x >= bpp ? (raw[dstOff + x - bpp] ?? 0) : 0;
+      const up = y > 0 ? (raw[dstOff - stride + x] ?? 0) : 0;
+      const upLeft = x >= bpp && y > 0 ? (raw[dstOff - stride + x - bpp] ?? 0) : 0;
       if (filter === 0) raw[dstOff + x] = val;
       else if (filter === 1) raw[dstOff + x] = (val + left) & 0xff;
       else if (filter === 2) raw[dstOff + x] = (val + up) & 0xff;
@@ -70,20 +77,37 @@ export function decodePngBuffer(buffer) {
 
   const rgba = new Uint8Array(width * height * 4);
   for (let i = 0, p = 0; i < width * height; i += 1, p += bpp) {
-    rgba[i * 4] = raw[p];
-    rgba[i * 4 + 1] = raw[p + 1];
-    rgba[i * 4 + 2] = raw[p + 2];
-    rgba[i * 4 + 3] = bpp === 4 ? raw[p + 3] : 255;
+    rgba[i * 4] = raw[p] ?? 0;
+    rgba[i * 4 + 1] = raw[p + 1] ?? 0;
+    rgba[i * 4 + 2] = raw[p + 2] ?? 0;
+    rgba[i * 4 + 3] = bpp === 4 ? (raw[p + 3] ?? 255) : 255;
   }
   return { width, height, rgba };
 }
 
+/** Tolerance thresholds for RGBA pixel-diff comparison. */
+export interface ComparePngOptions {
+  channelThreshold?: number;
+  maxDiffRatio?: number;
+}
+
+/** Summary report produced by comparing two decoded PNG frames. */
+export interface ComparePngResult {
+  width: number;
+  height: number;
+  totalPixels: number;
+  diffPixels: number;
+  diffRatio: number;
+  passed: boolean;
+  reason?: string;
+}
+
 /** Exact per-pixel RGBA visual regression comparator for headless Chromium PNG screenshots. */
 export function comparePngBuffers(
-  actualBuf,
-  expectedBuf,
-  { channelThreshold = 8, maxDiffRatio = 0.015 } = {},
-) {
+  actualBuf: Buffer | Uint8Array,
+  expectedBuf: Buffer | Uint8Array,
+  { channelThreshold = 8, maxDiffRatio = 0.015 }: ComparePngOptions = {},
+): ComparePngResult {
   const a = decodePngBuffer(actualBuf);
   const b = decodePngBuffer(expectedBuf);
   if (a.width !== b.width || a.height !== b.height) {
@@ -100,10 +124,10 @@ export function comparePngBuffers(
   const totalPixels = a.width * a.height;
   let diffPixels = 0;
   for (let i = 0; i < totalPixels * 4; i += 4) {
-    const dr = Math.abs(a.rgba[i] - b.rgba[i]);
-    const dg = Math.abs(a.rgba[i + 1] - b.rgba[i + 1]);
-    const db = Math.abs(a.rgba[i + 2] - b.rgba[i + 2]);
-    const da = Math.abs(a.rgba[i + 3] - b.rgba[i + 3]);
+    const dr = Math.abs((a.rgba[i] ?? 0) - (b.rgba[i] ?? 0));
+    const dg = Math.abs((a.rgba[i + 1] ?? 0) - (b.rgba[i + 1] ?? 0));
+    const db = Math.abs((a.rgba[i + 2] ?? 0) - (b.rgba[i + 2] ?? 0));
+    const da = Math.abs((a.rgba[i + 3] ?? 0) - (b.rgba[i + 3] ?? 0));
     if (dr > channelThreshold || dg > channelThreshold || db > channelThreshold || da > channelThreshold) {
       diffPixels += 1;
     }
@@ -119,16 +143,16 @@ export function comparePngBuffers(
   };
 }
 
-function crc32Buf(buf) {
+function crc32Buf(buf: Buffer | Uint8Array): number {
   let crc = 0xffffffff;
   for (let i = 0; i < buf.length; i += 1) {
-    crc ^= buf[i];
+    crc ^= buf[i] ?? 0;
     for (let j = 0; j < 8; j += 1) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function makeChunk(type, data) {
+function makeChunk(type: string, data: Buffer): Buffer {
   const typeBuf = Buffer.from(type, 'ascii');
   const lenBuf = Buffer.alloc(4);
   lenBuf.writeUInt32BE(data.length, 0);
@@ -138,7 +162,11 @@ function makeChunk(type, data) {
 }
 
 /** Generates a valid solid-color RGBA PNG buffer for unit-testing pixel-diff assertions. */
-export function buildSolidPng(width, height, rgba = [15, 23, 42, 255]) {
+export function buildSolidPng(
+  width: number,
+  height: number,
+  rgba: readonly [number, number, number, number] = [15, 23, 42, 255],
+): Buffer {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);

@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
+import {
+  createInMemoryBackendAdapter,
+  type TelemetryEnvelope,
+} from 'shared-browser-client-components';
+import type { ComposedBackendAdapter } from '../../types.ts';
+import { createTargetConfigFixture } from '../../__tests__/fixtures.ts';
 import { createMediaApp } from '../../createMediaApp.ts';
 import { createMediaActionsController } from '../../controllers/mediaActionsController.ts';
 import { initDeviceInfo, initStoreAndPlugins } from '../index.ts';
 
 describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
-  let backend;
+  let backend: ComposedBackendAdapter;
 
   beforeEach(() => {
     backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' });
@@ -17,11 +21,11 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
     assert.throws(() => createMediaApp({}), TypeError);
     assert.throws(() => initDeviceInfo({}), TypeError);
     assert.throws(() => initStoreAndPlugins({}), TypeError);
-    assert.throws(() => createMediaActionsController({}), TypeError);
+    assert.throws(() => Reflect.apply(createMediaActionsController, undefined, [{}]), TypeError);
   });
 
   it('should boot staged gates, register all 7 Event-Bus plugins, execute plugin hooks, and destroy plugins on stop()', async () => {
-    const sinkEvents = [];
+    const sinkEvents: TelemetryEnvelope[] = [];
     const app = createMediaApp({
       targetConfig: createTargetConfigFixture(),
       backend,
@@ -54,10 +58,13 @@ describe('Staged Init Pipeline & Plugin Registration (RFC-001 §9.3)', () => {
     );
 
     // Exercise player-qos, watch-history, skip-cues, stream-keep-alive, and jellyfin-push hooks
-    const hero = app.store.getState().catalog.hero;
-    await app.playItem(hero.id);
-    app.eventBus.emit('playback:stall', { itemId: hero.id, qos: { rebufferCount: 1 } });
-    app.eventBus.emit('playback:timeupdate', { itemId: hero.id, positionSec: 30, durationSec: 120 });
+    const currentState = app.store.getState();
+    const hero = currentState.catalog.hero;
+    assert.ok(hero && typeof hero['id'] === 'string');
+    const heroId = hero['id'];
+    await app.playItem(heroId);
+    app.eventBus.emit('playback:stall', { itemId: heroId, qos: { rebufferCount: 1 } });
+    app.eventBus.emit('playback:timeupdate', { itemId: heroId, positionSec: 30, durationSec: 120 });
     app.eventBus.emit('jellyfin:syncplay', { GroupId: 'g-1' });
     await app.stopPlayback();
 

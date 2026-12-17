@@ -1,12 +1,25 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
+import {
+  createInMemoryBackendAdapter,
+  normalizeMediaItem,
+  type MediaEpisode,
+  type TelemetryEnvelope,
+} from 'shared-browser-client-components';
+import type { ComposerApp } from '../../types.ts';
+import {
+  assertRecord,
+  assertString,
+  createTargetConfigFixture,
+  isRecord,
+  requireHeroId,
+  requireMediaRef,
+} from '../../__tests__/fixtures.ts';
 import { createMediaApp } from '../../createMediaApp.ts';
 
 describe('MediaActionsController (Full Actions & Analytics Coverage)', () => {
-  let events;
-  let sut;
+  let events: TelemetryEnvelope[];
+  let sut: ComposerApp;
 
   beforeEach(async () => {
     events = [];
@@ -22,19 +35,28 @@ describe('MediaActionsController (Full Actions & Analytics Coverage)', () => {
   const eventNames = () => events.map((e) => e.eventName);
 
   it('tracks catalog, episode selection, playback start/stop, and audio playback events', async () => {
-    const hero = sut.store.getState().catalog.hero;
-    await sut.openItemDetails(hero.id);
-    await sut.playItem(hero.id);
+    const initialState = sut.store.getState();
+    const heroId = requireHeroId(initialState.catalog.hero);
+    await sut.openItemDetails(heroId);
+    await sut.playItem(heroId);
     await sut.stopPlayback();
     await sut.searchCatalog('Atmospheric');
 
-    const series = sut.store
-      .getState()
-      .catalog.rails.flatMap((r) => r.items)
-      .find((i) => Array.isArray(i.episodes) && i.episodes.length > 0);
-    if (series) {
-      await sut.playEpisode(series, series.episodes[0]);
-      assert.ok(eventNames().includes('catalog:select_episode'));
+    const currentState = sut.store.getState();
+    const railItems = currentState.catalog.rails
+      .flatMap((r) => (Array.isArray(r['items']) ? r['items'] : []))
+      .filter(isRecord);
+    const series = railItems.find((i) => Array.isArray(i['episodes']) && i['episodes'].length > 0);
+    if (series && Array.isArray(series['episodes'])) {
+      const episodes = series['episodes'].filter(
+        (ep): ep is MediaEpisode => isRecord(ep) && typeof ep['id'] === 'string' && typeof ep['title'] === 'string',
+      );
+      const firstEp = episodes[0];
+      const seriesId = typeof series['id'] === 'string' ? series['id'] : undefined;
+      if (firstEp) {
+        await sut.playEpisode({ id: seriesId, episodes }, firstEp);
+        assert.ok(eventNames().includes('catalog:select_episode'));
+      }
     }
 
     assert.ok(eventNames().includes('catalog:view_details'));
@@ -45,19 +67,20 @@ describe('MediaActionsController (Full Actions & Analytics Coverage)', () => {
 
   it('enforces maturity PIN gate for Kids profiles and unlocks after valid PIN verification', async () => {
     const kids = await sut.upsertProfile({ id: 'p-kids', name: 'Kids', isKids: true });
-    await sut.selectProfile(kids.id);
+    await sut.selectProfile(assertString(kids.id));
 
     const origGet = sut.backend.catalog.getItemDetails;
-    sut.backend.catalog.getItemDetails = async () => ({
-      id: 'mature-1',
-      title: 'Mature Show',
-      kind: 'FEATURE',
-      rating: 'TV-MA',
-      durationSec: 1200,
-    });
+    sut.backend.catalog.getItemDetails = async () =>
+      normalizeMediaItem({
+        id: 'mature-1',
+        title: 'Mature Show',
+        kind: 'FEATURE',
+        rating: 'TV-MA',
+        durationSec: 1200,
+      });
 
-    const blocked = await sut.playItem('mature-1');
-    assert.equal(blocked.blocked, true);
+    const blocked = assertRecord(await sut.playItem('mature-1'));
+    assert.equal(blocked['blocked'], true);
     assert.ok(eventNames().includes('playback:maturity_blocked'));
 
     assert.equal(sut.verifyMaturityPin('0000').verified, false);
@@ -68,20 +91,21 @@ describe('MediaActionsController (Full Actions & Analytics Coverage)', () => {
   });
 
   it('handles watchlist, DVR schedule/cancel, library scan, auth, plans, and all privacy actions with analytics', async () => {
-    const hero = sut.store.getState().catalog.hero;
+    const state = sut.store.getState();
+    const hero = requireMediaRef(state.catalog.hero);
     await sut.toggleWatchlist(hero);
     await sut.toggleWatchlist(hero);
 
-    const timer = await sut.scheduleRecording({
+    const timer = assertRecord(await sut.scheduleRecording({
       programId: 'p-1',
       channelId: 'ch-1',
       name: 'Evening News',
-    });
-    await sut.cancelRecording(timer.id);
+    }));
+    await sut.cancelRecording(assertString(timer['id']));
     await sut.triggerLibraryScan();
 
-    const authRes = await sut.submitAuth({ mode: 'email', email: 'brad@example.com', password: 'pw' });
-    assert.equal(authRes.ok, true);
+    const authRes = assertRecord(await sut.submitAuth({ mode: 'email', email: 'brad@example.com', password: 'pw' }));
+    assert.equal(authRes['ok'], true);
 
     sut.selectPlan('premium');
     await sut.clearWatchHistory();

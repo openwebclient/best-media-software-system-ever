@@ -8,7 +8,7 @@ import {
   verifyLiveDeployment,
 } from '@build-once-spa/deploy-cli';
 
-import { createLocalEdgeServer } from './localEdgeServer.mjs';
+import { createLocalEdgeServer } from './localEdgeServer.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -20,8 +20,10 @@ describe('Live Edge Preview E2E (CloudFront+S3 Simulator & Headless Chromium)', 
     stableRoot: distDir,
     previewAccessControl: { allowedTokens: ['media-qa-secret'] },
   });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => resolve()); });
+  const address = server.address();
+  assert.ok(address && typeof address !== 'string', 'Expected TCP server address');
+  const baseUrl = `http://127.0.0.1:${address.port}`;
 
   try {
     // Sad paths: unauthorized 403, missing static asset 404, and SHA mismatch catch
@@ -77,7 +79,7 @@ describe('Live Edge Preview E2E (CloudFront+S3 Simulator & Headless Chromium)', 
       t.diagnostic('Chrome binary unavailable; HTTP smoke checks verified.');
     }
   } finally {
-    await new Promise((resolve) => server.close(resolve));
+    await new Promise<void>((resolve) => { server.close(() => resolve()); });
   }
   });
 });

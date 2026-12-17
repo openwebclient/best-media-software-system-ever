@@ -39,12 +39,12 @@
 | **Domain Controllers** | [`src/controllers/index.ts`](./src/controllers/index.ts) | [`playbackAndCatalogActions.ts`](./src/controllers/playbackAndCatalogActions.ts), [`accountAndPrivacyActions.ts`](./src/controllers/accountAndPrivacyActions.ts), [`userAndAdminActions.ts`](./src/controllers/userAndAdminActions.ts) | [`src/controllers/__tests__/`](./src/controllers/__tests__/) |
 | **Views & Renderers** | [`src/views/index.ts`](./src/views/index.ts) | [`renderActiveView.ts`](./src/views/renderActiveView.ts), [`renderers/index.ts`](./src/views/renderers/index.ts), [`bindViewEvents.ts`](./src/views/bindViewEvents.ts) | [`src/views/__tests__/`](./src/views/__tests__/) |
 | **SSR & Edge Handler** | [`src/ssr/index.ts`](./src/ssr/index.ts) | [`createSsrHttpServer.ts`](./src/ssr/createSsrHttpServer.ts), [`ssrHtmlHelpers.ts`](./src/ssr/ssrHtmlHelpers.ts), [`hydrateInitialState.ts`](./src/ssr/hydrateInitialState.ts) | [`src/ssr/__tests__/`](./src/ssr/__tests__/) |
-| **E2E & Cross-Repo Integration** | [`tests/`](./tests/) | [`ssrChromiumHydration.test.mjs`](./tests/ssrChromiumHydration.test.mjs), [`securityPlaneIntegration.test.mjs`](./tests/securityPlaneIntegration.test.mjs), [`liveJellyfinIntegration.test.mjs`](./tests/liveJellyfinIntegration.test.mjs) | `npm run test:e2e` |
+| **E2E & Cross-Repo Integration** | [`tests/`](./tests/) | [`ssrChromiumHydration.test.ts`](./tests/ssrChromiumHydration.test.ts), [`securityPlaneIntegration.test.ts`](./tests/securityPlaneIntegration.test.ts), [`liveJellyfinIntegration.test.ts`](./tests/liveJellyfinIntegration.test.ts) | `npm run test:e2e` |
 
 ---
 
 ## 4. Common Engineering Recipes ("Where Do I Edit?")
 
-- **Add a new route/screen:** Register the route in [`src/routes.ts`](./src/routes.ts), add a renderer under [`src/views/renderers/`](./src/views/renderers/index.ts), wire events in [`bindViewEvents.ts`](./src/views/bindViewEvents.ts), and add specs in [`mountAndRenderers.test.mjs`](./src/views/__tests__/mountAndRenderers.test.mjs).
+- **Add a new route/screen:** Register the route in [`src/routes.ts`](./src/routes.ts), add a renderer under [`src/views/renderers/`](./src/views/renderers/index.ts), wire events in [`bindViewEvents.ts`](./src/views/bindViewEvents.ts), and add specs in [`mountAndRenderers.test.ts`](./src/views/__tests__/mountAndRenderers.test.ts).
 - **Add a new platform release target:** Add `targets/<target>.json`, update [`oemManifests.ts`](./src/release/oemManifests.ts) if OEM metadata is needed, and verify with `npm run build:all-targets`.
-- **Connect to `openclient-security-plane`:** Use [`createSecurityPlaneClient`](./src/bootstrap/createSecurityPlaneClient.ts) and see the live wire flow in [`tests/securityPlaneIntegration.test.mjs`](./tests/securityPlaneIntegration.test.mjs).
+- **Connect to `openclient-security-plane`:** Use [`createSecurityPlaneClient`](./src/bootstrap/createSecurityPlaneClient.ts) and see the live wire flow in [`tests/securityPlaneIntegration.test.ts`](./tests/securityPlaneIntegration.test.ts).

@@ -132,7 +132,7 @@ Client-only SPAs return blank shells to search crawlers and social link unfurler
 
 - **Runtime-agnostic route renderer (`src/ssr/renderSsrRoute.ts`):** Resolves `/`, `/items/:id` (`TVSeries` JSON-LD), `/watch/:id` (`VideoObject` JSON-LD), known static routes, and HTTP `404` responses with OpenGraph metadata, canonical URLs, RTL `dir` attributes, `<style id="openclient-ssr-theme">`, and XSS-escaped `window.__OPENCLIENT_INITIAL_STATE__`.
 - **Node HTTP & Edge Fetch adapters (`src/ssr/createSsrHttpServer.ts`):** Ships both a zero-dependency `node:http` reference server (`npm run serve:ssr` via `scripts/serve-ssr.ts`) with static asset serving + path-traversal guards and a Web-Standard Fetch handler (`createEdgeFetchHandler`) for Cloudflare Workers, Deno Deploy, and AWS Lambda@Edge.
-- **Zero-waterfall client hydration (`src/ssr/hydrateInitialState.ts`, `src/browserEntry.ts`):** Reads `window.__OPENCLIENT_INITIAL_STATE__` on browser boot, reuses embedded `targetConfig` without blocking on `/release-target.json`, pre-seeds `ReactiveStore` with the SSR `selectedItem` / catalog snapshot, and marks `data-ssr-hydrated="1"` (verified end-to-end in headless Chromium via `tests/ssrChromiumHydration.test.mjs`).
+- **Zero-waterfall client hydration (`src/ssr/hydrateInitialState.ts`, `src/browserEntry.ts`):** Reads `window.__OPENCLIENT_INITIAL_STATE__` on browser boot, reuses embedded `targetConfig` without blocking on `/release-target.json`, pre-seeds `ReactiveStore` with the SSR `selectedItem` / catalog snapshot, and marks `data-ssr-hydrated="1"` (verified end-to-end in headless Chromium via `tests/ssrChromiumHydration.test.ts`).
 
 ---
 
@@ -152,7 +152,7 @@ Client-only SPAs return blank shells to search crawlers and social link unfurler
 
 ## Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`)
 
-Enforced in CI via `tests/tvPerformanceBudget.test.mjs`:
+Enforced in CI via `tests/tvPerformanceBudget.test.ts`:
 
 | Benchmark Gate | Measured | CI Cap | Status |
 | :--- | :--- | :--- | :--- |
@@ -172,7 +172,7 @@ Only browser runtime packages (`@build-once-spa/runtime-base-path`, `shared-brow
 | Runtime base-path, subpath routing & packaged `file://` fallback | `@build-once-spa/runtime-base-path` | `dependencies` *(runtime)* | `src/initApp/initRuntimeBasePath.ts`, `src/browserEntry.ts` |
 | Synchronous `<head>` runtime bootstrap & Vite integration | `@build-once-spa/vite` | `devDependencies` *(build)* | `src/release/composeRelease.ts`, `vite.config.mjs` |
 | AWS S3 + CloudFront OAC + preview gating + canary cache variance | `@build-once-spa/cdk-spa-preview` (`BuildOnceSpaConstruct`) | `devDependencies` *(single-repo `infra/`)* | `infra/createMediaHostingStack.mjs` |
-| `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `devDependencies` *(CI/test)* | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdge.test.mjs` |
+| `version.json` stamping, split-cache deploy plans, live HTTP & Chromium smoke checks, PR quality gate | `@build-once-spa/deploy-cli` | `devDependencies` *(CI/test)* | `src/release/composeRelease.ts`, `package.json`, `tests/liveEdge.test.ts` |
 | Injectable npm registry `.npmrc` rendering (`--write-npmrc`) & published `@openwebclient/sbc-*` dependency sync | `@build-once-spa/npm-publisher` | `devDependencies` *(registry sync)* | `src/release/componentRegistry.ts`, `scripts/sync-component-registry.ts`, `package.json` |
 | Reusable CI/CD PR preview & release promotion | `build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` | `CI workflow_call` | `.github/workflows/preview-release.yml` |
 

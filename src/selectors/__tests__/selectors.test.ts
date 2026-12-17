@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { ComposerState } from '../../types.ts';
 import {
   selectActiveProfile,
   selectCatalogState,
@@ -24,8 +25,14 @@ describe('Composer Atomic Selectors', () => {
   });
 
   it('reads normalized catalog, watchlist, history, profiles, and liveTv slices accurately', () => {
-    const state = {
-      catalog: { selectedItem: { id: 'ep-1', title: 'Episode 1' }, rails: [] },
+    const state: Partial<ComposerState> = {
+      catalog: {
+        hero: null,
+        selectedItem: { id: 'ep-1', title: 'Episode 1' },
+        rails: [],
+        searchResults: [],
+        query: '',
+      },
       watchlist: [{ id: 'ep-1', title: 'Episode 1' }],
       watchHistory: [{ id: 'ep-1', title: 'Episode 1' }],
       profiles: {
@@ -35,15 +42,15 @@ describe('Composer Atomic Selectors', () => {
         ],
         activeProfileId: 'p-2',
       },
-      liveTv: { channels: [{ id: 'ch-1' }], programs: [], timers: [{ id: 't-1' }] },
+      liveTv: { channels: [{ id: 'ch-1', title: 'Ch 1' }], programs: [], timers: [{ id: 't-1' }] },
     };
 
-    assert.equal(selectCatalogState(state).selectedItem.id, 'ep-1');
-    assert.equal(selectSelectedItem(state).title, 'Episode 1');
+    assert.equal(selectCatalogState(state).selectedItem?.['id'], 'ep-1');
+    assert.equal(selectSelectedItem(state)?.['title'], 'Episode 1');
     assert.equal(selectIsItemInWatchlist(state, 'ep-1'), true);
     assert.equal(selectWatchHistory(state).length, 1);
     assert.equal(selectProfilesState(state).items.length, 2);
-    assert.equal(selectActiveProfile(state).id, 'p-2');
+    assert.equal(selectActiveProfile(state)?.id, 'p-2');
     assert.equal(selectLiveTvState(state).timers.length, 1);
   });
 });

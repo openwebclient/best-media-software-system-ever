@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 
-const CONTENT_TYPES = Object.freeze({
+const CONTENT_TYPES: Readonly<Record<string, string>> = Object.freeze({
   '.html': 'text/html; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8',
@@ -14,8 +14,17 @@ const CONTENT_TYPES = Object.freeze({
   '.txt': 'text/plain; charset=utf-8',
 });
 
-function parseCookies(cookieHeader) {
-  const cookies = {};
+/** Configuration for the local CloudFront+S3 preview/release simulator server. */
+export interface LocalEdgeServerOptions {
+  stableRoot?: string;
+  previewRoot?: string;
+  previewAccessControl?: {
+    allowedTokens?: ReadonlyArray<string>;
+  };
+}
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const cookies: Record<string, string> = {};
   if (!cookieHeader) return cookies;
   for (const part of cookieHeader.split(';')) {
     const idx = part.indexOf('=');
@@ -27,7 +36,7 @@ function parseCookies(cookieHeader) {
   return cookies;
 }
 
-function resolveCacheControl(relPath, isPreview) {
+function resolveCacheControl(relPath: string, isPreview: boolean): string {
   if (relPath === 'index.html') {
     return isPreview ? 'public, max-age=60, must-revalidate' : 'public, max-age=300, must-revalidate';
   }
@@ -35,7 +44,7 @@ function resolveCacheControl(relPath, isPreview) {
   return isPreview ? 'public, max-age=1800' : 'public, max-age=31536000, immutable';
 }
 
-export function createLocalEdgeServer(options = {}) {
+export function createLocalEdgeServer(options: LocalEdgeServerOptions = {}): http.Server {
   const stableRoot = path.resolve(options.stableRoot ?? path.join(process.cwd(), 'dist'));
   const previewRoot = path.resolve(options.previewRoot ?? stableRoot);
   const allowedTokens = new Set(options.previewAccessControl?.allowedTokens ?? []);
@@ -93,7 +102,7 @@ export function createLocalEdgeServer(options = {}) {
 
       const content = await fs.readFile(filePath);
       const ext = path.extname(filePath).toLowerCase();
-      const headers = {
+      const headers: Record<string, string> = {
         'content-type': CONTENT_TYPES[ext] || 'application/octet-stream',
         'cache-control': resolveCacheControl(relPath, isPreview),
       };

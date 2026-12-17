@@ -5,17 +5,17 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import zlib from 'node:zlib';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../src/__tests__/fixtures.mjs';
+import { createTargetConfigFixture } from '../src/__tests__/fixtures.ts';
 import { createMediaApp } from '../src/createMediaApp.ts';
 import { bindViewEvents } from '../src/views/bindViewEvents.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-async function measureComposerGzipKb(dir) {
-  const chunks = [];
+async function measureComposerGzipKb(dir: string): Promise<{ rawKb: number; gzipKb: number }> {
+  const chunks: Buffer[] = [];
   let raw = 0;
-  async function walk(cur) {
+  async function walk(cur: string): Promise<void> {
     const entries = await fs.readdir(cur, { withFileTypes: true });
     for (const e of entries) {
       if (e.name === '__tests__' || e.name === '__fixtures__') continue;
@@ -38,14 +38,23 @@ describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () =>
     const size = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'));
     assert.ok(size.gzipKb > 0 && size.gzipKb <= 35, `Composer dist-lib gzip ${size.gzipKb}KB exceeded 35KB Smart TV budget`);
 
-    const listeners = new Map();
-    const mockRoot = {
-      addEventListener(type, fn) {
-        if (!listeners.has(type)) listeners.set(type, new Set());
-        listeners.get(type).add(fn);
+    const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
+    const mockRoot: EventTarget = {
+      addEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+        if (!fn) return;
+        let set = listeners.get(type);
+        if (!set) {
+          set = new Set();
+          listeners.set(type, set);
+        }
+        set.add(fn);
       },
-      removeEventListener(type, fn) {
+      removeEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+        if (!fn) return;
         listeners.get(type)?.delete(fn);
+      },
+      dispatchEvent(): boolean {
+        return true;
       },
     };
 
@@ -60,7 +69,7 @@ describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () =>
       });
       const handle = await app.boot();
       const unbind = bindViewEvents(app, mockRoot, () => {});
-      app.router.navigate(routes[i % routes.length]);
+      app.router.navigate(routes[i % routes.length] ?? '/');
       unbind();
       handle.stop();
       assert.equal(app.pluginRegistry.list().length, 0, 'All 7 EventBus plugins must tear down on stop()');

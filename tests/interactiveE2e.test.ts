@@ -5,11 +5,22 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { createInMemoryBackendAdapter, DEFAULT_LIVE_CHANNELS } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../src/__tests__/fixtures.mjs';
+import { createTargetConfigFixture } from '../src/__tests__/fixtures.ts';
 import { createMediaApp } from '../dist-lib/createMediaApp.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
+
+function readStreamUrl(result: unknown): string {
+  if (typeof result !== 'object' || result === null) {
+    assert.fail('Expected playback result object');
+  }
+  const streamUrl: unknown = Reflect.get(result, 'streamUrl');
+  if (typeof streamUrl !== 'string') {
+    assert.fail('Expected string streamUrl on playback result');
+  }
+  return streamUrl;
+}
 
 describe('Production Fidelity Gate: Content-Hashed Bundles, Zero Header <select> & Distinct Multi-Stream Playback', () => {
   it('emits content-hashed browserEntry.<hash>.js referenced by dist/index.html and sw.js', async () => {
@@ -38,11 +49,11 @@ describe('Production Fidelity Gate: Content-Hashed Bundles, Zero Header <select>
     const tearsOfSteel = await app.playItem('scifi-007');
 
     const urls = new Set([
-      sintel.streamUrl,
-      fleischer.streamUrl,
-      joeLouis.streamUrl,
-      grappling.streamUrl,
-      tearsOfSteel.streamUrl,
+      readStreamUrl(sintel),
+      readStreamUrl(fleischer),
+      readStreamUrl(joeLouis),
+      readStreamUrl(grappling),
+      readStreamUrl(tearsOfSteel),
     ]);
     assert.equal(urls.size, 5, `Expected 5 distinct streamUrl values, got ${[...urls].join(', ')}`);
     assert.ok(DEFAULT_LIVE_CHANNELS.length >= 6);

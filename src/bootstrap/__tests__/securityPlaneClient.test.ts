@@ -8,24 +8,31 @@ describe('createSecurityPlaneClient (Optional HTTP DI Boundary)', () => {
     it('should reject empty or non-string baseUrl synchronously with TypeError', () => {
       assert.throws(() => createSecurityPlaneClient({ baseUrl: '' }), TypeError);
       assert.throws(() => createSecurityPlaneClient({ baseUrl: '   ' }), TypeError);
-      assert.throws(() => createSecurityPlaneClient(null), TypeError);
+      assert.throws(() => Reflect.apply(createSecurityPlaneClient, undefined, [null]), TypeError);
     });
   });
 
   describe('OpenAPI wire contract methods', () => {
     it('should speak device auth, code exchange, refresh rotation, playback authorization, heartbeat, and lease release over HTTP', async () => {
-      const requests = [];
+      const requests: Array<{
+        method: string | undefined;
+        url: string | undefined;
+        auth: string | undefined;
+        body: unknown;
+      }> = [];
       const server = http.createServer(async (req, res) => {
-        const chunks = [];
-        for await (const c of req) chunks.push(c);
-        const body = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null;
+        const chunks: Buffer[] = [];
+        for await (const c of req) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+        const body: unknown = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null;
         requests.push({ method: req.method, url: req.url, auth: req.headers.authorization, body });
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify({ code: 200, type: 'Success', message: 'ok', data: { leaseId: 'l-1' } }));
       });
 
-      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-      const { port } = server.address();
+      await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => resolve()); });
+      const address = server.address();
+      assert.ok(address && typeof address === 'object');
+      const { port } = address;
 
       try {
         const client = createSecurityPlaneClient({ baseUrl: `http://127.0.0.1:${port}///` });
@@ -44,37 +51,37 @@ describe('createSecurityPlaneClient (Optional HTTP DI Boundary)', () => {
           mediaId: 'ep-1',
           requiresPremium: true,
         });
-        assert.equal(auth.data.leaseId, 'l-1');
+        assert.equal(auth.data?.['leaseId'], 'l-1');
 
         await client.heartbeatLease('u-1', 'l-1');
         await client.releaseLease('u/1', 'l/1');
 
-        assert.equal(requests[0].url, '/v1/device-auth/start');
-        assert.deepEqual(requests[0].body, { deviceId: 'tv-1', clientClass: 'smart-tv' });
+        assert.equal(requests[0]?.url, '/v1/device-auth/start');
+        assert.deepEqual(requests[0]?.body, { deviceId: 'tv-1', clientClass: 'smart-tv' });
 
-        assert.equal(requests[1].url, '/v1/device-auth/token');
-        assert.deepEqual(requests[1].body, { deviceCode: 'dev-code-1' });
+        assert.equal(requests[1]?.url, '/v1/device-auth/token');
+        assert.deepEqual(requests[1]?.body, { deviceCode: 'dev-code-1' });
 
-        assert.equal(requests[2].url, '/v1/tokens/refresh');
-        assert.deepEqual(requests[2].body, { familyId: 'fam-1', refreshToken: 'rt-1' });
+        assert.equal(requests[2]?.url, '/v1/tokens/refresh');
+        assert.deepEqual(requests[2]?.body, { familyId: 'fam-1', refreshToken: 'rt-1' });
 
-        assert.equal(requests[3].url, '/v1/playback/authorize');
-        assert.equal(requests[3].auth, 'Bearer jwt-1');
-        assert.deepEqual(requests[3].body, { mediaId: 'ep-1', requiresPremium: true });
+        assert.equal(requests[3]?.url, '/v1/playback/authorize');
+        assert.equal(requests[3]?.auth, 'Bearer jwt-1');
+        assert.deepEqual(requests[3]?.body, { mediaId: 'ep-1', requiresPremium: true });
 
-        assert.equal(requests[4].url, '/v1/playback/heartbeat');
-        assert.deepEqual(requests[4].body, { userId: 'u-1', leaseId: 'l-1' });
+        assert.equal(requests[4]?.url, '/v1/playback/heartbeat');
+        assert.deepEqual(requests[4]?.body, { userId: 'u-1', leaseId: 'l-1' });
 
-        assert.equal(requests[5].method, 'DELETE');
-        assert.equal(requests[5].url, '/v1/playback/leases/l%2F1?userId=u%2F1');
+        assert.equal(requests[5]?.method, 'DELETE');
+        assert.equal(requests[5]?.url, '/v1/playback/leases/l%2F1?userId=u%2F1');
       } finally {
-        await new Promise((resolve) => server.close(resolve));
+        await new Promise<void>((resolve) => { server.close(() => resolve()); });
       }
     });
 
     it('should support an injected custom fetchImpl without touching global fetch', async () => {
-      const seen = [];
-      const customFetch = async (url, init) => {
+      const seen: Array<{ url: string | URL | Request; init: RequestInit | undefined }> = [];
+      const customFetch: typeof fetch = async (url, init) => {
         seen.push({ url, init });
         return new Response(JSON.stringify({ code: 200, type: 'Success', message: 'ok', data: { ok: true } }), {
           status: 200,
@@ -89,7 +96,7 @@ describe('createSecurityPlaneClient (Optional HTTP DI Boundary)', () => {
 
       const res = await client.startDeviceAuth('web-1', 'desktop-web');
       assert.equal(res.code, 200);
-      assert.equal(seen[0].url, 'https://security.example.com/v1/device-auth/start');
+      assert.equal(seen[0]?.url, 'https://security.example.com/v1/device-auth/start');
     });
   });
 });
