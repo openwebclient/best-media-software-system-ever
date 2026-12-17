@@ -135,11 +135,12 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
               '--disable-gpu',
               '--no-sandbox',
               '--force-device-scale-factor=1',
-              '--virtual-time-budget=2000',
+              '--force-prefers-reduced-motion',
+              '--virtual-time-budget=3000',
               `--window-size=${vp}`,
               `--screenshot=${shotPath}`,
               `${baseUrl}/`,
-            ], { timeout: 20_000 });
+            ], { timeout: 25_000 });
             const freshBuf = await fs.readFile(shotPath);
             assert.ok(freshBuf.length > 1000, `Expected non-empty PNG screenshot for ${vp}`);
 

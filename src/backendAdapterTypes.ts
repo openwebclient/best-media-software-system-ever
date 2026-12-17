@@ -6,6 +6,7 @@ import type {
   HomeFeedResult,
   JellyfinAdminAndMetadataApi,
   JellyfinSocketClient,
+  MediaEpisode,
   MediaItem,
   PlaybackInfoResult,
   ProfileRecord,
@@ -37,6 +38,8 @@ export interface ComposedBackendAdapter {
     getLibraries(): Promise<LibraryRecord[]>;
     getHomeFeed(): Promise<HomeFeedResult>;
     getItemDetails(itemId: string): Promise<MediaItem | null>;
+    getSeasons?(seriesId: string): Promise<unknown[]>;
+    getEpisodes?(seriesId: string, seasonId?: string): Promise<Array<MediaItem | MediaEpisode>>;
     search(query: string): Promise<MediaItem[]>;
   };
   userData: {

@@ -1,3 +1,4 @@
+import { selectCatalogState } from '../selectors/index.ts';
 import type { ComposerApp } from '../types.ts';
 
 export function bindJellyfinEvents(
@@ -82,6 +83,47 @@ export function bindJellyfinEvents(
     app.store.dispatch('NOTIFICATION/PUSH', { message: `Server action: ${d.action || 'connect'}` });
     renderView();
   });
+
+  on<{ item?: Record<string, unknown>; seasonId?: string }>('sbc-select-season', async (d) => {
+    const itemId = String(d.item?.['id'] ?? '');
+    if (!itemId || !d.seasonId) return;
+
+    const episodes = (await app.backend.catalog.getEpisodes?.(itemId, d.seasonId)) ?? [];
+    const curCatalog = selectCatalogState(app.store.getState());
+    app.store.dispatch('STATE/PATCH', {
+      catalog: {
+        ...curCatalog,
+        selectedItem: { ...(d.item || {}), activeSeasonId: d.seasonId, episodes },
+      },
+    });
+    renderView();
+  });
+
+  on<{ mode?: string; serverUrl?: string; username?: string; password?: string; secret?: string }>(
+    'sbc-server-auth',
+    async (d) => {
+      if (d.mode === 'password' && d.username) {
+        await app.submitAuth({ mode: 'password', email: d.username, password: d.password || '' });
+        app.store.dispatch('NOTIFICATION/PUSH', { message: `Signed in as ${d.username}.` });
+      } else if (d.mode === 'quick-connect-start' && app.backend.auth.initiateQuickConnect) {
+        const qc = await app.backend.auth.initiateQuickConnect();
+        const switcher = (rootContainer as HTMLElement).querySelector?.('sbc-server-switcher') as
+          | { quickConnectState?: unknown; statusMessage?: string }
+          | null;
+        if (switcher) {
+          switcher.quickConnectState = { code: qc.code, secret: qc.secret };
+          switcher.statusMessage = `QuickConnect code ${qc.code} ready — approve in Jellyfin Dashboard.`;
+        }
+        app.store.dispatch('NOTIFICATION/PUSH', { message: `QuickConnect code: ${qc.code}` });
+      } else if (d.mode === 'quick-connect-poll' && d.secret && app.backend.auth.pollQuickConnect) {
+        const res = await app.backend.auth.pollQuickConnect(d.secret);
+        app.store.dispatch('NOTIFICATION/PUSH', {
+          message: res.authenticated ? 'QuickConnect approved! Session active.' : 'Waiting for QuickConnect approval...',
+        });
+      }
+      renderView();
+    },
+  );
 
   on<{ action?: string; id?: string; title?: string; overview?: string; collectionName?: string }>(
     'sbc-metadata-action',

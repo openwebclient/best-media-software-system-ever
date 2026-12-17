@@ -48,8 +48,36 @@ export function createPlaybackAndCatalogActions({
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
 
+    let seasons: Array<{ id: string; title: string }> = [];
+    let episodes: Array<Record<string, unknown>> = Array.isArray(item.episodes)
+      ? (item.episodes as Array<Record<string, unknown>>)
+      : [];
+    let activeSeasonId: string | null = null;
+
+    try {
+      const fetchedSeasons = await backend.catalog.getSeasons?.(item.id);
+      if (Array.isArray(fetchedSeasons) && fetchedSeasons.length > 0) {
+        seasons = fetchedSeasons
+          .filter((s): s is Record<string, unknown> => Boolean(s) && typeof s === 'object')
+          .map((s, idx) => ({
+            id: String(s['id'] ?? `season-${idx + 1}`),
+            title: String(s['title'] ?? s['name'] ?? `Season ${idx + 1}`),
+          }));
+        activeSeasonId = seasons[0]?.id ?? null;
+        const seasonEps = await backend.catalog.getEpisodes?.(item.id, activeSeasonId ?? undefined);
+        if (Array.isArray(seasonEps) && seasonEps.length > 0) {
+          episodes = seasonEps as Array<Record<string, unknown>>;
+        }
+      }
+    } catch {
+      // Single movies or adapters without season endpoints safely keep item.episodes
+    }
+
     store.dispatch('STATE/PATCH', {
-      catalog: { ...selectCatalogState(store.getState()), selectedItem: { ...item } },
+      catalog: {
+        ...selectCatalogState(store.getState()),
+        selectedItem: { ...item, seasons, activeSeasonId, episodes },
+      },
     });
     telemetry.track('catalog:view_details', { itemId: item.id, backendId: backend.id });
 

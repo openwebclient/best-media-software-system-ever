@@ -80,6 +80,10 @@ export function renderActiveView({
         deviceContext: app.deviceContext,
         eventBus: app.eventBus,
         subtitlesText: pbInfo.sampleSubtitlesVtt || null,
+        assSubtitleUrl: pbInfo.assSubtitleUrl || null,
+        fontAttachmentUrls: pbInfo.fontAttachmentUrls || [],
+        skipSegments: pbInfo.skipSegments || [],
+        autoSkipIntros: Boolean(state.settings?.['autoSkipIntros']),
         autoplay: true,
       });
     }

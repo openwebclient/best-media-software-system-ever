@@ -54,6 +54,7 @@ export function buildNavItems(
     ...(capabilities.multiLibrary ? [{ path: '/libraries', label: i18n.t('nav.libraries') }] : []),
     { path: '/browse', label: i18n.t('nav.browse') },
     { path: '/source', label: 'Open Media' },
+    { path: '/servers', label: 'Connect Server' },
     ...(capabilities.liveTvEpg ? [{ path: '/live-tv', label: i18n.t('nav.liveTv') }] : []),
     { path: '/search', label: i18n.t('nav.search') },
     { path: '/watchlist', label: i18n.t('nav.watchlist') },

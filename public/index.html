@@ -198,6 +198,13 @@
       html[data-ui-mode="mobile"] .bmsse-main {
         padding: 1rem 1.05rem 2rem;
       }
+      @media (prefers-reduced-motion: reduce) {
+        :root {
+          --sbc-duration-fast: 0ms !important;
+          --sbc-duration-base: 0ms !important;
+          --sbc-duration-slow: 0ms !important;
+        }
+      }
     </style>
   </head>
   <body>

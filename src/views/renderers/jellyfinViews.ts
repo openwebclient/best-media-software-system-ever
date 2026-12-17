@@ -78,10 +78,25 @@ export function renderPhotosView({ viewHost }: ViewRendererContext): void {
 
 export function renderServersView({ app, viewHost }: ViewRendererContext): void {
   const switcher = document.createElement('sbc-server-switcher') as SbcServerSwitcher;
-  switcher.servers = [
-    { id: app.backend.id, name: app.backend.label || 'Primary Server', url: 'http://localhost:8096', flavor: app.backend.flavor === 'ott' ? 'ott' : 'jellyfin' },
-  ];
-  switcher.activeServerId = app.backend.id;
+  const saved = app.serverRegistry.listServers();
+
+  switcher.servers = saved.length > 0
+    ? saved.map((s) => ({
+        id: s.id,
+        name: s.name,
+        url: s.url,
+        flavor: s.flavor === 'ott' ? 'ott' : 'jellyfin',
+        version: s.version,
+      }))
+    : [
+        {
+          id: app.backend.id,
+          name: app.backend.label || 'Primary Jellyfin Server',
+          url: 'http://localhost:8096',
+          flavor: app.backend.flavor === 'ott' ? 'ott' : 'jellyfin',
+        },
+      ];
+  switcher.activeServerId = app.serverRegistry.getActiveServer()?.id || app.backend.id;
   viewHost.appendChild(switcher);
 }
 
