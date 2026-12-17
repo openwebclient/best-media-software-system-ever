@@ -12,8 +12,8 @@ import {
   verifyLiveDeployment,
 } from '@build-once-spa/deploy-cli';
 import { computeContrastRatio } from 'shared-browser-client-components';
-import { createLocalEdgeServer } from './localEdgeServer.mjs';
-import { buildSolidPng, comparePngBuffers } from './helpers/pngPixelDiff.mjs';
+import { createLocalEdgeServer } from './localEdgeServer.ts';
+import { buildSolidPng, comparePngBuffers } from './helpers/pngPixelDiff.ts';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -36,11 +36,31 @@ const A11Y_ROUTES = [
   { name: 'books-reader', query: '/books?a11y=1' },
 ];
 
-function extractA11yReport(html) {
+interface A11yReport {
+  passed: boolean;
+  shadowRootsVisited: number;
+  checkedNodes: number;
+  violations: unknown[];
+}
+
+function isA11yReport(value: unknown): value is A11yReport {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'passed') === 'boolean' &&
+    typeof Reflect.get(value, 'shadowRootsVisited') === 'number' &&
+    typeof Reflect.get(value, 'checkedNodes') === 'number' &&
+    Array.isArray(Reflect.get(value, 'violations'))
+  );
+}
+
+function extractA11yReport(html: string): A11yReport {
   const match = /<pre[^>]*id="openclient-a11y-report"[^>]*>([\s\S]*?)<\/pre>/i.exec(html);
   assert.ok(match?.[1], 'Expected live Shadow-DOM #openclient-a11y-report element in Chromium DOM');
   const raw = match[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-  return JSON.parse(raw);
+  const parsed: unknown = JSON.parse(raw);
+  assert.ok(isA11yReport(parsed), 'Expected valid Shadow-DOM a11y report JSON');
+  return parsed;
 }
 
 describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (Headless Chromium)', () => {
@@ -66,8 +86,10 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
       stableRoot: distDir,
       previewAccessControl: { allowedTokens: ['visual-qa-token'] },
     });
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => resolve()); });
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string', 'Expected TCP server address');
+    const baseUrl = `http://127.0.0.1:${address.port}`;
     const chromePath = findSystemChromeExecutable();
     const useBrowser = Boolean(chromePath);
 
@@ -173,7 +195,7 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
         t.diagnostic('Chrome binary unavailable; HTTP visual/route matrix verified.');
       }
     } finally {
-      await new Promise((resolve) => server.close(resolve));
+      await new Promise<void>((resolve) => { server.close(() => resolve()); });
     }
   });
 });

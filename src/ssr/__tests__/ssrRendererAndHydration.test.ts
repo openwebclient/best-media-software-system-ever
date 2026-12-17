@@ -3,8 +3,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
+import { createInMemoryBackendAdapter, normalizeMediaItem } from 'shared-browser-client-components';
+import { createTargetConfigFixture } from '../../__tests__/fixtures.ts';
 import { createMediaApp } from '../../createMediaApp.ts';
 import { selectSelectedItem } from '../../selectors/index.ts';
 import {
@@ -15,7 +15,7 @@ import {
   renderSsrRoute,
 } from '../index.ts';
 
-function extractInitialStateJson(html) {
+function extractInitialStateJson(html: string): Record<string, unknown> {
   const match = /window\.__OPENCLIENT_INITIAL_STATE__=([\s\S]*?);<\/script>/.exec(html);
   assert.ok(match?.[1], 'Expected serialized window.__OPENCLIENT_INITIAL_STATE__ script');
   return JSON.parse(match[1]);
@@ -88,7 +88,7 @@ describe('SSR Route Renderer, Edge Fetch Handler, Node HTTP Server & Hydration',
         catalog: {
           ...backend.catalog,
           async getItemDetails() {
-            return { id: 'min-1', title: 'Minimal & "Quoted"', kind: 'MOVIE', genres: [], synopsis: '' };
+            return normalizeMediaItem({ id: 'min-1', title: 'Minimal & "Quoted"', kind: 'MOVIE', genres: [], synopsis: '' });
           },
         },
       };
@@ -188,6 +188,8 @@ describe('SSR Route Renderer, Edge Fetch Handler, Node HTTP Server & Hydration',
           targetConfig: { targetId: 'tv-web', authMode: 'device-code', featureFlags: { upNext: true } },
         },
       });
+      assert.ok(partial);
+      assert.ok(partial.targetConfig);
       assert.equal(partial.backendMode, 'jellyfin');
       assert.equal(partial.targetConfig.displayName, 'tv-web');
       assert.equal(partial.targetConfig.authMode, 'device-code');

@@ -1,21 +1,94 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
+import {
+  createInMemoryBackendAdapter,
+  type SbcVideoPlayer,
+} from 'shared-browser-client-components';
+import type { ComposerApp } from '../../types.ts';
+import {
+  assertRecord,
+  assertString,
+  createTargetConfigFixture,
+  isRecord,
+  requireHeroId,
+} from '../../__tests__/fixtures.ts';
 import { createMediaApp } from '../../createMediaApp.ts';
 import { bindViewEvents } from '../bindViewEvents.ts';
 import { mountMediaViews } from '../mountMediaViews.ts';
-import { renderActiveView } from '../renderActiveView.ts';
+import { renderActiveView, type PlayerMountContext } from '../renderActiveView.ts';
 import { renderAdminView } from '../renderers/ecosystemViews.ts';
 import { VIEW_RENDERERS } from '../renderers/index.ts';
 
-function createMockElement(tagName, ownerDocument = null) {
-  const listeners = new Map();
-  const attrs = new Map();
-  const children = [];
+interface MockDocument {
+  documentElement: { dir: string; lang: string };
+  createElement(tag: string): MockElement;
+}
+
+interface MockElement extends EventTarget {
+  tagName: string;
+  ownerDocument: MockDocument | null;
+  children: MockElement[];
+  listeners: Map<string, Set<EventListenerOrEventListenerObject>>;
+  attrs: Map<string, string>;
+  textContent: string;
+  value: string;
+  innerHTML: string;
+  _slots?: Record<string, MockElement | null>;
+  loadedRequests?: unknown[];
+  loadMedia?: (req: unknown) => Promise<void>;
+  items?: unknown[];
+  activePath?: string;
+  snapshot?: {
+    recentEvents?: unknown[];
+    backendOptions?: unknown;
+    [key: string]: unknown;
+  };
+  errorInfo?: { code?: string; [key: string]: unknown };
+  eventInfo?: { id?: string; [key: string]: unknown };
+  appendChild(child: MockElement): MockElement;
+  contains(node: unknown): boolean;
+  setAttribute(k: string, v: unknown): void;
+  getAttribute(k: string): string | null;
+  dispatch(type: string, detail?: Record<string, unknown>): Promise<void>;
+  querySelectorAll(): MockElement[];
+  querySelector(selector: string): MockElement | null;
+}
+
+interface AutomationBridgeHandle {
+  getRoute(): string;
+  getPlaybackMetrics(): { status: string };
+  getFeatureFlags(): Record<string, unknown>;
+  getFocusedId(): string | null;
+  dispatchRemoteKey(key: string, keyCode: number): void;
+}
+
+function isHtmlElement(value: unknown): value is HTMLElement {
+  return isRecord(value) && typeof value['tagName'] === 'string';
+}
+
+function asHtmlElement(el: object): HTMLElement {
+  if (!isHtmlElement(el)) throw new TypeError('Expected mock HTMLElement');
+  return el;
+}
+
+function isAutomationBridge(value: unknown): value is AutomationBridgeHandle {
+  return isRecord(value) && typeof value['getRoute'] === 'function';
+}
+
+function isMockVideoPlayer(el: SbcVideoPlayer | null): el is SbcVideoPlayer & {
+  tagName: string;
+  loadedRequests: unknown[];
+} {
+  return isRecord(el) && Array.isArray(el['loadedRequests']);
+}
+
+function createMockElement(tagName: string, ownerDocument: MockDocument | null = null): MockElement {
+  const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
+  const attrs = new Map<string, string>();
+  const children: MockElement[] = [];
   let _innerHTML = '';
 
-  const el = {
+  const el: MockElement = {
     tagName: tagName.toUpperCase(),
     ownerDocument,
     children,
@@ -26,40 +99,51 @@ function createMockElement(tagName, ownerDocument = null) {
     get innerHTML() {
       return _innerHTML;
     },
-    set innerHTML(val) {
+    set innerHTML(val: string) {
       _innerHTML = String(val);
       children.length = 0;
     },
-    appendChild(child) {
+    appendChild(child: MockElement) {
       children.push(child);
       return child;
     },
-    contains(node) {
-      return children.includes(node);
+    contains(node: unknown) {
+      return children.some((child) => child === node);
     },
-    setAttribute(k, v) {
+    setAttribute(k: string, v: unknown) {
       attrs.set(k, String(v));
     },
-    getAttribute(k) {
+    getAttribute(k: string) {
       return attrs.get(k) ?? null;
     },
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, new Set());
-      listeners.get(type).add(fn);
+    addEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+      if (!fn) return;
+      const existing = listeners.get(type) ?? new Set<EventListenerOrEventListenerObject>();
+      existing.add(fn);
+      listeners.set(type, existing);
     },
-    removeEventListener(type, fn) {
+    removeEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+      if (!fn) return;
       listeners.get(type)?.delete(fn);
     },
-    async dispatch(type, detail = {}) {
-      for (const fn of listeners.get(type) || []) {
-        await fn({ type, detail, target: el });
+    dispatchEvent(_event: Event) {
+      return true;
+    },
+    async dispatch(type: string, detail: Record<string, unknown> = {}) {
+      const event = new CustomEvent(type, { detail });
+      for (const fn of listeners.get(type) ?? []) {
+        if (typeof fn === 'function') {
+          await fn(event);
+        } else {
+          await fn.handleEvent(event);
+        }
       }
     },
     querySelectorAll() {
       return [];
     },
-    querySelector(selector) {
-      return this._slots?.[selector] ?? null;
+    querySelector(selector: string) {
+      return el._slots?.[selector] ?? null;
     },
   };
   return el;
@@ -67,45 +151,63 @@ function createMockElement(tagName, ownerDocument = null) {
 
 function createMockMountHost(includeBackendSelect = true) {
   const documentElement = { dir: 'ltr', lang: 'en-US' };
-  const doc = {
+  const doc: MockDocument = {
     documentElement,
-    createElement(tag) {
+    createElement(tag: string) {
       const el = createMockElement(tag, doc);
       if (tag === 'sbc-video-player') {
-        el.loadedRequests = [];
-        el.loadMedia = async (req) => {
-          el.loadedRequests.push(req);
+        const requests: unknown[] = [];
+        el.loadedRequests = requests;
+        el.loadMedia = async (req: unknown) => {
+          requests.push(req);
         };
       }
       return el;
     },
   };
 
+  const navSlot = createMockElement('sbc-side-nav', doc);
+  const notifsSlot = createMockElement('sbc-notification-center', doc);
+  const viewSlot = createMockElement('section', doc);
+  const audioSlot = createMockElement('sbc-audio-mini-player', doc);
+  const diagSlot = createMockElement('pre', doc);
+  const devtoolsSlot = includeBackendSelect ? createMockElement('sbc-devtools-overlay', doc) : null;
+
   const slots = {
-    '#bmsse-nav': createMockElement('sbc-side-nav', doc),
-    '#bmsse-notifs': createMockElement('sbc-notification-center', doc),
-    '#bmsse-view': createMockElement('section', doc),
-    '#bmsse-audio-bar': createMockElement('sbc-audio-mini-player', doc),
-    '#diagnostics': createMockElement('pre', doc),
-    '#bmsse-devtools': includeBackendSelect ? createMockElement('sbc-devtools-overlay', doc) : null,
+    '#bmsse-nav': navSlot,
+    '#bmsse-notifs': notifsSlot,
+    '#bmsse-view': viewSlot,
+    '#bmsse-audio-bar': audioSlot,
+    '#diagnostics': diagSlot,
+    '#bmsse-devtools': devtoolsSlot,
   };
 
   const root = createMockElement('div', doc);
   root._slots = slots;
 
-  const windowListeners = new Map();
+  const windowListeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
   const windowRef = {
     listeners: windowListeners,
-    addEventListener(type, fn) {
-      if (!windowListeners.has(type)) windowListeners.set(type, new Set());
-      windowListeners.get(type).add(fn);
+    addEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+      if (!fn) return;
+      const existing = windowListeners.get(type) ?? new Set<EventListenerOrEventListenerObject>();
+      existing.add(fn);
+      windowListeners.set(type, existing);
     },
-    removeEventListener(type, fn) {
+    removeEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+      if (!fn) return;
       windowListeners.get(type)?.delete(fn);
     },
-    dispatch(type, event) {
-      for (const fn of windowListeners.get(type) || []) {
-        fn(event);
+    dispatch(type: string, event: { key: string; keyCode: number }) {
+      const synthetic = new Event(type);
+      Reflect.set(synthetic, 'key', event.key);
+      Reflect.set(synthetic, 'keyCode', event.keyCode);
+      for (const fn of windowListeners.get(type) ?? []) {
+        if (typeof fn === 'function') {
+          fn(synthetic);
+        } else {
+          fn.handleEvent(synthetic);
+        }
       }
     },
   };
@@ -114,8 +216,8 @@ function createMockMountHost(includeBackendSelect = true) {
 }
 
 describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All Route Renderers', () => {
-  let app;
-  let tracked;
+  let app: ComposerApp;
+  let tracked: string[];
 
   beforeEach(async () => {
     tracked = [];
@@ -135,11 +237,11 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
 
     it('should mount shell markup, sync RTL/diagnostics, wire backend switcher & remote keys, and clean up symmetrically on unmount', () => {
       const { doc, root, slots, windowRef } = createMockMountHost(true);
-      globalThis.document = doc;
-      const switched = [];
+      Reflect.set(globalThis, 'document', doc);
+      const switched: string[] = [];
 
       try {
-        const unmount = mountMediaViews(app, root, {
+        const unmount = mountMediaViews(app, asHtmlElement(root), {
           onSwitchBackend: (mode) => switched.push(mode),
           windowRef,
         });
@@ -148,7 +250,8 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
         assert.equal(root.innerHTML.includes('<select'), false);
         assert.ok(Array.isArray(slots['#bmsse-nav'].items) && slots['#bmsse-nav'].items.length > 0);
         assert.equal(slots['#bmsse-nav'].activePath, '/');
-        assert.ok(JSON.parse(slots['#diagnostics'].textContent).backendId === app.backend.id);
+        const diagJson = assertRecord(JSON.parse(slots['#diagnostics'].textContent));
+        assert.ok(diagJson['backendId'] === app.backend.id);
 
         // Backend DI switcher callback via LRUD-safe DevTools CustomEvent
         void root.dispatch('sbc-devtools-source-change', { flavor: 'ott' });
@@ -172,41 +275,41 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
         for (let i = 0; i < 25; i += 1) {
           app.eventBus.emit('test:ping', { seq: i });
         }
-        assert.equal(overlay.snapshot.recentEvents.length, 20);
+        assert.equal(overlay.snapshot?.recentEvents?.length, 20);
 
         void root.dispatch('sbc-devtools-flag-toggle', { key: 'skipIntro', value: false });
-        assert.equal(app.featureFlags.getAll().skipIntro, false);
+        assert.equal(app.featureFlags.getAll()['skipIntro'], false);
 
-        const bridge = globalThis.__OPENCLIENT_AUTOMATION__;
-        assert.ok(bridge, 'Expected automation bridge to be installed');
-        assert.equal(bridge.getRoute(), '/');
-        assert.equal(typeof bridge.getPlaybackMetrics().status, 'string');
-        assert.equal(bridge.getFeatureFlags().skipIntro, false);
-        assert.equal(bridge.getFocusedId(), app.inputManager.getFocusedId());
-        bridge.dispatchRemoteKey('ArrowRight', 39);
+        const rawBridge = Reflect.get(globalThis, '__OPENCLIENT_AUTOMATION__');
+        assert.ok(isAutomationBridge(rawBridge), 'Expected automation bridge to be installed');
+        assert.equal(rawBridge.getRoute(), '/');
+        assert.equal(typeof rawBridge.getPlaybackMetrics().status, 'string');
+        assert.equal(rawBridge.getFeatureFlags()['skipIntro'], false);
+        assert.equal(rawBridge.getFocusedId(), app.inputManager.getFocusedId());
+        rawBridge.dispatchRemoteKey('ArrowRight', 39);
 
         // Teardown removes all listeners and uninstalls automation bridge
         unmount();
         assert.equal(windowRef.listeners.get('keydown')?.size ?? 0, 0);
         assert.equal(root.listeners.get('sbc-devtools-source-change')?.size ?? 0, 0);
         assert.equal(root.listeners.get('sbc-devtools-flag-toggle')?.size ?? 0, 0);
-        assert.equal(globalThis.__OPENCLIENT_AUTOMATION__, undefined);
+        assert.equal(Reflect.get(globalThis, '__OPENCLIENT_AUTOMATION__'), undefined);
       } finally {
-        delete globalThis.document;
-        delete globalThis.__OPENCLIENT_AUTOMATION__;
+        Reflect.deleteProperty(globalThis, 'document');
+        Reflect.deleteProperty(globalThis, '__OPENCLIENT_AUTOMATION__');
       }
     });
 
     it('should omit backendOptions in DevTools snapshot when onSwitchBackend is not provided', () => {
       const { doc, root, windowRef } = createMockMountHost(false);
-      globalThis.document = doc;
+      Reflect.set(globalThis, 'document', doc);
       try {
-        const unmount = mountMediaViews(app, root, { windowRef });
+        const unmount = mountMediaViews(app, asHtmlElement(root), { windowRef });
         const overlay = root.children.find((c) => c.tagName === 'SBC-DEVTOOLS-OVERLAY');
         assert.equal(overlay?.snapshot?.backendOptions, undefined);
         unmount();
       } finally {
-        delete globalThis.document;
+        Reflect.deleteProperty(globalThis, 'document');
       }
     });
   });
@@ -214,21 +317,23 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
   describe('renderActiveView and all VIEW_RENDERERS', () => {
     it('should mount <sbc-video-player> once per distinct streamUrl, reuse it on re-render, and render fallback error screen for unknown routes', async () => {
       const { doc } = createMockMountHost(false);
-      globalThis.document = doc;
+      Reflect.set(globalThis, 'document', doc);
       try {
         const viewHost = createMockElement('section', doc);
-        const playerContext = { el: null, loadedStreamUrl: null };
-        const hero = app.store.getState().catalog.hero;
-        await app.playItem(hero.id);
+        const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
+        const initialState = app.store.getState();
+        const heroId = requireHeroId(initialState.catalog.hero);
+        await app.playItem(heroId);
 
         renderActiveView({
           app,
           view: 'player',
-          route: { path: `/watch/${hero.id}`, params: { id: hero.id }, query: {} },
+          route: { path: `/watch/${heroId}`, params: { id: heroId }, query: {}, matched: null },
           state: app.store.getState(),
-          viewHost,
+          viewHost: asHtmlElement(viewHost),
           playerContext,
         });
+        assert.ok(isMockVideoPlayer(playerContext.el));
         assert.equal(playerContext.el.tagName, 'SBC-VIDEO-PLAYER');
         assert.equal(playerContext.el.loadedRequests.length, 1);
 
@@ -236,47 +341,53 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
         renderActiveView({
           app,
           view: 'player',
-          route: { path: `/watch/${hero.id}`, params: { id: hero.id }, query: {} },
+          route: { path: `/watch/${heroId}`, params: { id: heroId }, query: {}, matched: null },
           state: app.store.getState(),
-          viewHost,
+          viewHost: asHtmlElement(viewHost),
           playerContext,
         });
+        assert.ok(isMockVideoPlayer(playerContext.el));
         assert.equal(playerContext.el.loadedRequests.length, 1);
 
         // Unknown route falls back to <sbc-error-screen> with ERR_NOT_FOUND
         renderActiveView({
           app,
           view: 'nonexistent-view',
-          route: { path: '/missing', params: {}, query: {} },
+          route: { path: '/missing', params: {}, query: {}, matched: null },
           state: app.store.getState(),
-          viewHost,
+          viewHost: asHtmlElement(viewHost),
           playerContext,
         });
         assert.equal(playerContext.el, null);
-        assert.equal(viewHost.children[0].tagName, 'SBC-ERROR-SCREEN');
-        assert.equal(viewHost.children[0].errorInfo.code, 'ERR_NOT_FOUND');
+        assert.equal(viewHost.children[0]?.tagName, 'SBC-ERROR-SCREEN');
+        assert.equal(viewHost.children[0]?.errorInfo?.code, 'ERR_NOT_FOUND');
       } finally {
-        delete globalThis.document;
+        Reflect.deleteProperty(globalThis, 'document');
       }
     });
 
     it('should render concrete custom elements for every registered route renderer across catalog, ecosystem, jellyfin, lifecycle, and consumer-web views', () => {
       const { doc } = createMockMountHost(false);
-      globalThis.document = doc;
+      Reflect.set(globalThis, 'document', doc);
       try {
         // Seed watchHistory so renderHistoryView exercises item mapping too
-        const hero = app.store.getState().catalog.hero;
-        app.store.dispatch('HISTORY/RECORD', { id: hero.id, title: hero.title, kind: 'MOVIE', rating: 'PG' });
+        const initialState = app.store.getState();
+        const hero = initialState.catalog.hero;
+        const heroId = requireHeroId(hero);
+        const heroTitle = typeof hero?.['title'] === 'string' ? hero['title'] : 'Hero';
+        app.store.dispatch('HISTORY/RECORD', { id: heroId, title: heroTitle, kind: 'MOVIE', rating: 'PG' });
         const state = app.store.getState();
         const viewNames = Object.keys(VIEW_RENDERERS);
         for (const viewName of viewNames) {
+          const renderer = VIEW_RENDERERS[viewName];
+          assert.ok(renderer, `Expected renderer for ${viewName}`);
           const viewHost = createMockElement('section', doc);
-          VIEW_RENDERERS[viewName]({
+          renderer({
             app,
             view: viewName,
-            route: { path: `/${viewName}`, params: { id: state.catalog.hero?.id || 'item-1' }, query: {} },
+            route: { path: `/${viewName}`, params: { id: heroId }, query: {}, matched: null },
             state,
-            viewHost,
+            viewHost: asHtmlElement(viewHost),
           });
           assert.ok(
             viewHost.children.length >= 1,
@@ -293,36 +404,41 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
         renderAdminView({
           app,
           view: 'admin',
-          route: { path: '/admin', params: {}, query: {} },
+          route: { path: '/admin', params: {}, query: {}, matched: null },
           state,
-          viewHost: adminHost,
+          viewHost: asHtmlElement(adminHost),
         });
-        assert.equal(adminHost.children[0].tagName, 'SBC-ADMIN-DASHBOARD');
+        assert.equal(adminHost.children[0]?.tagName, 'SBC-ADMIN-DASHBOARD');
+
         const emptyHost = createMockElement('section', doc);
-        VIEW_RENDERERS['live-countdown']({
+        const liveCountdownRenderer = VIEW_RENDERERS['live-countdown'];
+        assert.ok(liveCountdownRenderer);
+        liveCountdownRenderer({
           app,
           view: 'live-countdown',
-          route: { path: '/live/unknown', params: { id: 'unknown' }, query: {} },
+          route: { path: '/live/unknown', params: { id: 'unknown' }, query: {}, matched: null },
           state: { ...state, liveTv: { channels: [], programs: [], timers: [] } },
-          viewHost: emptyHost,
+          viewHost: asHtmlElement(emptyHost),
         });
-        assert.equal(emptyHost.children[0].eventInfo.id, 'live-default');
+        assert.equal(emptyHost.children[0]?.eventInfo?.id, 'live-default');
 
         const ottHost = createMockElement('section', doc);
-        const ottApp = {
+        const ottApp: ComposerApp = {
           ...app,
           backend: { ...app.backend, flavor: 'ott', capabilities: { ...app.backend.capabilities, quickConnect: false } },
         };
-        VIEW_RENDERERS.auth({
+        const authRenderer = VIEW_RENDERERS['auth'];
+        assert.ok(authRenderer);
+        authRenderer({
           app: ottApp,
           view: 'auth',
-          route: { path: '/auth', params: {}, query: {} },
+          route: { path: '/auth', params: {}, query: {}, matched: null },
           state,
-          viewHost: ottHost,
+          viewHost: asHtmlElement(ottHost),
         });
-        assert.equal(ottHost.children[0].getAttribute('mode'), 'email');
+        assert.equal(ottHost.children[0]?.getAttribute('mode'), 'email');
       } finally {
-        delete globalThis.document;
+        Reflect.deleteProperty(globalThis, 'document');
       }
     });
   });
@@ -339,33 +455,42 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       let collCreated = false;
       let exitCalled = false;
 
-      const wiredApp = {
+      const wiredApp: ComposerApp = {
         ...app,
         deviceContext: {
           ...app.deviceContext,
-          exitAppCallback: () => { exitCalled = true; },
+          exitAppCallback: () => {
+            exitCalled = true;
+            return { exited: true, reason: 'test' };
+          },
         },
         backend: {
           ...app.backend,
           adminExtended: {
-            runScheduledTask: async () => { taskRan = true; },
-            createApiKey: async () => { keyCreated = true; },
-            revokeApiKey: async () => { keyRevoked = true; },
+            listUsers: async () => [],
+            listScheduledTasks: async () => [],
+            runScheduledTask: async (taskId: string) => { taskRan = true; return { started: true, taskId }; },
+            listApiKeys: async () => [],
+            createApiKey: async (appName: string) => { keyCreated = true; return { created: true, appName }; },
+            revokeApiKey: async (key: string) => { keyRevoked = true; return { revoked: true, key }; },
+            listServerLogs: async () => [],
           },
           metadata: {
-            updateItem: async () => { metaSaved = true; },
-            identifyItem: async () => { metaIdentified = true; },
-            createCollection: async () => { collCreated = true; },
+            updateItem: async (itemId: string) => { metaSaved = true; return { updated: true, itemId }; },
+            identifyItem: async () => { metaIdentified = true; return []; },
+            createCollection: async (name: string) => { collCreated = true; return { name }; },
           },
         },
         serverRegistry: {
           ...app.serverRegistry,
-          pingServer: async () => ({ serverName: 'Home NAS', version: '10.10.2' }),
+          pingServer: async (url: string) => ({ ok: true, url, serverName: 'Home NAS', version: '10.10.2' }),
         },
       };
 
       const unbind = bindViewEvents(wiredApp, root, () => { renders += 1; });
-      const hero = app.store.getState().catalog.hero;
+      const currentState = app.store.getState();
+      const hero = currentState.catalog.hero;
+      const heroId = requireHeroId(hero);
 
       // Core catalog, navigation, search, settings, error recovery, notifications
       await root.dispatch('sbc-navigate', { path: '/browse' });
@@ -374,13 +499,13 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       await root.dispatch('sbc-hero-action', { action: 'details', item: hero });
       await root.dispatch('sbc-hero-action', { action: 'watchlist', item: hero });
       await root.dispatch('sbc-hero-action', { action: 'play', item: hero });
-      await root.dispatch('sbc-select-item', { id: hero.id });
+      await root.dispatch('sbc-select-item', { id: heroId });
       await root.dispatch('sbc-details-action', { action: 'watchlist', item: hero });
       await root.dispatch('sbc-details-action', { action: 'play', item: hero });
 
       // Episode selection & play-next chaining
-      const ep1 = { id: hero.id, title: 'Ep 1', kind: 'EPISODE', durationSec: 1200 };
-      const ep2 = { id: hero.id, title: 'Ep 2', kind: 'EPISODE', durationSec: 1200 };
+      const ep1 = { id: heroId, title: 'Ep 1', kind: 'EPISODE', durationSec: 1200 };
+      const ep2 = { id: heroId, title: 'Ep 2', kind: 'EPISODE', durationSec: 1200 };
       await root.dispatch('sbc-select-episode', { item: { id: 'ser-1', episodes: [ep1, ep2] }, episode: ep1 });
 
       // Player controls, timeupdate, play-next, endslate actions
@@ -397,7 +522,7 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       await root.dispatch('sbc-player-action', { command: 'play-next' });
       await root.dispatch('sbc-player-timeupdate', { positionSec: 55 });
       await root.dispatch('sbc-endslate-action', { action: 'replay', item: hero });
-      await root.dispatch('sbc-endslate-action', { action: 'select-similar', id: hero.id });
+      await root.dispatch('sbc-endslate-action', { action: 'select-similar', id: heroId });
 
       await root.dispatch('sbc-search', { query: 'Star' });
       await root.dispatch('sbc-setting-change', { key: 'appLanguage', value: 'ar-SA' });
@@ -407,10 +532,10 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       await root.dispatch('sbc-dismiss-notification', { id: 'n-1' });
 
       // Ecosystem events: Live TV, SyncPlay, Audio, Downloads, Cast, Admin, Profiles, Auth
-      const timer = await app.scheduleRecording({ programId: 'p1', channelId: 'ch1', name: 'Live' });
-      await root.dispatch('sbc-livetv-action', { action: 'tune', channelId: hero.id });
+      const timer = assertRecord(await app.scheduleRecording({ programId: 'p1', channelId: 'ch1', name: 'Live' }));
+      await root.dispatch('sbc-livetv-action', { action: 'tune', channelId: heroId });
       await root.dispatch('sbc-livetv-action', { action: 'record', programId: 'p2', channelId: 'ch1', name: 'Late' });
-      await root.dispatch('sbc-livetv-action', { action: 'cancel-timer', timerId: timer.id });
+      await root.dispatch('sbc-livetv-action', { action: 'cancel-timer', timerId: assertString(timer['id']) });
 
       await root.dispatch('sbc-syncplay-action', { action: 'create' });
       const groupId = app.syncPlay.getState().groups?.[0]?.id || 'grp-1';
@@ -425,7 +550,7 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       await root.dispatch('sbc-audio-action', { command: 'shuffle' });
       await root.dispatch('sbc-audio-action', { command: 'repeat' });
 
-      await root.dispatch('sbc-download-action', { action: 'remove', itemId: hero.id });
+      await root.dispatch('sbc-download-action', { action: 'remove', itemId: heroId });
 
       const castSessionId = app.cast.getState().sessions?.[0]?.id || 'cast-1';
       await root.dispatch('sbc-cast-action', { action: 'select', sessionId: castSessionId });
@@ -446,9 +571,9 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       await root.dispatch('sbc-admin-console-action', { action: 'custom-noop' });
       await root.dispatch('sbc-server-action', { action: 'add', serverId: 'nas-1', url: 'http://nas.local:8096' });
       await root.dispatch('sbc-server-action', { action: 'remove', serverId: 'nas-1' });
-      await root.dispatch('sbc-metadata-action', { action: 'save', id: hero.id, title: 'Updated' });
-      await root.dispatch('sbc-metadata-action', { action: 'identify', id: hero.id, title: 'Match' });
-      await root.dispatch('sbc-metadata-action', { action: 'create-collection', id: hero.id, collectionName: 'Sci-Fi' });
+      await root.dispatch('sbc-metadata-action', { action: 'save', id: heroId, title: 'Updated' });
+      await root.dispatch('sbc-metadata-action', { action: 'identify', id: heroId, title: 'Match' });
+      await root.dispatch('sbc-metadata-action', { action: 'create-collection', id: heroId, collectionName: 'Sci-Fi' });
 
       // Lifecycle edge paths: exit-app, profile delete & welcome-complete
       await root.dispatch('sbc-compliance-action', { kind: 'force-update', action: 'exit-app' });

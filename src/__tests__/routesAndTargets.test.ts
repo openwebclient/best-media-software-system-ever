@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createI18n } from 'shared-browser-client-components';
+import { createCapabilityMap, createI18n } from 'shared-browser-client-components';
 import { renderTizenConfigXml, renderWebosAppInfo } from '../release/oemManifests.ts';
 import { APP_ROUTES, buildNavItems } from '../routes.ts';
-import { loadTargetJson } from './fixtures.mjs';
+import { loadTargetJson } from './fixtures.ts';
 
 describe('Routes, Target Configs & OEM Release Manifests', () => {
   it('declares all canonical routes including /history and builds capability-gated navigation', () => {
@@ -11,11 +11,11 @@ describe('Routes, Target Configs & OEM Release Manifests', () => {
     const i18n = createI18n({ locale: 'en-US' });
 
     const jfNav = buildNavItems(
-      { multiLibrary: true, liveTvEpg: true, syncPlay: true, remoteCast: true, serverAdmin: true, offlineDownloads: true },
+      createCapabilityMap({ multiLibrary: true, liveTvEpg: true, syncPlay: true, remoteCast: true, serverAdmin: true, offlineDownloads: true }),
       i18n,
     );
     const ottNav = buildNavItems(
-      { multiLibrary: false, liveTvEpg: false, syncPlay: false, remoteCast: false, serverAdmin: false, offlineDownloads: true },
+      createCapabilityMap({ multiLibrary: false, liveTvEpg: false, syncPlay: false, remoteCast: false, serverAdmin: false, offlineDownloads: true }),
       i18n,
     );
 

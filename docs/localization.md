@@ -20,7 +20,7 @@
 
 - **Changing locale:** Users can switch locales through the `sbc-settings-router` UI or via `app.setLocale('ar-SA')`.
 - **Automatic RTL layout:** When an RTL locale (`ar-SA`) is selected, the composer updates `i18n` and propagates `dir="rtl"` onto the mounted shell and document root so navigation, carousels, and player controls mirror cleanly.
-- **Live test verification:** `tests/composer.test.mjs` verifies end-to-end locale switching and RTL propagation under the Jellyfin DI workflow.
+- **Live test verification:** `tests/composer.test.ts` verifies end-to-end locale switching and RTL propagation under the Jellyfin DI workflow.
 
 ---
 

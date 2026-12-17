@@ -4,15 +4,18 @@ import {
   createDeviceContext,
   createEventBus,
   createInMemoryBackendAdapter,
+  type DeviceContext,
+  type EventBus,
 } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
+import type { ComposedBackendAdapter } from '../../types.ts';
+import { createTargetConfigFixture } from '../../__tests__/fixtures.ts';
 import { createMediaServices } from '../createMediaServices.ts';
 import { hydrateFromBackend } from '../hydrateBackend.ts';
 
 describe('Bootstrap Services & Hydration', () => {
-  let eventBus;
-  let backend;
-  let deviceContext;
+  let eventBus: EventBus;
+  let backend: ComposedBackendAdapter;
+  let deviceContext: DeviceContext;
 
   beforeEach(() => {
     eventBus = createEventBus();
@@ -33,7 +36,8 @@ describe('Bootstrap Services & Hydration', () => {
       assert.ok(services.adBreakManager);
       assert.ok(services.drm);
       assert.equal(services.telemetry.getContext().backendId, backend.id);
-      assert.equal(services.store.getState().maturityUnlocked, false);
+      const state = services.store.getState();
+      assert.equal(state.maturityUnlocked, false);
       assert.equal(typeof services.i18n.t('nav.home'), 'string');
     });
   });
@@ -126,8 +130,9 @@ describe('Bootstrap Services & Hydration', () => {
         cast: failingCast,
       });
 
-      assert.equal(services.store.getState().adminInfo, null);
-      assert.ok(services.store.getState().catalog.hero);
+      const finalState = services.store.getState();
+      assert.equal(finalState.adminInfo, null);
+      assert.ok(finalState.catalog.hero);
     });
   });
 });

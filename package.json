@@ -25,7 +25,7 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.infra.json --noEmit",
+    "typecheck": "tsc && tsc -p tsconfig.infra.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-spa lint --no-frameworks --root .",
     "rfc:score": "npx build-once-spa rfc-score --root . --ref v2.7 --base origin/main --format markdown",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
@@ -41,13 +41,13 @@
     "serve:ssr": "node scripts/serve-ssr.ts",
     "registry:npmrc": "npx build-once-spa-publish render-npmrc --scope @openwebclient",
     "registry:sync": "node scripts/sync-component-registry.ts",
-    "test:coverage": "npm run build:lib && node --test --experimental-test-coverage '--test-coverage-include=src/**' '--test-coverage-exclude=**/__tests__/**' '--test-coverage-exclude=**/__fixtures__/**' src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/ssr/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/composer.test.mjs tests/liveJellyfinIntegration.test.mjs tests/securityPlaneIntegration.test.mjs tests/tvPerformanceBudget.test.mjs",
-    "test:coverage:gate": "npm run build:lib && npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**' --exclude '**/__tests__/**,**/__fixtures__/**' --tests 'src/__tests__/*.test.mjs,src/bootstrap/__tests__/*.test.mjs,src/controllers/__tests__/*.test.mjs,src/initApp/__tests__/*.test.mjs,src/release/__tests__/*.test.mjs,src/selectors/__tests__/*.test.mjs,src/ssr/__tests__/*.test.mjs,src/views/__tests__/*.test.mjs,tests/composer.test.mjs,tests/liveJellyfinIntegration.test.mjs,tests/liveOttIntegration.test.mjs,tests/securityPlaneIntegration.test.mjs,tests/tvPerformanceBudget.test.mjs'",
-    "test:e2e": "npm run build && node --test tests/liveEdge.test.mjs tests/e2eVisual.test.mjs tests/ssrChromiumHydration.test.mjs",
-    "test:jellyfin-live": "node --test tests/liveJellyfinIntegration.test.mjs",
-    "test:cdk": "node --test tests/jellyfinHostStack.test.mjs",
-    "bench:tv": "npm run build:lib && node --test tests/tvPerformanceBudget.test.mjs",
-    "test": "npm run build:lib && node --test src/__tests__/*.test.mjs src/bootstrap/__tests__/*.test.mjs src/controllers/__tests__/*.test.mjs src/initApp/__tests__/*.test.mjs src/release/__tests__/*.test.mjs src/selectors/__tests__/*.test.mjs src/ssr/__tests__/*.test.mjs src/views/__tests__/*.test.mjs tests/*.test.mjs"
+    "test:coverage": "npm run build:lib && node --test --experimental-test-coverage '--test-coverage-include=src/**' '--test-coverage-exclude=**/__tests__/**' '--test-coverage-exclude=**/__fixtures__/**' src/__tests__/*.test.ts src/bootstrap/__tests__/*.test.ts src/controllers/__tests__/*.test.ts src/initApp/__tests__/*.test.ts src/release/__tests__/*.test.ts src/selectors/__tests__/*.test.ts src/ssr/__tests__/*.test.ts src/views/__tests__/*.test.ts tests/composer.test.ts tests/liveJellyfinIntegration.test.ts tests/securityPlaneIntegration.test.ts tests/tvPerformanceBudget.test.ts",
+    "test:coverage:gate": "npm run build:lib && npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**' --exclude '**/__tests__/**,**/__fixtures__/**' --tests 'src/__tests__/*.test.ts,src/bootstrap/__tests__/*.test.ts,src/controllers/__tests__/*.test.ts,src/initApp/__tests__/*.test.ts,src/release/__tests__/*.test.ts,src/selectors/__tests__/*.test.ts,src/ssr/__tests__/*.test.ts,src/views/__tests__/*.test.ts,tests/composer.test.ts,tests/liveJellyfinIntegration.test.ts,tests/liveOttIntegration.test.ts,tests/securityPlaneIntegration.test.ts,tests/tvPerformanceBudget.test.ts'",
+    "test:e2e": "npm run build && node --test --test-reporter=spec tests/liveEdge.test.ts tests/e2eVisual.test.ts tests/ssrChromiumHydration.test.ts",
+    "test:jellyfin-live": "node --test --test-reporter=spec tests/liveJellyfinIntegration.test.ts",
+    "test:cdk": "node --test --test-reporter=spec tests/jellyfinHostStack.test.ts",
+    "bench:tv": "npm run build:lib && node --test --test-reporter=spec tests/tvPerformanceBudget.test.ts",
+    "test": "npm run build:lib && node --test --test-reporter=spec src/__tests__/*.test.ts src/bootstrap/__tests__/*.test.ts src/controllers/__tests__/*.test.ts src/initApp/__tests__/*.test.ts src/release/__tests__/*.test.ts src/selectors/__tests__/*.test.ts src/ssr/__tests__/*.test.ts src/views/__tests__/*.test.ts tests/*.test.ts"
   },
   "dependencies": {
     "@build-once-spa/runtime-base-path": "^0.1.0",

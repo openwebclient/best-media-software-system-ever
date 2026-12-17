@@ -3,30 +3,59 @@ import { beforeEach, describe, it } from 'node:test';
 import {
   createDefaultClientState,
   createEventBus,
+  createPlaybackEngine,
   createReactiveStore,
+  type EventBus,
+  type PlaybackEngine,
+  type ReactiveStore,
 } from 'shared-browser-client-components';
+import type { ComposerState } from '../../types.ts';
 import { createJellyfinPushPlugin } from '../createJellyfinPushPlugin.ts';
 
-function createPlaybackSpy() {
-  const calls = [];
+type PlaybackSpyCall =
+  | { op: 'pause' }
+  | { op: 'play' }
+  | { op: 'stop' }
+  | { op: 'seek'; sec: number };
+
+interface PlaybackSpy extends PlaybackEngine {
+  calls: PlaybackSpyCall[];
+}
+
+function createPlaybackSpy(eventBus: EventBus): PlaybackSpy {
+  const base = createPlaybackEngine({ eventBus });
+  const calls: PlaybackSpyCall[] = [];
   return {
+    ...base,
     calls,
-    pause() { calls.push({ op: 'pause' }); },
-    play() { calls.push({ op: 'play' }); },
-    stop() { calls.push({ op: 'stop' }); },
-    seek(sec) { calls.push({ op: 'seek', sec }); },
+    pause() { calls.push({ op: 'pause' }); return base.pause(); },
+    play() { calls.push({ op: 'play' }); return base.play(); },
+    stop() { calls.push({ op: 'stop' }); return base.stop(); },
+    seek(sec: number) { calls.push({ op: 'seek', sec }); return base.seek(sec); },
+  };
+}
+
+function createInitialComposerState(): ComposerState {
+  return {
+    ...createDefaultClientState(),
+    libraries: [],
+    liveTv: { channels: [], programs: [], timers: [] },
+    adminInfo: null,
+    maturityUnlocked: false,
+    privacy: { doNotSell: false },
+    selectedPlanId: 'standard',
   };
 }
 
 describe('createJellyfinPushPlugin', () => {
-  let eventBus;
-  let store;
-  let playback;
+  let eventBus: EventBus;
+  let store: ReactiveStore<ComposerState>;
+  let playback: PlaybackSpy;
 
   beforeEach(() => {
     eventBus = createEventBus();
-    store = createReactiveStore({ initialState: createDefaultClientState(), eventBus });
-    playback = createPlaybackSpy();
+    store = createReactiveStore<ComposerState>({ initialState: createInitialComposerState(), eventBus });
+    playback = createPlaybackSpy(eventBus);
   });
 
   describe('jellyfin:playstate commands', () => {
@@ -48,7 +77,8 @@ describe('createJellyfinPushPlugin', () => {
         { op: 'seek', sec: 0 },
       ]);
 
-      teardown();
+      assert.equal(typeof teardown, 'function');
+      teardown?.();
     });
 
     it('should ignore malformed or unrecognized playstate payloads without throwing', () => {
@@ -60,7 +90,8 @@ describe('createJellyfinPushPlugin', () => {
       eventBus.emit('jellyfin:playstate', { Command: 'UnknownCommand' });
 
       assert.equal(playback.calls.length, 0);
-      teardown();
+      assert.equal(typeof teardown, 'function');
+      teardown?.();
     });
   });
 
@@ -73,12 +104,14 @@ describe('createJellyfinPushPlugin', () => {
       eventBus.emit('jellyfin:command', { Name: 'GoHome' });
       eventBus.emit('jellyfin:command', null);
 
-      const messages = store.getState().notifications.map((n) => n.message);
+      const state = store.getState();
+      const messages = state.notifications.map((n) => n['message']);
       assert.ok(messages.includes('Server: Maintenance at 02:00'));
       assert.ok(messages.includes('Server: GoHome'));
       assert.ok(messages.includes('Server: Remote command received'));
 
-      teardown();
+      assert.equal(typeof teardown, 'function');
+      teardown?.();
     });
   });
 
@@ -99,18 +132,20 @@ describe('createJellyfinPushPlugin', () => {
 
       assert.equal(syncCalls, 1);
       assert.equal(libCalls, 1);
+      const state = store.getState();
       assert.ok(
-        store.getState().notifications.some((n) => n.message === 'Library updated on media server.'),
+        state.notifications.some((n) => n['message'] === 'Library updated on media server.'),
       );
 
-      teardown();
+      assert.equal(typeof teardown, 'function');
+      teardown?.();
     });
   });
 
   describe('lifecycle and teardown', () => {
     it('should be a safe no-op when installed without an eventBus', () => {
       const plugin = createJellyfinPushPlugin({ playback, store });
-      assert.equal(plugin.install({}), undefined);
+      assert.equal(Reflect.apply(plugin.install, plugin, [{}]), undefined);
     });
 
     it('should stop reacting to all push channels once teardown runs', () => {
@@ -123,15 +158,17 @@ describe('createJellyfinPushPlugin', () => {
         onSyncPlayPush: () => { syncCalls += 1; },
       });
       const teardown = plugin.install({ eventBus, store });
-      teardown();
+      assert.equal(typeof teardown, 'function');
+      teardown?.();
 
       eventBus.emit('jellyfin:playstate', { Command: 'Pause' });
       eventBus.emit('jellyfin:command', { Arguments: { Text: 'Ignored' } });
       eventBus.emit('jellyfin:syncplay', {});
       eventBus.emit('jellyfin:library-changed', {});
 
+      const state = store.getState();
       assert.equal(playback.calls.length, 0);
-      assert.equal(store.getState().notifications.length, 0);
+      assert.equal(state.notifications.length, 0);
       assert.equal(libCalls, 0);
       assert.equal(syncCalls, 0);
     });

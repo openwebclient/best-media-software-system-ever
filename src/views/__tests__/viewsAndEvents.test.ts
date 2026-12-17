@@ -1,34 +1,76 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
+import {
+  createInMemoryBackendAdapter,
+  type SbcVideoPlayer,
+} from 'shared-browser-client-components';
+import type { ComposerApp } from '../../types.ts';
+import {
+  createTargetConfigFixture,
+  isRecord,
+  requireHeroId,
+} from '../../__tests__/fixtures.ts';
 import { createMediaApp } from '../../createMediaApp.ts';
 import { bindViewEvents } from '../bindViewEvents.ts';
-import { renderActiveView } from '../renderActiveView.ts';
+import { renderActiveView, type PlayerMountContext } from '../renderActiveView.ts';
 import { VIEW_RENDERERS } from '../renderers/index.ts';
 
-function createMockEventTarget() {
-  const listeners = new Map();
+interface MockEventTarget extends EventTarget {
+  listeners: Map<string, Set<EventListenerOrEventListenerObject>>;
+  dispatch(type: string, detail?: Record<string, unknown>): Promise<void>;
+}
+
+function isHtmlElement(value: unknown): value is HTMLElement {
+  return isRecord(value) && typeof value['appendChild'] === 'function';
+}
+
+function asHtmlElement(el: object): HTMLElement {
+  if (!isHtmlElement(el)) throw new TypeError('Expected mock HTMLElement');
+  return el;
+}
+
+function isVideoPlayerLike(value: unknown): value is SbcVideoPlayer {
+  return isRecord(value);
+}
+
+function asVideoPlayer(el: object): SbcVideoPlayer {
+  if (!isVideoPlayerLike(el)) throw new TypeError('Expected mock SbcVideoPlayer');
+  return el;
+}
+
+function createMockEventTarget(): MockEventTarget {
+  const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
   return {
     listeners,
-    addEventListener(type, fn) {
-      if (!listeners.has(type)) listeners.set(type, new Set());
-      listeners.get(type).add(fn);
+    addEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+      if (!fn) return;
+      const existing = listeners.get(type) ?? new Set<EventListenerOrEventListenerObject>();
+      existing.add(fn);
+      listeners.set(type, existing);
     },
-    removeEventListener(type, fn) {
+    removeEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
+      if (!fn) return;
       listeners.get(type)?.delete(fn);
     },
-    async dispatch(type, detail = {}) {
-      for (const fn of listeners.get(type) || []) {
-        await fn({ type, detail });
+    dispatchEvent(_event: Event) {
+      return true;
+    },
+    async dispatch(type: string, detail: Record<string, unknown> = {}) {
+      const event = new CustomEvent(type, { detail });
+      for (const fn of listeners.get(type) ?? []) {
+        if (typeof fn === 'function') {
+          await fn(event);
+        } else {
+          await fn.handleEvent(event);
+        }
       }
     },
   };
 }
 
 describe('Views, Renderers & Symmetric Event Wiring', () => {
-  let app;
-  let tracked;
+  let app: ComposerApp;
+  let tracked: string[];
 
   beforeEach(async () => {
     tracked = [];
@@ -85,30 +127,45 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
   it('calls app.stopPlayback() when navigating away from the player view', () => {
     let stopCalls = 0;
     const origStop = app.stopPlayback;
-    const fakeApp = { ...app, stopPlayback: () => { stopCalls += 1; } };
-    const appended = [];
-    const viewHost = { innerHTML: '', appendChild: (el) => appended.push(el) };
-    const playerContext = { el: { fake: true }, loadedStreamUrl: 'https://cdn/a.mpd' };
-
-    globalThis.document = {
-      createElement: (tag) => ({ tagName: tag.toUpperCase() }),
+    const fakeApp: ComposerApp = {
+      ...app,
+      stopPlayback: async () => {
+        stopCalls += 1;
+        return { status: 'idle' };
+      },
     };
+    const appended: Array<{ tagName: string }> = [];
+    const viewHost = {
+      innerHTML: '',
+      appendChild: (el: { tagName: string }) => {
+        appended.push(el);
+        return el;
+      },
+    };
+    const playerContext: PlayerMountContext = {
+      el: asVideoPlayer({ fake: true }),
+      loadedStreamUrl: 'https://cdn/a.mpd',
+    };
+
+    Reflect.set(globalThis, 'document', {
+      createElement: (tag: string) => ({ tagName: tag.toUpperCase() }),
+    });
     try {
       renderActiveView({
         app: fakeApp,
         view: 'history',
-        route: { path: '/history' },
+        route: { path: '/history', params: {}, query: {}, matched: null },
         state: app.store.getState(),
-        viewHost,
+        viewHost: asHtmlElement(viewHost),
         playerContext,
       });
     } finally {
-      delete globalThis.document;
+      Reflect.deleteProperty(globalThis, 'document');
     }
 
     assert.equal(stopCalls, 1);
     assert.equal(playerContext.el, null);
-    assert.equal(appended[0].tagName, 'SBC-CAROUSEL');
+    assert.equal(appended[0]?.tagName, 'SBC-CAROUSEL');
     assert.ok(origStop);
   });
 
@@ -119,7 +176,8 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
       renderCount += 1;
     });
 
-    const hero = app.store.getState().catalog.hero;
+    const state = app.store.getState();
+    const hero = state.catalog.hero;
     await root.dispatch('sbc-details-action', { action: 'download', item: hero });
     await root.dispatch('sbc-plan-select', { planId: 'standard' });
     await root.dispatch('sbc-pin-verify', { pin: '1234' });
@@ -149,8 +207,9 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
     const root = createMockEventTarget();
     const unbind = bindViewEvents(app, root, () => {});
 
-    const hero = app.store.getState().catalog.hero;
-    await app.playItem(hero.id);
+    const initialState = app.store.getState();
+    const heroId = requireHeroId(initialState.catalog.hero);
+    await app.playItem(heroId);
     await root.dispatch('sbc-player-ended', {});
     assert.equal(app.router.getCurrent().path, '/end-slate');
     assert.equal(app.router.getCurrent().matched?.view, 'end-slate');
@@ -162,7 +221,8 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
     await root.dispatch('sbc-live-ended', { reason: 'broadcast-complete' });
     assert.equal(app.router.getCurrent().path, '/live-tv');
     assert.equal(app.router.getCurrent().matched?.view, 'live-tv');
-    assert.ok(app.store.getState().notifications.some((n) => n.message.includes('Live broadcast ended')));
+    const afterState = app.store.getState();
+    assert.ok(afterState.notifications.some((n) => String(n['message'] ?? '').includes('Live broadcast ended')));
 
     unbind();
   });
@@ -174,7 +234,7 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
     app.deepLinks.capture('/watch/item-1?t=45');
     await root.dispatch('sbc-compliance-action', { kind: 'tos', action: 'accept-tos', tosVersion: '2026-01' });
     assert.equal(app.router.getCurrent().path, '/watch/item-1');
-    assert.equal(app.router.getCurrent().query.t, '45');
+    assert.equal(app.router.getCurrent().query['t'], '45');
 
     await root.dispatch('sbc-compliance-action', { kind: 'session-expired', action: 'reauthenticate' });
     assert.equal(app.router.getCurrent().path, '/auth');

@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   CLOUD_MEDIA_HOST_MAP,
   resolveMediaHostPolicy,
+  type MediaHostProvider,
 } from '../infra/cloudMediaHostSpec.ts';
 
 describe('Cloud-Agnostic Media Origin Host Contract (RFC-002 / RFC-003)', () => {
@@ -23,7 +24,8 @@ describe('Cloud-Agnostic Media Origin Host Contract (RFC-002 / RFC-003)', () => 
   });
 
   it('should expose portable hosting mappings across AWS, GCP, Oracle Cloud, Heroku, Fly.io, and self-hosted', () => {
-    for (const provider of ['aws', 'gcp', 'oracle-cloud', 'heroku', 'fly-io', 'self-hosted']) {
+    const providers: ReadonlyArray<MediaHostProvider> = ['aws', 'gcp', 'oracle-cloud', 'heroku', 'fly-io', 'self-hosted'];
+    for (const provider of providers) {
       assert.ok(CLOUD_MEDIA_HOST_MAP[provider].compute);
       assert.ok(CLOUD_MEDIA_HOST_MAP[provider].tlsEdge);
       assert.ok(CLOUD_MEDIA_HOST_MAP[provider].storage);

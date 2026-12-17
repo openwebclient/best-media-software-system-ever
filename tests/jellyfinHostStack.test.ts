@@ -4,6 +4,29 @@ import * as cdk from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { JellyfinHostStack, UnifiedMediaPlatformStack } from '../infra/index.ts';
 
+interface IamPolicyStatement {
+  Action?: string | ReadonlyArray<string>;
+}
+
+interface IamPolicyResource {
+  Type: 'AWS::IAM::Policy';
+  Properties: {
+    PolicyDocument: {
+      Statement: ReadonlyArray<IamPolicyStatement>;
+    };
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isIamPolicyResource(value: unknown): value is IamPolicyResource {
+  if (!isRecord(value) || value.Type !== 'AWS::IAM::Policy') return false;
+  if (!isRecord(value.Properties) || !isRecord(value.Properties.PolicyDocument)) return false;
+  return Array.isArray(value.Properties.PolicyDocument.Statement);
+}
+
 describe('JellyfinHostStack minimal-cost private AWS CDK synthesis', () => {
   const app = new cdk.App();
   const hostStack = new JellyfinHostStack(app, 'DevJellyfinHostStack', {
@@ -52,8 +75,10 @@ describe('JellyfinHostStack minimal-cost private AWS CDK synthesis', () => {
   });
 
   it('should enforce least-privilege IAM with zero wildcard actions across EC2 and Scheduler roles', () => {
-    const policies = Object.entries(raw.Resources).filter(
-      ([id, res]) => res.Type === 'AWS::IAM::Policy' && !id.startsWith('CustomS3AutoDeleteObjects'),
+    const resources = isRecord(raw) && isRecord(raw.Resources) ? raw.Resources : {};
+    const policies = Object.entries(resources).filter(
+      (entry): entry is [string, IamPolicyResource] =>
+        isIamPolicyResource(entry[1]) && !entry[0].startsWith('CustomS3AutoDeleteObjects'),
     );
     assert.ok(policies.length >= 2);
 

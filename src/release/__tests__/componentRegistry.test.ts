@@ -20,7 +20,7 @@ import {
   resolveComposerComponentRegistry,
 } from '../componentRegistry.ts';
 
-async function emitTempComponentPackages(rootDir, version = '0.1.0') {
+async function emitTempComponentPackages(rootDir: string, version = '0.1.0') {
   for (const spec of COMPONENT_PACKAGE_SPECS) {
     const pkgDir = path.join(rootDir, spec.dirName);
     const distDir = path.join(pkgDir, 'dist');
@@ -49,8 +49,10 @@ describe('Composer Integration with Published @openwebclient Component Packages 
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ name: pkgName, versions }));
     });
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-    const customRegistryUrl = `http://127.0.0.1:${server.address().port}/`;
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => resolve()); });
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    const customRegistryUrl = `http://127.0.0.1:${address.port}/`;
 
     try {
       // 1. Before publishing, composer registry verification reports all 14 missing
@@ -93,7 +95,7 @@ describe('Composer Integration with Published @openwebclient Component Packages 
 
       // 4. Local-file offline mode and provenance helpers work cleanly
       const localMode = await resolveComposerComponentRegistry({ mode: 'local-file' });
-      assert.ok(localMode.dependencies['@openwebclient/all'].startsWith('file:'));
+      assert.ok(localMode.dependencies['@openwebclient/all']?.startsWith('file:'));
 
       const npmrc = renderComposerNpmrc({
         registryUrl: 'https://npm.pkg.github.com',
@@ -106,7 +108,7 @@ describe('Composer Integration with Published @openwebclient Component Packages 
       assert.equal(provenance.scope, '@openwebclient');
       assert.equal(provenance.packages.length, 14);
     } finally {
-      await new Promise((resolve) => server.close(resolve));
+      await new Promise<void>((resolve) => { server.close(() => resolve()); });
       await fs.rm(tempPackagesDir, { recursive: true, force: true });
     }
   });

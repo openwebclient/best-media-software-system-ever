@@ -164,7 +164,7 @@ Optional live/visual verification commands:
 npm run test:e2e
 
 # Refresh intentional visual baselines after an approved UI redesign:
-UPDATE_VISUAL_BASELINES=1 node --test tests/e2eVisual.test.mjs
+UPDATE_VISUAL_BASELINES=1 node --test tests/e2eVisual.test.ts
 
 # Run live wire tests against a real Jellyfin instance:
 JELLYFIN_LIVE_URL=http://127.0.0.1:8096 npm run test:jellyfin-live
