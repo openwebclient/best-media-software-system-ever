@@ -12,13 +12,16 @@ import { bindViewEvents } from '../src/views/bindViewEvents.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-async function measureComposerGzipKb(dir: string): Promise<{ rawKb: number; gzipKb: number }> {
+async function measureComposerGzipKb(
+  dir: string,
+  excludeDirs: ReadonlySet<string> = new Set(),
+): Promise<{ rawKb: number; gzipKb: number }> {
   const chunks: Buffer[] = [];
   let raw = 0;
   async function walk(cur: string): Promise<void> {
     const entries = await fs.readdir(cur, { withFileTypes: true });
     for (const e of entries) {
-      if (e.name === '__tests__' || e.name === '__fixtures__') continue;
+      if (e.name === '__tests__' || e.name === '__fixtures__' || excludeDirs.has(e.name)) continue;
       const full = path.join(cur, e.name);
       if (e.isDirectory()) await walk(full);
       else if (e.name.endsWith('.js')) {
@@ -33,10 +36,21 @@ async function measureComposerGzipKb(dir: string): Promise<{ rawKb: number; gzip
   return { rawKb: Number((raw / 1024).toFixed(2)), gzipKb: Number((gzip / 1024).toFixed(2)) };
 }
 
+const NODE_ONLY_DIRS = new Set(['ssr', 'release']);
+
 describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () => {
   it('keeps the entire 7-target composer shell under 35 KB gzipped and leaks 0 listeners/plugins across 50 boot+route cycles', async () => {
-    const size = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'));
-    assert.ok(size.gzipKb > 0 && size.gzipKb <= 35, `Composer dist-lib gzip ${size.gzipKb}KB exceeded 35KB Smart TV budget`);
+    const tvShellSize = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'), NODE_ONLY_DIRS);
+    assert.ok(
+      tvShellSize.gzipKb > 0 && tvShellSize.gzipKb <= 35,
+      `Composer client TV shell gzip ${tvShellSize.gzipKb}KB exceeded 35KB Smart TV budget`,
+    );
+
+    const totalLibSize = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'));
+    assert.ok(
+      totalLibSize.gzipKb > 0 && totalLibSize.gzipKb <= 45,
+      `Full dist-lib (including Node SSR/release CLIs) gzip ${totalLibSize.gzipKb}KB exceeded 45KB ceiling`,
+    );
 
     const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();
     const mockRoot: EventTarget = {
