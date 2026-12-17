@@ -52,20 +52,21 @@ export function mountMediaViews(
 
   rootContainer.innerHTML = `
     <div class="bmsse-shell" data-nav-layout="${navLayout}" style="padding: ${presentation.safeAreaInsetPx}px;">
-      <sbc-side-nav id="bmsse-nav" layout="${navLayout}"></sbc-side-nav>
-      <main class="bmsse-main">
-        <header class="bmsse-header">
+      <sbc-side-nav id="bmsse-nav" layout="${navLayout}">
+        <div slot="actions" class="bmsse-nav-actions">
           <form id="bmsse-quick-search" class="bmsse-search-form" role="search">
             <input
               id="bmsse-quick-search-input"
               class="bmsse-search-input"
               type="search"
-              placeholder="Search titles, genres, live channels..."
+              placeholder="Search titles, live..."
               aria-label="Search catalog"
             />
           </form>
-          <div class="bmsse-controls">${renderShellControlsHtml()}</div>
-        </header>
+          ${renderShellControlsHtml()}
+        </div>
+      </sbc-side-nav>
+      <main id="bmsse-main" class="bmsse-main" data-active-view="home">
         <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
         <section id="bmsse-view"></section>
         <sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player>
@@ -75,6 +76,7 @@ export function mountMediaViews(
   `;
 
   const navEl = rootContainer.querySelector('#bmsse-nav') as SbcSideNav | null;
+  const mainEl = rootContainer.querySelector('#bmsse-main') as HTMLElement | null;
   const notifsEl = rootContainer.querySelector('#bmsse-notifs') as SbcNotificationCenter | null;
   const viewHost = rootContainer.querySelector('#bmsse-view') as HTMLElement;
   const audioBar = rootContainer.querySelector('#bmsse-audio-bar') as SbcAudioMiniPlayer | null;
@@ -142,6 +144,7 @@ export function mountMediaViews(
       navEl.collapsible = presentation.uiMode === 'mobile';
       navEl.activePath = route.path;
     }
+    mainEl?.setAttribute?.('data-active-view', view);
     if (notifsEl) notifsEl.notifications = state.notifications;
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
 

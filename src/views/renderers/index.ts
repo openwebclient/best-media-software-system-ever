@@ -44,6 +44,7 @@ import {
   renderTosView,
 } from './lifecycleViews.ts';
 
+export { enrichCarouselCardArtwork, resolveCatalogArtworkUrl } from './artworkResolver.ts';
 export type ViewRendererFn = (ctx: ViewRendererContext) => void;
 
 /** Registry mapping router view identifiers to their zero-framework Custom Element renderers. */
