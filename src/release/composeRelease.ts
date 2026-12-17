@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -41,13 +42,6 @@ export async function composeTargetRelease({
   await fs.rm(outDir, { recursive: true, force: true });
   await fs.mkdir(outDir, { recursive: true });
 
-  const rawHtml = await fs.readFile(path.join(repoRoot, 'public', 'index.html'), 'utf8');
-  const bootstrapTag = `<script>${createViteRuntimeBootstrapScript()}</script>`;
-  const html = rawHtml
-    .replace('<!-- __BUILD_ONCE_BOOTSTRAP__ -->', bootstrapTag)
-    .replace('<title>OpenClient Media — Composed Release</title>', `<title>${targetConfig.displayName}</title>`);
-  await fs.writeFile(path.join(outDir, 'index.html'), html, 'utf8');
-
   const rolldownBin = path.join(repoRoot, 'node_modules', '.bin', 'rolldown');
   const entrySource = path.join(repoRoot, 'dist-lib', 'browserEntry.js');
   const outBundle = path.join(outDir, 'browserEntry.js');
@@ -62,6 +56,19 @@ export async function composeTargetRelease({
     'browser',
     '-m',
   ]);
+
+  const bundleBytes = await fs.readFile(outBundle);
+  const bundleHash = createHash('sha256').update(bundleBytes).digest('hex').slice(0, 8);
+  const hashedEntryName = `browserEntry.${bundleHash}.js`;
+  await fs.copyFile(outBundle, path.join(outDir, hashedEntryName));
+
+  const rawHtml = await fs.readFile(path.join(repoRoot, 'public', 'index.html'), 'utf8');
+  const bootstrapTag = `<script>${createViteRuntimeBootstrapScript()}</script>`;
+  const html = rawHtml
+    .replace('<!-- __BUILD_ONCE_BOOTSTRAP__ -->', bootstrapTag)
+    .replace('<title>OpenClient Media — Composed Release</title>', `<title>${targetConfig.displayName}</title>`)
+    .replace("'browserEntry.js'", `'${hashedEntryName}'`);
+  await fs.writeFile(path.join(outDir, 'index.html'), html, 'utf8');
   await fs.writeFile(path.join(outDir, 'openclient-config.js'), renderOpenClientConfigScript({}), 'utf8');
 
   const shakaCandidates = [
@@ -93,7 +100,7 @@ export async function composeTargetRelease({
   const { manifest } = await stampVersionManifest(outDir, { commitSha, ref, appName: `bmsse-${targetId}` });
   const swSource = generateServiceWorkerSource({
     cacheVersion: manifest.releaseId,
-    precacheUrls: ['./', './index.html', './browserEntry.js', './version.json'],
+    precacheUrls: ['./', './index.html', `./${hashedEntryName}`, './version.json'],
   });
   await fs.writeFile(path.join(outDir, 'sw.js'), swSource, 'utf8');
 

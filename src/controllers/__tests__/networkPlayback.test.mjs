@@ -4,17 +4,23 @@ import { createMediaApp } from '../../createMediaApp.ts';
 import { createTargetConfigFixture } from '../../__tests__/fixtures.mjs';
 
 describe('Composer playNetworkUrl action (VLC network links & YouTube)', () => {
-  it('should launch YouTube embeds and proxied VLC streams into playback state and warn when raw RTSP lacks a gateway', async () => {
+  it('should block raw YouTube/RTSP without a gateway (zero iframe hijack) and play both natively when streamGatewayUrl is configured', async () => {
     const app = createMediaApp({
       targetConfig: createTargetConfigFixture(),
       runtimeGlobal: { location: { protocol: 'https:', pathname: '/' } },
     });
 
-    const yt = await app.playNetworkUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-    assert.equal(yt.blocked, false);
-    assert.equal(yt.resolved.strategy, 'youtube-embed');
-    assert.equal(app.playback.getState().playMethod, 'YouTubeEmbed');
-    assert.ok(app.playback.getState().streamUrl?.includes('youtube-nocookie.com/embed/dQw4w9WgXcQ'));
+    const ytBlocked = await app.playNetworkUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    assert.equal(ytBlocked.blocked, true);
+    assert.equal(ytBlocked.reason, 'remux-gateway-required');
+
+    const ytProxied = await app.playNetworkUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ', {
+      streamGatewayUrl: 'http://localhost:8097/stream?url={url}',
+    });
+    assert.equal(ytProxied.blocked, false);
+    assert.equal(ytProxied.resolved.strategy, 'remux-gateway');
+    assert.equal(app.playback.getState().playMethod, 'RemuxGateway');
+    assert.ok(app.playback.getState().streamUrl?.startsWith('http://localhost:8097/stream?url='));
 
     const rawRtsp = await app.playNetworkUrl('rtsp://camera.local:554/live');
     assert.equal(rawRtsp.blocked, true);

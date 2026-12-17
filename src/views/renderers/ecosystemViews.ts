@@ -11,6 +11,7 @@ import type {
   SbcPaywallPlans,
   SbcProfileManager,
   SbcSettingsRouter,
+  SbcSourceLauncher,
   SbcSubtitlePreviewer,
   SbcSyncPlayPanel,
 } from 'shared-browser-client-components';
@@ -20,6 +21,13 @@ import {
   selectProfilesState,
 } from '../../selectors/index.ts';
 import type { ViewRendererContext } from './catalogViews.ts';
+
+export function renderSourceView({ app, viewHost }: ViewRendererContext): void {
+  const launcher = document.createElement('sbc-source-launcher') as SbcSourceLauncher;
+  launcher.deviceContext = app.deviceContext;
+  launcher.eventBus = app.eventBus;
+  viewHost.appendChild(launcher);
+}
 
 export function renderLiveTvView({ app, state, viewHost }: ViewRendererContext): void {
   const liveTv = selectLiveTvState(state);

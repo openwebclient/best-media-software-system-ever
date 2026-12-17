@@ -18,10 +18,13 @@ export function bindEcosystemEvents(
     listeners.push([eventName, wrapped]);
   };
 
-  on<{ action?: string; channelId?: string; programId?: string; timerId?: string; name?: string }>(
+  on<{ action?: string; channelId?: string; streamUrl?: string; programId?: string; timerId?: string; name?: string }>(
     'sbc-livetv-action',
     async (detail) => {
-      if (detail.action === 'tune' && detail.channelId) {
+      if (detail.action === 'tune' && detail.streamUrl) {
+        app.telemetry?.track('livetv:tune', { channelId: detail.channelId, iptv: true });
+        await app.playNetworkUrl(detail.streamUrl, { title: detail.name || detail.channelId });
+      } else if (detail.action === 'tune' && detail.channelId) {
         app.telemetry?.track('livetv:tune', { channelId: detail.channelId });
         await app.playItem(detail.channelId);
       } else if (detail.action === 'record') {

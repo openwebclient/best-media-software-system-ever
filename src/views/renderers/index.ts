@@ -17,6 +17,7 @@ import {
   renderPlansView,
   renderProfilesView,
   renderSettingsView,
+  renderSourceView,
   renderSyncPlayView,
 } from './ecosystemViews.ts';
 import {
@@ -49,6 +50,7 @@ export type ViewRendererFn = (ctx: ViewRendererContext) => void;
 export const VIEW_RENDERERS: Readonly<Record<string, ViewRendererFn>> = Object.freeze({
   home: renderHomeOrBrowse,
   browse: renderHomeOrBrowse,
+  source: renderSourceView,
   libraries: renderLibrariesView,
   details: renderDetailsView,
   'end-slate': renderEndSlateView,

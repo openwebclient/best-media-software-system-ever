@@ -27,7 +27,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit && tsc -p tsconfig.infra.json --noEmit",
     "lint": "npx build-once-spa lint --no-frameworks --root .",
-    "rfc:score": "npx build-once-spa rfc-score --root . --ref v2.6 --base origin/main --format markdown",
+    "rfc:score": "npx build-once-spa rfc-score --root . --ref v2.7 --base origin/main --format markdown",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
     "build:lib": "tsc",
     "build:legacy": "tsc -p tsconfig.legacy.json",
@@ -51,11 +51,11 @@
   },
   "dependencies": {
     "@build-once-spa/runtime-base-path": "^0.1.0",
-    "shared-browser-client-components": "^0.1.4"
+    "shared-browser-client-components": "^0.1.5"
   },
   "devDependencies": {
     "@build-once-spa/cdk-spa-preview": "^0.1.1",
-    "@build-once-spa/deploy-cli": "^0.1.2",
+    "@build-once-spa/deploy-cli": "^0.1.3",
     "@build-once-spa/npm-publisher": "^0.1.0",
     "@build-once-spa/vite": "^0.1.0",
     "@types/node": "^22.10.2",

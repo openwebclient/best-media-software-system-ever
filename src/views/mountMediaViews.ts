@@ -140,7 +140,10 @@ export function mountMediaViews(
     }
 
     if (guideStrip) guideStrip.hidden = view !== 'home';
-    if (navEl) navEl.activePath = route.path;
+    if (navEl) {
+      navEl.collapsible = presentation.uiMode === 'mobile';
+      navEl.activePath = route.path;
+    }
     if (notifsEl) notifsEl.notifications = state.notifications;
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
 
@@ -168,6 +171,12 @@ export function mountMediaViews(
     if ((kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) && !isTyping) {
       kb.preventDefault?.();
       devTools.toggle();
+      return;
+    }
+
+    if (kb.key === 'Escape' && navEl?.menuOpen) {
+      kb.preventDefault?.();
+      navEl.closeMenu();
       return;
     }
 

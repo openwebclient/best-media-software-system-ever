@@ -59,7 +59,7 @@ export function createPlayNetworkUrlAction({
     const label = options.title?.trim()
       || (resolved.youtube ? `YouTube (${resolved.youtube.videoId})` : resolved.rawUrl);
     const itemId = resolved.youtube ? `yt-${resolved.youtube.videoId}` : `net-${resolved.protocol}`;
-    const playMethod = resolved.strategy === 'youtube-embed' ? 'YouTubeEmbed' : 'DirectStream';
+    const playMethod = resolved.strategy === 'remux-gateway' ? 'RemuxGateway' : 'DirectStream';
 
     playback.load(
       {

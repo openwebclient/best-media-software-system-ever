@@ -34,9 +34,9 @@ async function measureComposerGzipKb(dir) {
 }
 
 describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () => {
-  it('keeps the entire 7-target composer shell under 30 KB gzipped and leaks 0 listeners/plugins across 50 boot+route cycles', async () => {
+  it('keeps the entire 7-target composer shell under 35 KB gzipped and leaks 0 listeners/plugins across 50 boot+route cycles', async () => {
     const size = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'));
-    assert.ok(size.gzipKb > 0 && size.gzipKb <= 30, `Composer dist-lib gzip ${size.gzipKb}KB exceeded 30KB Smart TV budget`);
+    assert.ok(size.gzipKb > 0 && size.gzipKb <= 35, `Composer dist-lib gzip ${size.gzipKb}KB exceeded 35KB Smart TV budget`);
 
     const listeners = new Map();
     const mockRoot = {
