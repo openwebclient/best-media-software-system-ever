@@ -11,7 +11,11 @@ import { generateServiceWorkerSource } from 'shared-browser-client-components';
 import { renderOpenClientConfigScript } from '../bootstrap/runtimeConfig.ts';
 import type { TargetConfig } from '../types.ts';
 import { buildComponentRegistryProvenance } from './componentRegistry.ts';
-import { renderTizenConfigXml, renderWebosAppInfo } from './oemManifests.ts';
+import {
+  buildTvLauncherIconPng,
+  renderTizenConfigXml,
+  renderWebosAppInfo,
+} from './oemManifests.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -107,10 +111,13 @@ export async function composeTargetRelease({
   const packagingFiles: string[] = [];
   if (targetConfig.packaging?.format === 'wgt') {
     await fs.writeFile(path.join(outDir, 'config.xml'), renderTizenConfigXml(targetConfig, manifest.releaseId), 'utf8');
-    packagingFiles.push('config.xml');
+    await fs.writeFile(path.join(outDir, 'icon.png'), buildTvLauncherIconPng(117));
+    packagingFiles.push('config.xml', 'icon.png');
   } else if (targetConfig.packaging?.format === 'ipk') {
     await fs.writeFile(path.join(outDir, 'appinfo.json'), renderWebosAppInfo(targetConfig, manifest.releaseId), 'utf8');
-    packagingFiles.push('appinfo.json');
+    await fs.writeFile(path.join(outDir, 'icon.png'), buildTvLauncherIconPng(80));
+    await fs.writeFile(path.join(outDir, 'largeIcon.png'), buildTvLauncherIconPng(130));
+    packagingFiles.push('appinfo.json', 'icon.png', 'largeIcon.png');
   }
 
   return { targetId, outDir, manifest, packagingFiles };

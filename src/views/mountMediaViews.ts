@@ -44,12 +44,15 @@ export function mountMediaViews(
   }
 
   const docEl = rootContainer.ownerDocument?.documentElement ?? null;
-  applyTheme(getActiveTheme().id, undefined, docEl);
+  applyTheme('midnight-cinema', undefined, docEl);
   const presentation = applyDeviceTargetPresentation(app.deviceContext, docEl);
 
+  const navLayout =
+    presentation.uiMode === 'desktop' ? 'top-bar' : presentation.uiMode === 'tv' ? 'rail' : 'drawer';
+
   rootContainer.innerHTML = `
-    <div class="bmsse-shell" style="padding: ${presentation.safeAreaInsetPx}px;">
-      <sbc-side-nav id="bmsse-nav"></sbc-side-nav>
+    <div class="bmsse-shell" data-nav-layout="${navLayout}" style="padding: ${presentation.safeAreaInsetPx}px;">
+      <sbc-side-nav id="bmsse-nav" layout="${navLayout}"></sbc-side-nav>
       <main class="bmsse-main">
         <header class="bmsse-header">
           <form id="bmsse-quick-search" class="bmsse-search-form" role="search">
@@ -57,16 +60,12 @@ export function mountMediaViews(
               id="bmsse-quick-search-input"
               class="bmsse-search-input"
               type="search"
-              placeholder="Search anime, boxing, combat, sci-fi, comics..."
+              placeholder="Search titles, genres, live channels..."
               aria-label="Search catalog"
             />
           </form>
           <div class="bmsse-controls">${renderShellControlsHtml()}</div>
         </header>
-        <div class="bmsse-guide-strip" id="bmsse-guide-strip">
-          <span><strong>Watch immediately:</strong> Press <strong>Play Now</strong> or pick any Anime, Classic Boxing, Combat, Sci-Fi, or Comics/Manga title below.</span>
-          <span class="bmsse-cap-badge" id="bmsse-cap-badge">${presentation.summary}</span>
-        </div>
         <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
         <section id="bmsse-view"></section>
         <sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player>
@@ -80,7 +79,6 @@ export function mountMediaViews(
   const viewHost = rootContainer.querySelector('#bmsse-view') as HTMLElement;
   const audioBar = rootContainer.querySelector('#bmsse-audio-bar') as SbcAudioMiniPlayer | null;
 
-  const guideStrip = rootContainer.querySelector('#bmsse-guide-strip') as HTMLElement | null;
   const devToolsEl = rootContainer.querySelector('#bmsse-devtools') as SbcDevToolsOverlay | null;
   const diagEl = rootContainer.querySelector('#diagnostics');
   const searchForm = rootContainer.querySelector('#bmsse-quick-search') as HTMLFormElement | null;
@@ -139,8 +137,8 @@ export function mountMediaViews(
       docEl.lang = state.settings?.appLanguage || 'en-US';
     }
 
-    if (guideStrip) guideStrip.hidden = view !== 'home';
     if (navEl) {
+      navEl.setAttribute?.('layout', navLayout);
       navEl.collapsible = presentation.uiMode === 'mobile';
       navEl.activePath = route.path;
     }
