@@ -51,6 +51,7 @@ export function mountMediaViews(
     presentation.uiMode === 'desktop' ? 'top-bar' : presentation.uiMode === 'tv' ? 'rail' : 'drawer';
 
   rootContainer.innerHTML = `
+    <a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a>
     <div class="bmsse-shell" data-nav-layout="${navLayout}" style="padding: ${presentation.safeAreaInsetPx}px;">
       <sbc-side-nav id="bmsse-nav" layout="${navLayout}">
         <div slot="actions" class="bmsse-nav-actions">
@@ -168,8 +169,15 @@ export function mountMediaViews(
     const kb = event as KeyboardEvent;
     if (kb.defaultPrevented) return;
 
-    const tag = (kb.target as HTMLElement | null)?.tagName;
-    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    const origin = ((typeof kb.composedPath === 'function' ? kb.composedPath()[0] : null) ?? kb.target) as HTMLElement | null;
+    const tag = (origin?.tagName || '').toUpperCase();
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(origin?.isContentEditable);
+
+    if (kb.key === '/' && !kb.metaKey && !kb.ctrlKey && !kb.altKey && !isTyping) {
+      kb.preventDefault?.();
+      if (app.router.getCurrent().path !== '/search') app.router.navigate('/search');
+      return;
+    }
 
     if ((kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) && !isTyping) {
       kb.preventDefault?.();
@@ -189,7 +197,8 @@ export function mountMediaViews(
       return;
     }
 
-    const keyEvent: KeyEventLike = { key: kb.key, keyCode: kb.keyCode, target: kb.target };
+    if (isTyping) return;
+    const keyEvent: KeyEventLike = { key: kb.key, keyCode: kb.keyCode, target: origin };
     const action = app.inputManager.handleKeyEvent(keyEvent)?.action;
     if (!action) return;
 

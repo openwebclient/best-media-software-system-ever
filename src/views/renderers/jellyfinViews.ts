@@ -9,6 +9,7 @@ import {
   type SbcSetupWizard,
 } from 'shared-browser-client-components';
 import { selectCatalogState, selectSelectedItem } from '../../selectors/index.ts';
+import { resolveCatalogArtworkUrl } from './artworkResolver.ts';
 import type { ViewRendererContext } from './catalogViews.ts';
 
 export function renderMusicView({ viewHost }: ViewRendererContext): void {
@@ -71,8 +72,18 @@ export function renderBooksView({ viewHost }: ViewRendererContext): void {
 export function renderPhotosView({ viewHost }: ViewRendererContext): void {
   const viewer = document.createElement('sbc-photo-viewer') as SbcPhotoViewer;
   viewer.photos = [
-    { id: 'photo-1', title: 'Studio Still 01', url: 'https://assets.example.com/still-01.jpg', resolution: '3840x2160' },
-    { id: 'photo-2', title: 'Studio Still 02', url: 'https://assets.example.com/still-02.jpg', resolution: '3840x2160' },
+    {
+      id: 'photo-1',
+      title: 'Sintel — Key Frame Still',
+      url: resolveCatalogArtworkUrl('feature-001', '') || './artwork/sintel.jpg',
+      resolution: '3840x2160',
+    },
+    {
+      id: 'photo-2',
+      title: 'Tears of Steel — Production Frame',
+      url: resolveCatalogArtworkUrl('scifi-001', '') || './artwork/scifi.jpg',
+      resolution: '3840x2160',
+    },
   ];
   viewHost.appendChild(viewer);
 }

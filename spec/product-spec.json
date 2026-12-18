@@ -1,0 +1,31 @@
+{
+  "schemaVersion": "1.0",
+  "product": "best-media-software-system-ever",
+  "owner": "openwebclient/best-media-software-system-ever",
+  "invariants": [
+    {
+      "id": "SPEC-INT-001",
+      "category": "interaction",
+      "surface": "shell-keyboard-lrud",
+      "promise": "Global keyboard/LRUD listeners resolve Shadow DOM composedPath()[0] so typing in Shadow DOM inputs never triggers DevTools, Back navigation, or spatial focus steal.",
+      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "testTag": "[SPEC-INT-001]"
+    },
+    {
+      "id": "SPEC-INT-002",
+      "category": "interaction",
+      "surface": "search-and-reader-views",
+      "promise": "Search, Books, and Live TV views reuse their mounted component across store updates so search input focus and reader/M3U state are never destroyed mid-interaction.",
+      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "testTag": "[SPEC-INT-002]"
+    },
+    {
+      "id": "SPEC-VIS-001",
+      "category": "visual",
+      "surface": "photos-and-media-views",
+      "promise": "Media views never reference dead example.com placeholder URLs and expose Comics & Manga and Sign In routes in primary navigation.",
+      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "testTag": "[SPEC-VIS-001]"
+    }
+  ]
+}

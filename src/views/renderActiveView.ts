@@ -94,7 +94,22 @@ export function renderActiveView({
   if (playerContext.el) {
     teardownPlayerContext(playerContext, app);
   }
+
+  const mountedView = viewHost.getAttribute?.('data-mounted-view') ?? null;
+  if (mountedView === view && (view === 'search' || view === 'books' || view === 'live-tv')) {
+    if (view === 'search') {
+      const searchEl = viewHost.querySelector('sbc-search-view') as (HTMLElement & { query?: string; results?: unknown[] }) | null;
+      if (searchEl) {
+        const cat = state.catalog;
+        searchEl.results = Array.isArray(cat?.searchResults) ? cat.searchResults : [];
+        return;
+      }
+    }
+    return;
+  }
+
   viewHost.innerHTML = '';
+  viewHost.setAttribute?.('data-mounted-view', view);
 
   const renderer = VIEW_RENDERERS[view as keyof typeof VIEW_RENDERERS];
   if (renderer) {
