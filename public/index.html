@@ -54,11 +54,18 @@
         -moz-osx-font-smoothing: grayscale;
         text-rendering: optimizeLegibility;
         scrollbar-width: thin;
-        scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+        scrollbar-color: var(--bm-scroll-thumb, rgba(255, 255, 255, 0.18)) transparent;
+        --bm-tint-060: rgba(255, 255, 255, 0.06);
+        --bm-tint-080: rgba(255, 255, 255, 0.08);
+        --bm-hud-border: rgba(255, 255, 255, 0.16);
+        --bm-hud-border-soft: rgba(255, 255, 255, 0.14);
+        --bm-hud-rim: rgba(255, 255, 255, 0.08);
       }
       :root[data-theme="light"] {
         color-scheme: light;
         scrollbar-color: rgba(15, 23, 42, 0.24) transparent;
+        --bm-tint-060: rgba(15, 23, 42, 0.06);
+        --bm-tint-080: rgba(15, 23, 42, 0.08);
         --sbc-canvas: #f8fafc !important;
         --sbc-canvas-gradient: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
         --sbc-surface: #ffffff !important;
@@ -208,7 +215,7 @@
         min-height: 36px;
         padding: 0;
         border-radius: 999px;
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        border: 1px solid var(--bm-hud-border, rgba(255, 255, 255, 0.16));
         background: rgba(20, 22, 29, 0.82);
         color: #f5f7fa;
         backdrop-filter: blur(12px);
@@ -332,7 +339,7 @@
         font-weight: 700;
         cursor: pointer;
         touch-action: manipulation;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        box-shadow: inset 0 1px 0 var(--bm-tint-060, rgba(255, 255, 255, 0.06));
       }
       .bmsse-comic-pill.active {
         background: #ffffff;
@@ -356,7 +363,7 @@
         padding: 0.8rem 1.05rem;
         font-size: 0.89rem;
         color: var(--sbc-text, #f5f7fa);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        box-shadow: inset 0 1px 0 var(--bm-tint-080, rgba(255, 255, 255, 0.08));
       }
       #bmsse-view {
         min-width: 0;
@@ -454,11 +461,11 @@
         z-index: 95;
         background: rgba(15, 17, 24, 0.96);
         backdrop-filter: blur(18px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid var(--bm-hud-border-soft, rgba(255, 255, 255, 0.14));
         border-radius: 14px;
         padding: 14px 16px;
         color: var(--sbc-text, #f5f7fa);
-        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 var(--bm-hud-rim, rgba(255, 255, 255, 0.08));
         display: flex;
         flex-direction: column;
         gap: 10px;
@@ -490,7 +497,7 @@
         min-height: 30px;
         padding: 4px 9px;
         border-radius: 7px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        border: 1px solid var(--bm-hud-border-soft, rgba(255, 255, 255, 0.14));
         background: rgba(27, 30, 40, 0.9);
         color: var(--sbc-text, #f5f7fa);
         font-size: 0.75rem;
@@ -504,7 +511,7 @@
         width: 72px;
         background: #0b0c10;
         color: #f5f7fa;
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        border: 1px solid var(--bm-hud-border, rgba(255, 255, 255, 0.16));
         border-radius: 6px;
         padding: 4px 6px;
         font-family: ui-monospace, SFMono-Regular, monospace;

@@ -9,7 +9,7 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict%20Authoring%20%7C%20JS%20%2B%20TS%20Consumers-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
 [![Web Components: 66](https://img.shields.io/badge/Web%20Components-66%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 135 + 5 E2E](https://img.shields.io/badge/Tests-135%20Unit%2FInt%20%2B%205%20E2E-22c55e.svg)](./docs/testing-and-ci.md)
+[![Tests: 150 passing](https://img.shields.io/badge/Tests-150%20passing-22c55e.svg)](./docs/testing-and-ci.md)
 [![Coverage Gate](https://img.shields.io/badge/Coverage-98.6%25%20L%20%7C%2082.7%25%20B%20%7C%2094.9%25%20F-10b981.svg)](./docs/testing-and-ci.md)
 [![Composer Budget: 34.86 KB Gzip](https://img.shields.io/badge/Composer%20Budget-34.86%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 [![RFC Gate: v2.17 (42 Rules)](https://img.shields.io/badge/RFC%20Gate-v2.17%20(42%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
