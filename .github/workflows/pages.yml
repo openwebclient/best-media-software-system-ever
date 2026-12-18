@@ -51,4 +51,4 @@ jobs:
         with:
           node-version: '22.18'
       - name: Verify live origin version.json freshness & headless Chrome hydration
-        run: node scripts/verify-live-origin.mjs --url "https://openwebclient.github.io/best-media-software-system-ever/" --expected-sha "${GITHUB_SHA}" --attempts 12 --interval-ms 5000
+        run: node scripts/verify-live-origin.ts --url "https://openwebclient.github.io/best-media-software-system-ever/" --expected-sha "${GITHUB_SHA}" --attempts 12 --interval-ms 5000

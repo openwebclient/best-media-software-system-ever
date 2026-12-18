@@ -6,7 +6,9 @@
   },
   "include": [
     "src/**/__tests__/**/*.ts",
-    "tests/**/*.ts"
+    "tests/**/*.ts",
+    "scripts/verify-live-origin.ts",
+    "scripts/chromeCdpSmoke.ts"
   ],
   "exclude": ["node_modules", "dist", "dist-lib", "dist-legacy", "cdk.out"]
 }
