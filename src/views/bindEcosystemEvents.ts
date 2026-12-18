@@ -1,39 +1,29 @@
 import type { ProfileRecord } from 'shared-browser-client-components';
 import type { ComposerApp } from '../types.ts';
-import { bindConsumerWebEvents } from './bindConsumerWebEvents.ts';
 import { bindJellyfinEvents } from './bindJellyfinEvents.ts';
-import { bindLifecycleEvents } from './bindLifecycleEvents.ts';
+import { bindLifecycleAndConsumerEvents } from './bindLifecycleAndConsumerEvents.ts';
+import { createEventBinder } from './eventBinder.ts';
 
 export function bindEcosystemEvents(
   app: ComposerApp,
   rootContainer: EventTarget,
   renderView: () => void,
 ): () => void {
-  const listeners: Array<[string, EventListener]> = [];
-  const on = <T>(eventName: string, handler: (detail: T) => void | Promise<void>) => {
-    const wrapped: EventListener = (ev) => {
-      void handler((ev as CustomEvent<T>).detail);
-    };
-    rootContainer.addEventListener(eventName, wrapped);
-    listeners.push([eventName, wrapped]);
-  };
+  const { on, unbind } = createEventBinder(rootContainer, renderView);
 
   on<{ action?: string; channelId?: string; streamUrl?: string; programId?: string; timerId?: string; name?: string }>(
     'sbc-livetv-action',
-    async (detail) => {
-      if (detail.action === 'tune' && detail.streamUrl) {
-        app.telemetry?.track('livetv:tune', { channelId: detail.channelId, iptv: true });
-        await app.playNetworkUrl(detail.streamUrl, { title: detail.name || detail.channelId, isLive: true });
-      } else if (detail.action === 'tune' && detail.channelId) {
-        app.telemetry?.track('livetv:tune', { channelId: detail.channelId });
-        await app.playItem(detail.channelId);
-      } else if (detail.action === 'record') {
-        await app.scheduleRecording(detail);
-      } else if (detail.action === 'cancel-timer' && detail.timerId) {
-        await app.cancelRecording(detail.timerId);
-      }
-      renderView();
+    async (d) => {
+      if (d.action === 'tune' && d.streamUrl) {
+        app.telemetry?.track('livetv:tune', { channelId: d.channelId, iptv: true });
+        await app.playNetworkUrl(d.streamUrl, { title: d.name || d.channelId, isLive: true });
+      } else if (d.action === 'tune' && d.channelId) {
+        app.telemetry?.track('livetv:tune', { channelId: d.channelId });
+        await app.playItem(d.channelId);
+      } else if (d.action === 'record') await app.scheduleRecording(d);
+      else if (d.action === 'cancel-timer' && d.timerId) await app.cancelRecording(d.timerId);
     },
+    true,
   );
 
   on<{ action?: string; groupId?: string }>('sbc-syncplay-action', async ({ action, groupId }) => {
@@ -50,85 +40,57 @@ export function bindEcosystemEvents(
       await app.syncPlay.sendCommand(action);
       app.telemetry?.track('syncplay:command', { command: action });
     }
-    renderView();
-  });
+  }, true);
 
-  on<{ command?: string }>('sbc-audio-action', (detail) => {
-    const cmd = detail.command;
-    if (cmd === 'toggle-play') app.audioQueue.togglePlay();
-    else if (cmd === 'next') app.audioQueue.next();
-    else if (cmd === 'prev') app.audioQueue.prev();
-    else if (cmd === 'shuffle') app.audioQueue.toggleShuffle();
-    else if (cmd === 'repeat') app.audioQueue.cycleRepeat();
-    app.telemetry?.track('audio:command', { command: cmd });
-    renderView();
-  });
+  on<{ command?: string }>('sbc-audio-action', ({ command }) => {
+    if (command === 'toggle-play') app.audioQueue.togglePlay();
+    else if (command === 'next') app.audioQueue.next();
+    else if (command === 'prev') app.audioQueue.prev();
+    else if (command === 'shuffle') app.audioQueue.toggleShuffle();
+    else if (command === 'repeat') app.audioQueue.cycleRepeat();
+    app.telemetry?.track('audio:command', { command });
+  }, true);
 
-  on<{ action?: string; itemId?: string }>('sbc-download-action', (detail) => {
-    if (detail.action === 'remove' && detail.itemId) {
-      app.downloads.removeDownload(detail.itemId);
-      app.telemetry?.track('downloads:remove', { itemId: detail.itemId });
+  on<{ action?: string; itemId?: string }>('sbc-download-action', (d) => {
+    if (d.action === 'remove' && d.itemId) {
+      app.downloads.removeDownload(d.itemId);
+      app.telemetry?.track('downloads:remove', { itemId: d.itemId });
     }
-    renderView();
-  });
+  }, true);
 
-  on<{ action?: string; sessionId?: string; command?: string }>('sbc-cast-action', async (detail) => {
-    if (detail.action === 'select' && detail.sessionId) {
-      app.cast.selectTarget(detail.sessionId);
-      app.telemetry?.track('cast:select', { sessionId: detail.sessionId });
-    } else if (detail.action === 'command' && detail.command) {
-      await app.cast.sendCommand(detail.command);
-      app.telemetry?.track('cast:command', {
-        sessionId: detail.sessionId,
-        command: detail.command,
-      });
+  on<{ action?: string; sessionId?: string; command?: string }>('sbc-cast-action', async (d) => {
+    if (d.action === 'select' && d.sessionId) {
+      app.cast.selectTarget(d.sessionId);
+      app.telemetry?.track('cast:select', { sessionId: d.sessionId });
+    } else if (d.action === 'command' && d.command) {
+      await app.cast.sendCommand(d.command);
+      app.telemetry?.track('cast:command', { sessionId: d.sessionId, command: d.command });
     }
-    renderView();
-  });
+  }, true);
 
-  on<{ action?: string }>('sbc-admin-action', async (detail) => {
-    if (detail.action === 'refresh-library') await app.triggerLibraryScan();
-    renderView();
-  });
+  on<{ action?: string }>('sbc-admin-action', async (d) => {
+    if (d.action === 'refresh-library') await app.triggerLibraryScan();
+  }, true);
 
-  on<{ action?: string; profileId?: string; profile?: ProfileRecord }>(
-    'sbc-profile-manage',
-    async ({ action, profileId, profile }) => {
-      if (action === 'select' && profileId) await app.selectProfile(profileId);
-      else if (action === 'create' && profile?.name) await app.upsertProfile(profile);
-      else if (action === 'remove' && profileId) await app.removeProfile(profileId);
-      renderView();
-    },
-  );
+  on<{ action?: string; profileId?: string; profile?: ProfileRecord }>('sbc-profile-manage', async ({ action, profileId, profile }) => {
+    if (action === 'select' && profileId) await app.selectProfile(profileId);
+    else if (action === 'create' && profile?.name) await app.upsertProfile(profile);
+    else if (action === 'remove' && profileId) await app.removeProfile(profileId);
+  }, true);
 
-  on<{ pin?: string }>('sbc-pin-verify', (detail) => {
-    app.verifyMaturityPin(detail.pin ?? '');
-    renderView();
-  });
+  on<{ pin?: string }>('sbc-pin-verify', (d) => { app.verifyMaturityPin(d.pin ?? ''); }, true);
 
-  on<{ mode?: string; email?: string; password?: string; code?: string }>(
-    'sbc-auth-submit',
-    async (detail) => {
-      await app.submitAuth(detail);
-      renderView();
-    },
-  );
+  on<{ mode?: string; email?: string; password?: string; code?: string }>('sbc-auth-submit', async (d) => {
+    await app.submitAuth(d);
+  }, true);
 
-  on<{ planId?: string }>('sbc-plan-select', (detail) => {
-    if (detail.planId) app.selectPlan(detail.planId);
-    renderView();
-  });
+  on<{ planId?: string }>('sbc-plan-select', (d) => { if (d.planId) app.selectPlan(d.planId); }, true);
 
-  const unbindLifecycle = bindLifecycleEvents(app, rootContainer, renderView);
-  const unbindJellyfin = bindJellyfinEvents(app, rootContainer, renderView);
-  const unbindConsumerWeb = bindConsumerWebEvents(app, rootContainer, renderView);
+  const unbindAll = [
+    bindLifecycleAndConsumerEvents(app, rootContainer, renderView),
+    bindJellyfinEvents(app, rootContainer, renderView),
+    unbind,
+  ];
 
-  return function unbindEcosystemEvents(): void {
-    unbindConsumerWeb();
-    unbindJellyfin();
-    unbindLifecycle();
-    for (const [eventName, handler] of listeners) {
-      rootContainer.removeEventListener(eventName, handler);
-    }
-  };
+  return () => { for (const fn of unbindAll) fn(); };
 }

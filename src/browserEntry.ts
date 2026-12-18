@@ -8,17 +8,9 @@ import {
   DEFAULT_THEME_ID,
   runA11yAudit,
 } from 'shared-browser-client-components';
-
-import {
-  resolveRuntimeBootConfig,
-  type OpenClientRuntimeConfig,
-} from './bootstrap/runtimeConfig.ts';
+import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
 import { createMediaApp } from './createMediaApp.ts';
-import {
-  applySsrInitialState,
-  readSsrInitialState,
-  type SsrInitialStatePayload,
-} from './ssr/hydrateInitialState.ts';
+import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from './ssr/hydrateInitialState.ts';
 import type { ComposedBackendAdapter, TargetConfig } from './types.ts';
 import { mountMediaViews } from './views/index.ts';
 
@@ -28,6 +20,7 @@ declare global {
   }
 }
 
+const TV_TARGETS = new Set(['tizen', 'webos', 'vidaa', 'playstation', 'xbox']);
 let unmountViews: (() => void) | null = null;
 let stopApp: (() => void) | null = null;
 let cachedTargetConfig: TargetConfig | null = null;
@@ -35,40 +28,20 @@ let pendingSsrState: SsrInitialStatePayload | null = null;
 let activeMode = 'jellyfin';
 let activeServerOverride: string | null = null;
 
-function buildRuntimeTargetConfig(base: TargetConfig, nextTargetId: string): TargetConfig {
-  const isTvOrConsole = ['tizen', 'webos', 'vidaa', 'playstation', 'xbox'].includes(nextTargetId);
-
+function withTarget(base: TargetConfig, targetId: string): TargetConfig {
+  const isTv = TV_TARGETS.has(targetId);
   return {
     ...base,
-    targetId: nextTargetId,
-    deviceOverrides: {
-      ...(base.deviceOverrides ?? {}),
-      safeAreaInsetPx: isTvOrConsole ? 32 : 0,
-    },
-    featureFlags: {
-      ...(base.featureFlags ?? {}),
-      virtualKeyboard: isTvOrConsole,
-    },
+    targetId,
+    deviceOverrides: { ...(base.deviceOverrides ?? {}), safeAreaInsetPx: isTv ? 32 : 0 },
+    featureFlags: { ...(base.featureFlags ?? {}), virtualKeyboard: isTv },
   };
 }
 
-function createSelectedBackend(
-  mode: string,
-  serverOverride: string | null,
-): ComposedBackendAdapter {
-  if (mode === 'jellyfin-live') {
-    return createJellyfinBackendAdapter({
-      serverUrl: serverOverride || 'http://localhost:8096',
-    });
-  }
-  if (mode === 'ott-live') {
-    return createStreamingOttBackendAdapter({
-      baseUrl: serverOverride || 'https://api.ott.example.com',
-    });
-  }
-  return createInMemoryBackendAdapter({
-    flavor: mode === 'ott' ? 'ott' : 'jellyfin',
-  });
+function createSelectedBackend(mode: string, serverUrl: string | null): ComposedBackendAdapter {
+  if (mode === 'jellyfin-live') return createJellyfinBackendAdapter({ serverUrl: serverUrl || 'http://localhost:8096' });
+  if (mode === 'ott-live') return createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' });
+  return createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
 }
 
 async function startWithMode(
@@ -76,59 +49,46 @@ async function startWithMode(
   serverOverride: string | null = null,
   announceKind?: 'target' | 'backend',
 ): Promise<void> {
-  if (unmountViews) unmountViews();
-  if (stopApp) stopApp();
+  unmountViews?.();
+  stopApp?.();
   if (!cachedTargetConfig) return;
 
   activeMode = mode;
   activeServerOverride = serverOverride;
-  const backend = createSelectedBackend(mode, serverOverride);
-  const app = createMediaApp({ targetConfig: cachedTargetConfig, backend });
-  const handle = await app.boot();
-  stopApp = handle.stop;
+  const app = createMediaApp({ targetConfig: cachedTargetConfig, backend: createSelectedBackend(mode, serverOverride) });
+  stopApp = (await app.boot()).stop;
 
-  if (pendingSsrState && pendingSsrState.backendMode === mode) {
+  if (pendingSsrState?.backendMode === mode) {
     applySsrInitialState(app.store, pendingSsrState);
-    if (document.documentElement) {
-      document.documentElement.dataset['ssrHydrated'] = '1';
-    }
+    if (document.documentElement) document.documentElement.dataset['ssrHydrated'] = '1';
     pendingSsrState = null;
   }
 
   const pres = applyDeviceTargetPresentation(app.deviceContext);
-  if (announceKind === 'target') {
-    app.store.dispatch('NOTIFICATION/PUSH', { message: `Device target: ${pres.summary}` });
-  } else if (announceKind === 'backend') {
+  if (announceKind) {
     app.store.dispatch('NOTIFICATION/PUSH', {
-      message: `Switched source: ${mode === 'ott' ? 'Streaming OTT' : 'Jellyfin Server'}`,
+      message: announceKind === 'target'
+        ? `Device target: ${pres.summary}`
+        : `Switched source: ${mode === 'ott' ? 'Streaming OTT' : 'Jellyfin Server'}`,
     });
   }
 
   const root = document.getElementById('app');
   if (root) {
     unmountViews = mountMediaViews(app, root, {
-      onSwitchBackend: (nextMode: string) => {
-        void startWithMode(nextMode, null, 'backend');
-      },
-      onSwitchTarget: (nextTargetId: string) => {
+      onSwitchBackend: (nextMode) => { void startWithMode(nextMode, null, 'backend'); },
+      onSwitchTarget: (nextTargetId) => {
         if (!cachedTargetConfig) return;
-        cachedTargetConfig = buildRuntimeTargetConfig(cachedTargetConfig, nextTargetId);
+        cachedTargetConfig = withTarget(cachedTargetConfig, nextTargetId);
         void startWithMode(activeMode, activeServerOverride, 'target');
       },
     });
   }
 
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('a11y') === '1') {
-    const report = runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true });
-    let el = document.getElementById('openclient-a11y-report');
-    if (!el) {
-      el = document.createElement('pre');
-      el.id = 'openclient-a11y-report';
-      el.hidden = true;
-      document.body.appendChild(el);
-    }
-    el.textContent = JSON.stringify(report);
+  if (new URLSearchParams(window.location.search).get('a11y') === '1') {
+    const el = document.getElementById('openclient-a11y-report') ?? Object.assign(document.createElement('pre'), { id: 'openclient-a11y-report', hidden: true });
+    if (!el.parentNode) document.body.appendChild(el);
+    el.textContent = JSON.stringify(runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true }));
   }
 }
 
@@ -139,27 +99,24 @@ async function bootstrapBrowserApp(): Promise<void> {
   } else {
     const targetUrl = resolveStaticAssetUrl('/release-target.json');
     const res = await fetch(targetUrl);
-    if (!res.ok) {
-      throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
-    }
+    if (!res.ok) throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
     cachedTargetConfig = (await res.json()) as TargetConfig;
   }
 
-  const injected = window.__OPENCLIENT_CONFIG__ ?? null;
+  const urlParams = new URLSearchParams(window.location.search);
   const bootConfig = resolveRuntimeBootConfig({
     search: window.location.search,
     origin: window.location.origin,
-    injectedConfig: injected,
+    injectedConfig: window.__OPENCLIENT_CONFIG__ ?? null,
     ssrBackendMode: pendingSsrState?.backendMode ?? null,
   });
-  const urlParams = new URLSearchParams(window.location.search);
-  applyTheme(urlParams.get('theme') || DEFAULT_THEME_ID);
 
+  applyTheme(urlParams.get('theme') || DEFAULT_THEME_ID);
   const requestedTarget = urlParams.get('target');
   if (requestedTarget && cachedTargetConfig) {
-    cachedTargetConfig = buildRuntimeTargetConfig(cachedTargetConfig, requestedTarget);
-  } else if (bootConfig.uiMode === 'tv' && cachedTargetConfig && cachedTargetConfig.targetId === 'desktop-web') {
-    cachedTargetConfig = buildRuntimeTargetConfig(cachedTargetConfig, 'tizen');
+    cachedTargetConfig = withTarget(cachedTargetConfig, requestedTarget);
+  } else if (bootConfig.uiMode === 'tv' && cachedTargetConfig?.targetId === 'desktop-web') {
+    cachedTargetConfig = withTarget(cachedTargetConfig, 'tizen');
   }
 
   await startWithMode(bootConfig.mode, bootConfig.serverUrl);
@@ -167,8 +124,6 @@ async function bootstrapBrowserApp(): Promise<void> {
 
 bootstrapBrowserApp().catch((err: unknown) => {
   const root = document.getElementById('app');
-  if (root) {
-    root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
-  }
+  if (root) root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
   console.error(err);
 });

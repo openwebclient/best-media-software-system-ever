@@ -1,27 +1,14 @@
 import {
-  applyDeviceTargetPresentation,
-  applyTheme,
-  createOpsSignalsClient,
-  createSpatialDomNavigator,
-  getActiveTheme,
-  getComponentMemoryStats,
-  getDefaultViewportReclaimer,
-  type KeyEventLike,
-  type SbcAudioMiniPlayer,
-  type SbcDevToolsOverlay,
-  type SbcNotificationCenter,
-  type SbcSideNav,
+  applyDeviceTargetPresentation, applyTheme, createOpsSignalsClient, createSpatialDomNavigator,
+  getActiveTheme, getComponentMemoryStats, getDefaultViewportReclaimer,
+  type SbcAudioMiniPlayer, type SbcDevToolsOverlay, type SbcNotificationCenter, type SbcSideNav,
 } from 'shared-browser-client-components';
 import { buildNavItems } from '../routes.ts';
 import type { ComposerApp } from '../types.ts';
 import { bindViewEvents } from './bindViewEvents.ts';
+import { createShellKeyHandler, pushNotification } from './eventBinder.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
-import {
-  renderActiveView,
-  teardownPlayerContext,
-  type PlayerMountContext,
-} from './renderActiveView.ts';
-import { renderShellControlsHtml } from './renderShellControls.ts';
+import { renderActiveView, teardownPlayerContext, type PlayerMountContext } from './renderActiveView.ts';
 
 /** Shell mounting options for runtime backend/target switching and keyboard listener attachment. */
 export interface MountMediaViewsOptions {
@@ -29,6 +16,8 @@ export interface MountMediaViewsOptions {
   onSwitchTarget?: ((nextTargetId: string) => void) | null;
   windowRef?: Pick<Window, 'addEventListener' | 'removeEventListener'> | null;
 }
+
+const APP_ID = 'best-media-software-system-ever';
 
 export function mountMediaViews(
   app: ComposerApp,
@@ -46,88 +35,51 @@ export function mountMediaViews(
   const docEl = rootContainer.ownerDocument?.documentElement ?? null;
   applyTheme('midnight-cinema', undefined, docEl);
   const presentation = applyDeviceTargetPresentation(app.deviceContext, docEl);
+  const navLayout = presentation.uiMode === 'desktop' ? 'top-bar' : presentation.uiMode === 'tv' ? 'rail' : 'drawer';
 
-  const navLayout =
-    presentation.uiMode === 'desktop' ? 'top-bar' : presentation.uiMode === 'tv' ? 'rail' : 'drawer';
+  rootContainer.innerHTML = `<a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a><div class="bmsse-shell" data-nav-layout="${navLayout}" style="padding: ${presentation.safeAreaInsetPx}px;"><sbc-side-nav id="bmsse-nav" layout="${navLayout}"><div slot="actions" class="bmsse-nav-actions"><form id="bmsse-quick-search" class="bmsse-search-form" role="search"><input id="bmsse-quick-search-input" class="bmsse-search-input" type="search" placeholder="Search titles, live..." aria-label="Search catalog" /></form><span class="bmsse-sr-only"><sbc-app-version></sbc-app-version></span><sbc-devtools-overlay id="bmsse-devtools" compact></sbc-devtools-overlay></div></sbc-side-nav><main id="bmsse-main" class="bmsse-main" data-active-view="home"><sbc-notification-center id="bmsse-notifs"></sbc-notification-center><section id="bmsse-view"></section><sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player><pre id="diagnostics" class="bmsse-sr-only"></pre></main></div>`;
 
-  rootContainer.innerHTML = `
-    <a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a>
-    <div class="bmsse-shell" data-nav-layout="${navLayout}" style="padding: ${presentation.safeAreaInsetPx}px;">
-      <sbc-side-nav id="bmsse-nav" layout="${navLayout}">
-        <div slot="actions" class="bmsse-nav-actions">
-          <form id="bmsse-quick-search" class="bmsse-search-form" role="search">
-            <input
-              id="bmsse-quick-search-input"
-              class="bmsse-search-input"
-              type="search"
-              placeholder="Search titles, live..."
-              aria-label="Search catalog"
-            />
-          </form>
-          ${renderShellControlsHtml()}
-        </div>
-      </sbc-side-nav>
-      <main id="bmsse-main" class="bmsse-main" data-active-view="home">
-        <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
-        <section id="bmsse-view"></section>
-        <sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player>
-        <pre id="diagnostics" class="bmsse-sr-only"></pre>
-      </main>
-    </div>
-  `;
+  const q = <T extends Element>(sel: string): T | null => rootContainer.querySelector(sel) as T | null;
+  const navEl = q<SbcSideNav>('#bmsse-nav');
+  const mainEl = q<HTMLElement>('#bmsse-main');
+  const notifsEl = q<SbcNotificationCenter>('#bmsse-notifs');
+  const viewHost = q<HTMLElement>('#bmsse-view') as HTMLElement;
 
-  const navEl = rootContainer.querySelector('#bmsse-nav') as SbcSideNav | null;
-  const mainEl = rootContainer.querySelector('#bmsse-main') as HTMLElement | null;
-  const notifsEl = rootContainer.querySelector('#bmsse-notifs') as SbcNotificationCenter | null;
-  const viewHost = rootContainer.querySelector('#bmsse-view') as HTMLElement;
-  const audioBar = rootContainer.querySelector('#bmsse-audio-bar') as SbcAudioMiniPlayer | null;
-
-  const devToolsEl = rootContainer.querySelector('#bmsse-devtools') as SbcDevToolsOverlay | null;
-  const diagEl = rootContainer.querySelector('#diagnostics');
-  const searchForm = rootContainer.querySelector('#bmsse-quick-search') as HTMLFormElement | null;
-  const searchInput = rootContainer.querySelector('#bmsse-quick-search-input') as HTMLInputElement | null;
+  const audioBar = q<SbcAudioMiniPlayer>('#bmsse-audio-bar');
+  const devToolsEl = q<SbcDevToolsOverlay>('#bmsse-devtools');
+  const diagEl = q('#diagnostics');
+  const searchForm = q<HTMLFormElement>('#bmsse-quick-search');
+  const searchInput = q<HTMLInputElement>('#bmsse-quick-search-input');
 
   const onQuickSearch = (e: Event): void => {
     e.preventDefault();
-    const q = searchInput?.value.trim() || '';
     app.router.navigate('/search');
-    void app.searchCatalog(q);
+    void app.searchCatalog(searchInput?.value.trim() || '');
   };
   searchForm?.addEventListener('submit', onQuickSearch);
 
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
   const spatialNav = createSpatialDomNavigator({ rootContainer, eventBus: app.eventBus });
+  const getMem = () => ({ ...getComponentMemoryStats(), ...getDefaultViewportReclaimer().getStats() });
 
   const signalsMeta = rootContainer.ownerDocument?.querySelector?.('meta[name="ops-signals-url"]')?.getAttribute('content')?.trim();
   const isHttps = typeof window !== 'undefined' && window.location?.protocol === 'https:';
   const opsSignals = createOpsSignalsClient({
-    app: 'best-media-software-system-ever',
-    targetId: app.deviceContext.targetId,
+    app: APP_ID, targetId: app.deviceContext.targetId,
     endpointUrl: isHttps && signalsMeta ? signalsMeta : null,
-    batchSize: 5,
-    flushIntervalMs: 8000,
-    attachBrowserListeners: isHttps,
+    batchSize: 5, flushIntervalMs: 8000, attachBrowserListeners: isHttps,
   });
 
   const devTools = mountDevToolsAndAutomation(app, rootContainer, {
     overlayEl: devToolsEl,
     getCapabilitySummary: () => `${presentation.summary} · ${app.backend.label ?? app.backend.id}`,
     getTelemetrySnapshot: () => ({
-      uiMode: presentation.uiMode,
-      theme: getActiveTheme().id,
-      memory: { ...getComponentMemoryStats(), ...getDefaultViewportReclaimer().getStats() },
-      opsSignals: opsSignals.getSnapshot(),
+      uiMode: presentation.uiMode, theme: getActiveTheme().id, memory: getMem(), opsSignals: opsSignals.getSnapshot(),
     }),
-    onSelectTheme: (themeId) => {
-      const t = applyTheme(themeId, undefined, docEl);
-      app.store.dispatch('NOTIFICATION/PUSH', { message: `Theme: ${t.label}` });
-    },
-    onSelectTarget: onSwitchTarget,
-    onSelectBackend: onSwitchBackend,
-    onToggleOpen: (open, overlay) => {
-      spatialNav.setFocusTrap(open ? overlay.shadowRoot : null);
-    },
+    onSelectTheme: (themeId) => { pushNotification(app, `Theme: ${applyTheme(themeId, undefined, docEl).label}`); },
+    onSelectTarget: onSwitchTarget, onSelectBackend: onSwitchBackend,
+    onToggleOpen: (open, overlay) => { spatialNav.setFocusTrap(open ? overlay.shadowRoot : null); },
   });
 
   function renderView(): void {
@@ -139,12 +91,12 @@ export function mountMediaViews(
       docEl.dir = state.settings?.textDirection || 'ltr';
       docEl.lang = state.settings?.appLanguage || 'en-US';
     }
-
     if (navEl) {
       navEl.setAttribute?.('layout', navLayout);
       navEl.collapsible = presentation.uiMode === 'mobile';
       navEl.activePath = route.path;
     }
+
     mainEl?.setAttribute?.('data-active-view', view);
     if (notifsEl) notifsEl.notifications = state.notifications;
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
@@ -152,74 +104,23 @@ export function mountMediaViews(
     renderActiveView({ app, view, route, state, viewHost, playerContext });
     opsSignals.recordRouteView(route.path);
 
-    const memStats = getComponentMemoryStats();
-    const reclaimStats = getDefaultViewportReclaimer().getStats();
-    opsSignals.recordMemorySnapshot({ mountedComponents: memStats.mountedCount, reclaimedRegions: reclaimStats.reclaimedCount });
+    const mem = getMem();
+    opsSignals.recordMemorySnapshot({ mountedComponents: mem.mountedCount, reclaimedRegions: mem.reclaimedCount });
 
     if (diagEl) {
       diagEl.textContent = JSON.stringify({
-        app: 'best-media-software-system-ever', targetId: app.deviceContext.targetId,
-        backendId: app.backend.id, route: route.path, view,
+        app: APP_ID, targetId: app.deviceContext.targetId, backendId: app.backend.id, route: route.path, view,
       }, null, 2);
     }
     devTools.sync();
   }
 
-  const handleKeyDown: EventListener = (event) => {
-    const kb = event as KeyboardEvent;
-    if (kb.defaultPrevented) return;
-
-    const origin = ((typeof kb.composedPath === 'function' ? kb.composedPath()[0] : null) ?? kb.target) as HTMLElement | null;
-    const tag = (origin?.tagName || '').toUpperCase();
-    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || Boolean(origin?.isContentEditable);
-
-    if (kb.key === '/' && !kb.metaKey && !kb.ctrlKey && !kb.altKey && !isTyping) {
-      kb.preventDefault?.();
-      if (app.router.getCurrent().path !== '/search') app.router.navigate('/search');
-      return;
-    }
-
-    if ((kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) && !isTyping) {
-      kb.preventDefault?.();
-      devTools.toggle();
-      return;
-    }
-
-    if (kb.key === 'Escape' && navEl?.menuOpen) {
-      kb.preventDefault?.();
-      navEl.closeMenu();
-      return;
-    }
-
-    if (kb.key === 'Escape' && devTools.isOpen()) {
-      kb.preventDefault?.();
-      devTools.close();
-      return;
-    }
-
-    if (isTyping) return;
-    const keyEvent: KeyEventLike = { key: kb.key, keyCode: kb.keyCode, target: origin };
-    const action = app.inputManager.handleKeyEvent(keyEvent)?.action;
-    if (!action) return;
-
-    if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
-      kb.preventDefault?.();
-      spatialNav.move(action);
-    } else if (action === 'back') {
-      if (devTools.isOpen()) devTools.close();
-      else if (app.router.getCurrent().path !== '/') app.router.navigate('/');
-    }
-  };
-
-  const handlePageHide: EventListener = () => teardownPlayerContext(playerContext, app);
-  const handlePageShow: EventListener = () => {
-    app.router.resolveCurrent();
-    renderView();
-  };
-
-  windowRef?.addEventListener?.('keydown', handleKeyDown);
-  windowRef?.addEventListener?.('pagehide', handlePageHide);
-  windowRef?.addEventListener?.('pageshow', handlePageShow);
+  const winListeners: ReadonlyArray<readonly [string, EventListener]> = [
+    ['keydown', createShellKeyHandler({ app, navEl, devTools, spatialNav })],
+    ['pagehide', () => teardownPlayerContext(playerContext, app)],
+    ['pageshow', () => { app.router.resolveCurrent(); renderView(); }],
+  ];
+  for (const [ev, fn] of winListeners) windowRef?.addEventListener?.(ev, fn);
 
   const unbindEvents = bindViewEvents(app, rootContainer, renderView);
   const unsubRouter = app.router.subscribe(renderView);
@@ -227,9 +128,7 @@ export function mountMediaViews(
   renderView();
 
   return () => {
-    windowRef?.removeEventListener?.('keydown', handleKeyDown);
-    windowRef?.removeEventListener?.('pagehide', handlePageHide);
-    windowRef?.removeEventListener?.('pageshow', handlePageShow);
+    for (const [ev, fn] of winListeners) windowRef?.removeEventListener?.(ev, fn);
     teardownPlayerContext(playerContext, app);
     searchForm?.removeEventListener('submit', onQuickSearch);
 

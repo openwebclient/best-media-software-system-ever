@@ -27,7 +27,7 @@
   "scripts": {
     "typecheck": "tsc && tsc -p tsconfig.infra.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-gov lint --no-frameworks --root .",
-    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.11 --base origin/main --format markdown",
+    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.12 --base origin/main --format markdown",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
     "build:lib": "tsc",
     "build:legacy": "tsc -p tsconfig.legacy.json",
@@ -44,7 +44,7 @@
     "registry:sync": "node scripts/sync-component-registry.ts",
     "test:coverage": "npm run build:lib && node --test --experimental-test-coverage '--test-coverage-include=src/**' '--test-coverage-exclude=**/__tests__/**' '--test-coverage-exclude=**/__fixtures__/**' src/__tests__/*.test.ts src/bootstrap/__tests__/*.test.ts src/controllers/__tests__/*.test.ts src/initApp/__tests__/*.test.ts src/live/__tests__/*.test.ts src/playback/__tests__/*.test.ts src/release/__tests__/*.test.ts src/selectors/__tests__/*.test.ts src/ssr/__tests__/*.test.ts src/views/__tests__/*.test.ts tests/composer.test.ts tests/animePlaybackLiveIntegration.test.ts tests/jellyfinDropinBundle.test.ts tests/liveJellyfinIntegration.test.ts tests/liveStreamingChatIntegration.test.ts tests/securityPlaneIntegration.test.ts tests/tvPerformanceBudget.test.ts",
     "test:coverage:gate": "npm run build:lib && npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**' --exclude '**/__tests__/**,**/__fixtures__/**' --tests 'src/__tests__/*.test.ts,src/bootstrap/__tests__/*.test.ts,src/controllers/__tests__/*.test.ts,src/initApp/__tests__/*.test.ts,src/live/__tests__/*.test.ts,src/playback/__tests__/*.test.ts,src/release/__tests__/*.test.ts,src/selectors/__tests__/*.test.ts,src/ssr/__tests__/*.test.ts,src/views/__tests__/*.test.ts,tests/composer.test.ts,tests/animePlaybackLiveIntegration.test.ts,tests/jellyfinDropinBundle.test.ts,tests/liveJellyfinIntegration.test.ts,tests/liveOttIntegration.test.ts,tests/liveStreamingChatIntegration.test.ts,tests/securityPlaneIntegration.test.ts,tests/tvPerformanceBudget.test.ts'",
-    "test:e2e": "npm run build && node --test --test-reporter=spec tests/liveEdge.test.ts tests/e2eVisual.test.ts tests/ssrChromiumHydration.test.ts",
+    "test:e2e": "npm run build && node --test --test-concurrency=1 --test-reporter=spec tests/liveEdge.test.ts tests/e2eVisual.test.ts tests/ssrChromiumHydration.test.ts",
     "test:jellyfin-live": "node --test --test-reporter=spec tests/liveJellyfinIntegration.test.ts",
     "test:cdk": "node --test --test-reporter=spec tests/jellyfinHostStack.test.ts",
     "bench:tv": "npm run build:lib && node --test --test-reporter=spec tests/tvPerformanceBudget.test.ts",
