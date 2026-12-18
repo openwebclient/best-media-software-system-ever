@@ -200,7 +200,7 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
     }
   });
 
-  it('[SPEC-LAY-001][SPEC-VIS-003] verifies live bidirectional resize (1280 -> 768 -> 390 -> 1280 -> 1440) and element-level box containment', async (t) => {
+  it('[SPEC-LAY-001][SPEC-VIS-003] verifies live bidirectional resize (1280 -> 768 -> 390 -> 1280 -> 1480) and element-level box containment', async (t) => {
     const chromePath = findSystemChromeExecutable();
     if (!chromePath) {
       t.diagnostic('Chrome binary unavailable; skipping live bidirectional resize containment check.');

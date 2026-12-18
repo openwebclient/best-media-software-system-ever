@@ -25,7 +25,7 @@ const CHROME_BINS: readonly string[] = [
   process.env['CHROME_PATH'] ?? '', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
   '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].filter(Boolean);
-const RESIZE_SEQUENCE: ReadonlyArray<readonly [number, number]> = [[1280, 800], [768, 1024], [390, 844], [1280, 800], [1440, 900]];
+const RESIZE_SEQUENCE: ReadonlyArray<readonly [number, number]> = [[1280, 800], [768, 1024], [390, 844], [1280, 800], [1480, 900]];
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const asRec = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' ? (v as Record<string, unknown>) : null);
