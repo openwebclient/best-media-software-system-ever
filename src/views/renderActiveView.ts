@@ -23,19 +23,8 @@ export interface RenderActiveViewArgs {
   playerContext: PlayerMountContext;
 }
 
-/** Stops any playing HTMLMediaElement inside a player component and tears it down cleanly. */
-export function teardownPlayerContext(
-  playerContext: PlayerMountContext,
-  app: Pick<ComposerApp, 'stopPlayback'>,
-): void {
-  const el = playerContext.el;
-  if (!el) return;
-
-  const stoppable = el as SbcVideoPlayer & { stop?: () => void };
-  stoppable.stop?.();
-
-  const mediaNodes = el.shadowRoot?.querySelectorAll?.('video, audio');
-  mediaNodes?.forEach((node) => {
+function stopMediaNodes(root: ParentNode | null | undefined): void {
+  root?.querySelectorAll?.('video, audio').forEach((node) => {
     const media = node as HTMLMediaElement;
     try {
       media.pause?.();
@@ -46,6 +35,29 @@ export function teardownPlayerContext(
       // Ignore teardown errors on synthetic DOM video mocks
     }
   });
+}
+
+/** Pauses and releases any mounted `<video>` / `<audio>` preview elements inside a view host container. */
+export function teardownHostVideos(viewHost: HTMLElement | null | undefined): void {
+  if (!viewHost) return;
+
+  stopMediaNodes(viewHost);
+  viewHost.querySelectorAll?.('sbc-hero').forEach((hero) => {
+    stopMediaNodes((hero as HTMLElement).shadowRoot);
+  });
+}
+
+/** Stops any playing HTMLMediaElement inside a player component and tears it down cleanly. */
+export function teardownPlayerContext(
+  playerContext: PlayerMountContext,
+  app: Pick<ComposerApp, 'stopPlayback'>,
+): void {
+  const el = playerContext.el;
+  if (!el) return;
+
+  const stoppable = el as SbcVideoPlayer & { stop?: () => void };
+  stoppable.stop?.();
+  stopMediaNodes(el.shadowRoot);
 
   el.remove?.();
   void app.stopPlayback?.();
@@ -63,7 +75,8 @@ export function renderActiveView({
 }: RenderActiveViewArgs): void {
   if (view === 'player') {
     if (!playerContext.el || !viewHost.contains(playerContext.el)) {
-      viewHost.innerHTML = '';
+      teardownHostVideos(viewHost);
+  viewHost.innerHTML = '';
       playerContext.el = document.createElement('sbc-video-player') as SbcVideoPlayer;
       playerContext.loadedStreamUrl = null;
       viewHost.appendChild(playerContext.el);
@@ -108,6 +121,7 @@ export function renderActiveView({
     return;
   }
 
+  teardownHostVideos(viewHost);
   viewHost.innerHTML = '';
   viewHost.setAttribute?.('data-mounted-view', view);
 

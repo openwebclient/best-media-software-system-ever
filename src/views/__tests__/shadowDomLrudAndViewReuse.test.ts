@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { buildNavItems } from '../../routes.ts';
-import { renderActiveView } from '../renderActiveView.ts';
+import { renderActiveView, teardownHostVideos } from '../renderActiveView.ts';
+import { canAutoplayHeroPreview } from '../renderers/catalogViews.ts';
 import { renderPhotosView } from '../renderers/jellyfinViews.ts';
 
 describe('Composer Shadow-DOM LRUD, view reuse & media asset integrity', () => {
@@ -68,6 +69,115 @@ describe('Composer Shadow-DOM LRUD, view reuse & media asset integrity', () => {
         }
       } finally {
         Reflect.set(globalThis, 'document', prevDoc);
+      }
+    });
+  });
+
+  describe('[SPEC-MED-001] Gated muted hero video preview & clean route-change teardown', () => {
+    it('should gate autoplay strictly on !prefersReducedMotion && !lowMemoryMode && !saveData && non-TV', () => {
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'browser', prefersReducedMotion: false, lowMemoryMode: false, saveData: false }), true);
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'browser', prefersReducedMotion: true }), false);
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'browser', lowMemoryMode: true }), false);
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'browser', isAnOldDevice: true }), false);
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'browser', saveData: true }), false);
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'tv' }), false);
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'smart-tv' }), false);
+      assert.equal(canAutoplayHeroPreview({ clientClass: 'console' }), false);
+    });
+
+    it('should suppress hero preview on TV/lowMemory/reducedMotion and release <video> on route change', () => {
+      const paused: string[] = [];
+      const loaded: string[] = [];
+      const heroEls: Array<{
+        tagName: string;
+        autoplayPreview?: boolean;
+        item?: { previewUrl?: string };
+        attrs: Map<string, string>;
+        setAttribute(k: string, v: string): void;
+        shadowRoot?: { querySelectorAll(sel: string): unknown[] };
+      }> = [];
+
+      const makeMockVideo = (id: string) => ({
+        src: `https://cdn.example.invalid/${id}.mp4`,
+        pause() { paused.push(id); },
+        removeAttribute() {},
+        load() { loaded.push(id); },
+      });
+
+      const viewHost = {
+        getAttribute: () => null,
+        setAttribute: () => {},
+        querySelector: () => null,
+        querySelectorAll: (sel: string) => (sel === 'sbc-hero' ? heroEls : []),
+        appendChild: (el: (typeof heroEls)[number]) => { if (el.tagName === 'SBC-HERO') heroEls.push(el); },
+        set innerHTML(_v: string) { heroEls.length = 0; },
+      };
+
+      const prevDoc = globalThis.document;
+      const prevWin = globalThis.window;
+      Reflect.set(globalThis, 'document', {
+        createElement: (tag: string) => {
+          const attrs = new Map<string, string>();
+          return {
+            tagName: tag.toUpperCase(),
+            attrs,
+            setAttribute(k: string, v: string) { attrs.set(k, v); },
+            shadowRoot: tag === 'sbc-hero' ? { querySelectorAll: () => [makeMockVideo('hero-vid')] } : undefined,
+          };
+        },
+      });
+      Reflect.set(globalThis, 'window', { matchMedia: () => ({ matches: false }) });
+
+      try {
+        const state = { catalog: { hero: { id: 'feature-001', title: 'Sintel', previewUrl: 'https://cdn.example.invalid/sintel.mp4' }, rails: [] } } as never;
+        const route = { path: '/', params: {}, matched: { view: 'home' } } as never;
+        const playerContext = { el: null, loadedStreamUrl: null };
+
+        // 1. Desktop browser with normal motion & memory -> preview enabled
+        renderActiveView({
+          app: { deviceContext: { clientClass: 'browser', isAnOldDevice: false }, featureFlags: { getAll: () => ({}) } } as never,
+          view: 'home', route, state, viewHost: viewHost as never, playerContext,
+        });
+        assert.equal(heroEls[0]?.autoplayPreview, true);
+        assert.equal(heroEls[0]?.item?.previewUrl, 'https://cdn.example.invalid/sintel.mp4');
+        assert.equal(heroEls[0]?.attrs.get('data-preview-gated'), 'enabled');
+
+        // 2. Route change to /browse -> deterministically tears down hero <video>
+        renderActiveView({
+          app: { deviceContext: { clientClass: 'browser', isAnOldDevice: false }, featureFlags: { getAll: () => ({}) } } as never,
+          view: 'browse', route: { path: '/browse', params: {}, matched: { view: 'browse' } } as never, state, viewHost: viewHost as never, playerContext,
+        });
+        assert.deepEqual(paused, ['hero-vid']);
+        assert.deepEqual(loaded, ['hero-vid']);
+
+        // 3. Smart TV & lowMemoryMode & reducedMotion -> suppressed
+        renderActiveView({
+          app: { deviceContext: { clientClass: 'smart-tv', isAnOldDevice: false }, featureFlags: { getAll: () => ({}) } } as never,
+          view: 'home', route, state, viewHost: viewHost as never, playerContext,
+        });
+        assert.equal(heroEls[0]?.autoplayPreview, false);
+        assert.equal(heroEls[0]?.item?.previewUrl, undefined);
+        assert.equal(heroEls[0]?.attrs.get('data-preview-gated'), 'suppressed');
+
+        renderActiveView({
+          app: { deviceContext: { clientClass: 'browser', isAnOldDevice: false }, featureFlags: { getAll: () => ({ lowMemoryMode: true }) } } as never,
+          view: 'home', route, state, viewHost: viewHost as never, playerContext,
+        });
+        assert.equal(heroEls[0]?.autoplayPreview, false);
+        assert.equal(heroEls[0]?.item?.previewUrl, undefined);
+
+        Reflect.set(globalThis, 'window', { matchMedia: () => ({ matches: true }) });
+        renderActiveView({
+          app: { deviceContext: { clientClass: 'browser', isAnOldDevice: false }, featureFlags: { getAll: () => ({}) } } as never,
+          view: 'home', route, state, viewHost: viewHost as never, playerContext,
+        });
+        assert.equal(heroEls[0]?.autoplayPreview, false);
+        assert.equal(heroEls[0]?.item?.previewUrl, undefined);
+
+        teardownHostVideos(null);
+      } finally {
+        Reflect.set(globalThis, 'document', prevDoc);
+        Reflect.set(globalThis, 'window', prevWin);
       }
     });
   });

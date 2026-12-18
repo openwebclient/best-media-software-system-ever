@@ -9,11 +9,11 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
 [![Web Components: 64](https://img.shields.io/badge/Web%20Components-64%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 134 + 4 E2E](https://img.shields.io/badge/Tests-134%20Unit%2FInt%20%2B%204%20E2E-22c55e.svg)](./docs/testing-and-ci.md)
-[![Coverage Gate](https://img.shields.io/badge/Coverage-97.7%25%20L%20%7C%2081.5%25%20B%20%7C%2094.7%25%20F-10b981.svg)](./docs/testing-and-ci.md)
-[![Composer Budget: 34.99 KB Gzip](https://img.shields.io/badge/Composer%20Budget-34.99%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
+[![Tests: 135 + 5 E2E](https://img.shields.io/badge/Tests-135%20Unit%2FInt%20%2B%205%20E2E-22c55e.svg)](./docs/testing-and-ci.md)
+[![Coverage Gate](https://img.shields.io/badge/Coverage-98.6%25%20L%20%7C%2082.7%25%20B%20%7C%2094.9%25%20F-10b981.svg)](./docs/testing-and-ci.md)
+[![Composer Budget: 34.86 KB Gzip](https://img.shields.io/badge/Composer%20Budget-34.86%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 
-**Jump to:** &nbsp; [**🚀 Live App ↗**](https://openwebclient.github.io/best-media-software-system-ever/) &nbsp;·&nbsp; [**🔐 Zero-Trust Auth & BEX-* Leases →**](./docs/zero-trust-session-contract.md) &nbsp;·&nbsp; [**🐳 30s Self-Host & Drop-In ZIP →**](./docs/jellyfin-self-host-quickstart.md) &nbsp;·&nbsp; [**🎌 Anime Playback Engine (JASSUB/Trickplay) →**](./docs/anime-playback-engine.md) &nbsp;·&nbsp; [**📺 Install on LG / Samsung TV →**](./docs/device-installation-guide.md) &nbsp;·&nbsp; [**🛡️ TV Device-Lab Hardening →**](./docs/device-lab-hardening.md) &nbsp;·&nbsp; [**🔴 Live Streaming (Twitch-Style) →**](./docs/live-streaming-broadcast-walkthrough.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin Guide →**](./docs/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
+**Jump to:** &nbsp; [**🚀 Live App ↗**](https://openwebclient.github.io/best-media-software-system-ever/) &nbsp;·&nbsp; [**🧭 Product Designer → CTO Deep Dive →**](#product-designer--cto-deep-dive--cost-benefit-analysis) &nbsp;·&nbsp; [**🔐 Zero-Trust Auth & BEX-* Leases →**](./docs/zero-trust-session-contract.md) &nbsp;·&nbsp; [**🐳 30s Self-Host & Drop-In ZIP →**](./docs/jellyfin-self-host-quickstart.md) &nbsp;·&nbsp; [**🎌 Anime Playback Engine (JASSUB/Trickplay) →**](./docs/anime-playback-engine.md) &nbsp;·&nbsp; [**📺 Install on LG / Samsung TV →**](./docs/device-installation-guide.md) &nbsp;·&nbsp; [**🛡️ TV Device-Lab Hardening →**](./docs/device-lab-hardening.md) &nbsp;·&nbsp; [**🔴 Live Streaming (Twitch-Style) →**](./docs/live-streaming-broadcast-walkthrough.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin Guide →**](./docs/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
 
 </div>
 
@@ -26,6 +26,7 @@
 <summary><b>Table of Contents</b></summary>
 
 - [Problems Solved](#problems-solved)
+- [Product Designer → CTO Deep Dive & Cost-Benefit Analysis](#product-designer--cto-deep-dive--cost-benefit-analysis)
 - [Architecture Overview](#architecture-overview)
 - [Prerequisites](#prerequisites)
 - [Getting Started](#getting-started)
@@ -49,6 +50,40 @@ Shipping one streaming client across browsers, Smart TVs, and game consoles typi
 - **Backend lock-in:** Hardcoding API calls blocks switching between commercial SVOD/OTT backends and self-hosted Jellyfin servers. Injecting a `MediaBackendContract` into `createMediaApp()` adapts navigation, auth flows, playback negotiation, Live TV DVR, SyncPlay, Cast, Music/Books/Photos players, Multi-Server Switcher, Metadata Editor, Setup Wizard, and the 8-tab Server Admin Console dynamically from `backend.capabilities`.
 - **Re-implemented deployment & CI infrastructure:** Every runtime base-path, subpath deep-link, AWS CloudFront + S3 OAC stack, `version.json` stamp, and live smoke gate is delegated directly to `build-once-spa-platform`.
 - **Missing production playback lifecycle:** The composer wires 7 self-registering EventBus plugins—including concurrent-stream lease keep-alive (`createStreamKeepAlivePlugin`), real-time Jellyfin `/socket` push handling (`createJellyfinPushPlugin`), analytics, playback telemetry, and post-play `/end-slate` + `/live-countdown/:id` + live-end auto-exit transitions.
+
+---
+
+## Product Designer → CTO Deep Dive & Cost-Benefit Analysis
+
+Different stakeholders evaluate a multi-target streaming client through distinct lenses. Below is how the architecture maps to each role—followed by an assumption-stated Before-vs-After cost-benefit comparison.
+
+### Multi-Perspective Stakeholder Breakdown
+
+- **Product Designer (Visual Craft, Accessibility & Responsive Dogfooding):**
+  - **Deterministic Container Display Matrix:** Navigation chrome adapts live from `(DeviceContext × ContainerDimensions)` (`top-bar` on desktop, `drawer` on tablet/mobile, `collapsed-rail` on 10-ft TV) without reloads, backed by element-level box-containment E2E (`0px` overflow across `390px` → `1440px`).
+  - **Progressive-Disclosure `Shift+D` Layout & Device Inspector:** Press `Shift+D` in the live app to unlock `Strict Binding`, click any of **7 `DeviceContext` presets** (including **`TV 720p D-Pad`**), enter exact `W × H` + **`⇄ Rotate`**, scrub the continuous **`0 → 1` scale bar** (`320px → 1920px`), or run a **1-click `0 → 1` Sweep**—all while keeping normal viewing chrome uncluttered (`0px` visual footprint when closed).
+  - **Gated Muted Hero Previews:** Full-bleed cinema hero artwork automatically gates muted preview `<video>` strictly on `!prefersReducedMotion && !lowMemoryMode && !saveData && clientClass !== 'tv'`, releasing `<video>` cleanly on route change so low-RAM TVs and reduced-motion users never stutter.
+- **Staff Engineer (Runtime Hygiene, Contracts & Zero-Leak Rigor):**
+  - **Strict `<= 35.00 KB` Smart TV Shell Budget:** Zero React/Vue runtime overhead; the entire 7-target composer client shell (`dist-lib/`, excluding Node `ssr/` & `release/`) is CI-gated under `35 KB` gzip (`34.86 KB` measured), with the browser Layout Inspector template isolated cleanly in `public/index.html` (`0 KB` added to TV JS).
+  - **50-Cycle Zero-Leak Lifecycle Gate & Shadow-DOM Safety:** Automated `bench:tv` proves `0` leaked DOM listeners and `0` dangling EventBus plugins across 50 full `boot() → navigate → stop()` cycles; global keyboard/LRUD listeners resolve `composedPath()[0]` so Shadow DOM inputs never steal focus or trigger shortcuts.
+  - **Backend & Security-Plane DI:** Swapping Jellyfin vs. commercial OTT requires zero UI edits; `createZeroTrustSessionController` handles RFC 8628 QR activation, single-flight `401` refresh rotation, replay-revocation isolation, and server-authoritative `BEX-*` playback gates.
+- **Engineering Manager / Product Manager (Delivery Velocity & Predictability):**
+  - **Single-PR Multi-Platform Parity:** Features, localization (including RTL), and bug fixes ship across Web, Mobile Web, Tizen `.wgt`, webOS `.ipk`, VIDAA, PlayStation, and Xbox from one PR—eliminating cross-platform release drift and 7-way QA backlog skew.
+  - **Ephemeral Gated Previews & Executable RFC Gates:** Every PR gets an isolated `/previews/pr-N/` CloudFront build (edge-gated `403` → `302` cookie unlock) and an automated `rfc:score` (`v2.16`) scorecard + `spec/product-spec.json` contract bound `1:1` to E2E tags.
+- **VP Engineering / CTO (TCO, Risk Posture & Strategic Optionality):**
+  - **Eliminates Vendor & Framework Lock-In:** Standard W3C Custom Elements (`<sbc-*>`) + `MediaBackendContract` DI protect multi-year media investments against framework churn (React/Vue major migrations) and backend vendor lock-in.
+  - **Closed-Loop Production Verification:** Post-deploy live-origin regression polls `<canonical-url>/version.json` for exact commit SHA parity and runs headless Chromium CDP smoke + box-containment checks after merge—eliminating silent broken deploys on live origins.
+
+### Before-vs-After Quantitative & Qualitative Cost-Benefit Analysis
+
+> **Baseline Assumptions (Conservative Mid-Size Streaming Team):** `6` frontend/TV engineers · `$150/hr` fully-loaded blended engineering cost · bi-weekly release cadence (`26` releases/yr) across `7` targets (`desktop-web`, `mobile-web`, `tizen`, `webos`, `vidaa`, `playstation`, `xbox`) · status-quo baseline = `3–4` fragmented SPA/TV repos (React Web + legacy TV forks + manual staging deploys). Ranges are conservative engineering estimates, not guaranteed SLA numbers.
+
+| Capability Pillar | Status-Quo Baseline ("Before") | OpenClient Composer ("After") | Quantified Engineering & Cost Delta | Qualitative Impact & Trade-Offs |
+| :--- | :--- | :--- | :--- | :--- |
+| **7 Targets from 1 `<= 35 KB` Core** | Separate Web, Mobile, Tizen, webOS, and Console forks (`180–450 KB` React/Vue bundles; 5–7× duplicated bug fixes & OEM builds) | 1 strict-TS codebase + declarative `targets/*.json` emitting all 7 targets + `.wgt`/`.ipk` manifests (`34.86 KB` gzip client shell) | **Saves ~`140–240 eng-hrs/mo`** (**`$21k–$36k/mo`**, **`$252k–$432k/yr`**) in duplicated feature/QA/packaging labor; **~`80–90%` smaller JS parse footprint** on 2019–2021 Smart TVs | **Gain:** Single-PR parity across 7 platforms + `0` leaked listeners across 50 boot cycles. **Trade-off / When NOT to adopt:** Teams targeting only modern Desktop Chrome with heavy React-only third-party widget dependencies may prefer React over zero-framework Custom Elements. |
+| **Display Matrix + `Shift+D` `0 → 1` Dogfooding** | Ad-hoc CSS media queries + manual DevTools resizing + physical TV lab cycles for every layout tweak | Deterministic `(DeviceContext × ContainerDimensions)` Display Matrix + `Shift+D` 4-control Inspector (`Strict Binding`, 7 presets incl. `TV 720p D-Pad`, `W×H` + `⇄ Rotate` + `0→1` scrub, 1-click `0→1` Sweep) + gated muted hero preview | **Saves ~`20–35 eng-hrs/mo`** (**`$3k–$5.25k/mo`**) in responsive/TV layout QA & regression triage; `0 KB` added to TV JS shell | **Gain:** Designers & engineers reproduce `TV 720p D-Pad` and narrow-container bugs in `< 10s` locally. **Trade-off:** Emulated container simulation complements—but does not replace—final physical OEM DRM/hardware-key certification. |
+| **Zero-Trust QR Auth & `BEX-*` Leases** | Ad-hoc password screens on TVs, race-prone token refreshes causing random logouts during transient `5xx` blips, client-side paywall checks | RFC 8628 QR activation (`createZeroTrustSessionController`), single-flight `401` refresh isolating transient `5xx`/`429` from replay revocation, server-authoritative `BEX-*` UI gates (`mapBexUiGate`) | **Saves ~`15–25 eng-hrs/mo`** (**`$2.25k–$3.75k/mo`**) in auth incident triage & support escalations; reduces avoidable mid-stream session drops on transient network blips | **Gain:** Prevents concurrent-stream abuse and token-replay leakage with deterministic UI remediation CTAs. **Trade-off:** Requires a server implementing the OpenAPI 3.1 Security Plane contract (optional via DI for local Jellyfin self-hosting). |
+| **Post-Deploy Live Origin Regression** | Treating "PR CI green + merged" as done; stale CDN caches or live subpath/CORS errors discovered by end users | Automated `version.json` SHA polling + headless Chromium CDP smoke (`0` console/page/HTTP `>= 400` errors, hydrated DOM, 5-viewport box containment & `Shift+D` inspector E2E) | **Saves ~`10–20 eng-hrs/mo`** (**`$1.5k–$3k/mo`**) in post-release hotfixes & rollback coordination; catches live-origin drift in **`< 2 min`** post-merge | **Gain:** Turns "merged" into verifiable live-origin proof. **Trade-off:** Adds `~60–90s` to post-merge CI workflows (`$0` extra cloud cost on GitHub-hosted runners). |
 
 ---
 
@@ -84,9 +119,9 @@ npm run build               # Compiles dist-lib/ + composes desktop-web release 
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run package:jellyfin-dropin # Builds same-origin Jellyfin --webdir bundle + openclient-jellyfin-web.zip + .sha256
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
-npm run rfc:score           # Scores PR diff against pinned RFC-001 v2.11 manifest (injectable --rfc-repo / --rfc-source)
+npm run rfc:score           # Scores PR diff against pinned RFC-001 v2.16 manifest (injectable --rfc-repo / --rfc-source)
 npm run bench:tv            # Enforces <= 35 KB client TV shell gzip budget & 50-cycle zero-leak teardown gate
-npm test                    # Runs all 138 unit, SSR/hydration, DI backend, zero-trust auth/BEX-*, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
+npm test                    # Runs all 140 unit, SSR/hydration, DI backend, zero-trust auth/BEX-*, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
 npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
 npm run test:e2e            # Runs cross-route headless Chromium E2E, SSR hydration, live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff regression suite
 npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
@@ -157,7 +192,7 @@ Enforced in CI via `tests/tvPerformanceBudget.test.ts`:
 
 | Benchmark Gate | Measured | CI Cap | Status |
 | :--- | :--- | :--- | :--- |
-| **7-Target Client TV Shell (`dist-lib/` excl. Node `ssr`/`release`, 60 JS files)** | **34.99 KB gzip** *(152.28 KB raw; full 70-file `dist-lib/` = 42.09 KB `<= 45 KB`)* | `<= 35 KB` | Pass |
+| **7-Target Client TV Shell (`dist-lib/` excl. Node `ssr`/`release`, 49 JS files)** | **34.86 KB gzip** *(133.87 KB raw; full 59-file `dist-lib/` = 41.96 KB `<= 45 KB`)* | `<= 35 KB` | Pass |
 | **50 Full `boot()` + Route Navigate + `bindViewEvents()` + `stop()` Cycles** | **`0` leaked DOM listeners, `0` remaining EventBus plugins** | `0` leaks | Pass |
 | **V8 Heap Growth Across 50 Full Lifecycle Cycles** | **Bounded `< 40 MB`** *(~48 ms total runtime)* | `< 40 MB` | Pass |
 | **Live Chromium Shadow-DOM WCAG (`?a11y=1`), SSR Hydration & 3-Viewport Pixel-Diff** | **`0` WCAG errors across 4 SPA routes + SSR `/items/:id`; pixel-diff `<= 2%`** | `0` errors / `<= 2%` | Pass |

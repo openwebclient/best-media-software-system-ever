@@ -1,26 +1,9 @@
-import {
-  resolveStaticAssetUrl,
-  type ResolveBasePathOptions,
-} from '@build-once-spa/runtime-base-path';
-import {
-  assertMediaBackendContract,
-  createEventBus,
-  createInMemoryBackendAdapter,
-  registerAllComponents,
-  type CreateClientRouterOptions,
-  type DeviceLifecycleHooks,
-  type RuntimeGlobalLike,
-  type TelemetryEnvelope,
-} from 'shared-browser-client-components';
-
+import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
+import * as sbc from 'shared-browser-client-components';
+import type { CreateClientRouterOptions, DeviceLifecycleHooks, RuntimeGlobalLike, TelemetryEnvelope } from 'shared-browser-client-components';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
-import {
-  initAppRouter,
-  initDeviceInfo,
-  initRuntimeBasePath,
-  initStoreAndPlugins,
-} from './initApp/index.ts';
+import { initAppRouter, initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
 import { APP_ROUTES } from './routes.ts';
 import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from './types.ts';
 
@@ -37,108 +20,48 @@ export interface CreateMediaAppOptions {
 
 export function createMediaApp({
   targetConfig,
-  backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+  backend = sbc.createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
   runtimeGlobal,
   telemetrySinks = [],
   lifecycle = {},
 }: CreateMediaAppOptions = {}): ComposerApp {
-  if (!targetConfig || !targetConfig.targetId) {
-    throw new TypeError(
-      'createMediaApp: targetConfig must contain a valid targetId.',
-    );
-  }
+  if (!targetConfig?.targetId) throw new TypeError('createMediaApp: targetConfig must contain a valid targetId.');
 
-  const activeBackend = assertMediaBackendContract(backend);
-  const eventBus = createEventBus();
+  const activeBackend = sbc.assertMediaBackendContract(backend);
+  const eventBus = sbc.createEventBus();
   const bootStages: Array<Record<string, unknown>> = [];
 
-  function recordStage(stage: string, detail: Record<string, unknown> = {}): void {
+  const recordStage = (stage: string, detail: Record<string, unknown> = {}): void => {
     const entry = { stage, timestamp: Date.now(), ...detail };
     bootStages.push(entry);
     eventBus.emit('app:boot-stage', entry);
-  }
+  };
 
   const runtimeSnapshot: Record<string, unknown> = { ...initRuntimeBasePath({ runtimeGlobal, recordStage }) };
-  const { deviceContext, inputManager } = initDeviceInfo({
-    targetConfig,
-    backend: activeBackend,
-    eventBus,
-    runtimeGlobal,
-    lifecycle,
-    recordStage,
-  });
-
-  const services = initStoreAndPlugins({
-    targetConfig,
-    backend: activeBackend,
-    deviceContext,
-    eventBus,
-    telemetrySinks,
-    recordStage,
-  });
+  const { deviceContext, inputManager } = initDeviceInfo({ targetConfig, backend: activeBackend, eventBus, runtimeGlobal, lifecycle, recordStage });
+  const services = initStoreAndPlugins({ targetConfig, backend: activeBackend, deviceContext, eventBus, telemetrySinks, recordStage });
   const router = initAppRouter({ eventBus, runtimeGlobal });
+  const actions = createMediaActionsController({ backend: activeBackend, deviceContext, router, ...services });
 
-  const actions = createMediaActionsController({
-    backend: activeBackend,
-    deviceContext,
-    router,
-    ...services,
-  });
-
-  async function hydrate(): Promise<void> {
-    await hydrateFromBackend({
-      backend: activeBackend,
-      store: services.store,
-      syncPlay: services.syncPlay,
-      cast: services.cast,
-    });
-  }
+  const hydrate = (): Promise<void> => hydrateFromBackend({ backend: activeBackend, store: services.store, syncPlay: services.syncPlay, cast: services.cast });
 
   async function boot(): Promise<{ stop(): void }> {
-    const registeredTags = registerAllComponents();
+    const registeredTags = sbc.registerAllComponents();
     await hydrate();
     const stopRouter = router.start();
+    const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
 
-    recordStage('ready', {
-      registeredComponentCount: registeredTags.length,
-      initialRoute: router.getCurrent().path,
-      backendId: activeBackend.id,
-    });
-    services.telemetry.track('app:ready', {
-      targetId: deviceContext.targetId,
-      backendId: activeBackend.id,
-      basePath: router.basePath,
-      packaged: router.packaged,
-    });
-    eventBus.emit('app:ready', {
-      targetId: deviceContext.targetId,
-      backendId: activeBackend.id,
-      basePath: router.basePath,
-      bootStages: bootStages.slice(),
-    });
+    recordStage('ready', { registeredComponentCount: registeredTags.length, initialRoute: router.getCurrent().path, backendId: activeBackend.id });
+    services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
+    eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
 
-    return {
-      stop: () => {
-        stopRouter();
-        services.pluginRegistry.destroyAll();
-      },
-    };
+    return { stop: () => { stopRouter(); services.pluginRegistry.destroyAll(); } };
   }
 
   return Object.freeze({
-    targetConfig,
-    backend: activeBackend,
-    runtimeSnapshot,
-    deviceContext,
-    eventBus,
-    ...services,
-    ...actions,
-    inputManager,
-    router,
-    boot,
-    hydrateFromBackend: hydrate,
-    resolveAsset: (assetPath: string) =>
-      resolveStaticAssetUrl(assetPath, { runtimeGlobal }),
+    targetConfig, backend: activeBackend, runtimeSnapshot, deviceContext, eventBus,
+    ...services, ...actions, inputManager, router, boot, hydrateFromBackend: hydrate,
+    resolveAsset: (assetPath: string) => resolveStaticAssetUrl(assetPath, { runtimeGlobal }),
     getBootStages: () => bootStages.slice(),
   });
 }

@@ -288,6 +288,79 @@
       html[data-ui-mode="mobile"] .bmsse-main {
         padding: 1rem 1.05rem 2rem;
       }
+      .bmsse-li[hidden] { display: none !important; }
+      .bmsse-li {
+        position: fixed;
+        top: 16px;
+        right: 416px;
+        width: 344px;
+        max-width: calc(100vw - 32px);
+        z-index: 95;
+        background: rgba(15, 17, 24, 0.96);
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 14px;
+        padding: 14px 16px;
+        color: var(--sbc-text, #f5f7fa);
+        box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 0.8rem;
+      }
+      @media (max-width: 820px) {
+        .bmsse-li { right: 16px; top: auto; bottom: 16px; width: calc(100vw - 32px); }
+      }
+      .bmsse-li-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .bmsse-li-title { font-weight: 800; font-size: 0.84rem; letter-spacing: 0.01em; margin: 0; }
+      .bmsse-li-badge {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 0.72rem;
+        color: #93c5fd;
+        background: rgba(59, 130, 246, 0.14);
+        border: 1px solid rgba(147, 197, 253, 0.28);
+        border-radius: 999px;
+        padding: 2px 8px;
+      }
+      .bmsse-li-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--sbc-text-muted, #949ba8);
+        font-weight: 700;
+      }
+      .bmsse-li-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .bmsse-li-btn {
+        min-height: 30px;
+        padding: 4px 9px;
+        border-radius: 7px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(27, 30, 40, 0.9);
+        color: var(--sbc-text, #f5f7fa);
+        font-size: 0.75rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      .bmsse-li-btn:hover, .bmsse-li-btn:focus-visible { border-color: #ffffff; outline: none; }
+      .bmsse-li-btn[aria-pressed="true"] { background: #ffffff; color: #0b0c10; border-color: #ffffff; }
+      .bmsse-li-sweep { background: var(--sbc-primary, #e50914); border-color: transparent; color: #ffffff; font-weight: 700; }
+      .bmsse-li-num {
+        width: 72px;
+        background: #0b0c10;
+        color: #f5f7fa;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 6px;
+        padding: 4px 6px;
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 0.76rem;
+      }
+      .bmsse-li-range { flex: 1; accent-color: var(--sbc-primary, #e50914); }
+      .bmsse-li-out {
+        font-family: ui-monospace, SFMono-Regular, monospace;
+        font-size: 0.72rem;
+        color: #86efac;
+        min-height: 1.1em;
+      }
       @media (forced-colors: active) {
         :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
       }
@@ -303,6 +376,40 @@
   </head>
   <body>
     <div id="app">Loading OpenClient Media...</div>
+    <template id="bmsse-li-tpl">
+      <aside id="bmsse-layout-inspector" class="bmsse-li" role="region" aria-label="Layout and Device Inspector" hidden>
+        <div class="bmsse-li-head">
+          <h3 class="bmsse-li-title">Layout &amp; Device Inspector</h3>
+          <span class="bmsse-li-badge" data-li-status>auto</span>
+        </div>
+        <div class="bmsse-li-row">
+          <button type="button" class="bmsse-li-btn" data-li-strict aria-pressed="true">Strict Binding: ON</button>
+          <button type="button" class="bmsse-li-btn bmsse-li-sweep" data-li-sweep>Run 0→1 Sweep</button>
+        </div>
+        <span class="bmsse-li-label">DeviceContext Presets (7)</span>
+        <div class="bmsse-li-row">
+          <button type="button" class="bmsse-li-btn" data-li-preset="desktop-1440" data-w="1440" data-h="900" data-cls="browser" data-in="pointer">Desktop 1440p</button>
+          <button type="button" class="bmsse-li-btn" data-li-preset="desktop-1280" data-w="1280" data-h="800" data-cls="browser" data-in="pointer">Desktop 1280p</button>
+          <button type="button" class="bmsse-li-btn" data-li-preset="tablet-768" data-w="768" data-h="1024" data-cls="browser" data-in="touch">Tablet 768p</button>
+          <button type="button" class="bmsse-li-btn" data-li-preset="mobile-390" data-w="390" data-h="844" data-cls="browser" data-in="touch">Mobile 390p</button>
+          <button type="button" class="bmsse-li-btn" data-li-preset="tv-1080" data-w="1920" data-h="1080" data-cls="smart-tv" data-in="dpad">TV 1080p D-Pad</button>
+          <button type="button" class="bmsse-li-btn" data-li-preset="tv-720" data-w="1280" data-h="720" data-cls="smart-tv" data-in="dpad">TV 720p D-Pad</button>
+          <button type="button" class="bmsse-li-btn" data-li-preset="console-720" data-w="1280" data-h="720" data-cls="console" data-in="dpad">Console 720p</button>
+        </div>
+        <span class="bmsse-li-label">Exact Container W × H &amp; 0 → 1 Scrub</span>
+        <div class="bmsse-li-row">
+          <input type="number" class="bmsse-li-num" data-li-w min="320" max="3840" value="1280" aria-label="Container width px" />
+          <span>×</span>
+          <input type="number" class="bmsse-li-num" data-li-h min="320" max="2160" value="800" aria-label="Container height px" />
+          <button type="button" class="bmsse-li-btn" data-li-rotate title="Swap width and height">⇄ Rotate</button>
+        </div>
+        <div class="bmsse-li-row">
+          <input type="range" class="bmsse-li-range" data-li-scale min="0" max="1" step="0.01" value="0.60" aria-label="Continuous 0 to 1 dogfooding scale" />
+          <span class="bmsse-li-badge" data-li-scale-val>0.60</span>
+        </div>
+        <div class="bmsse-li-out" data-li-sweep-out aria-live="polite"></div>
+      </aside>
+    </template>
     <script>
       (function () {
         function bootEntry() {
@@ -322,6 +429,81 @@
         configScript.onload = bootEntry;
         configScript.onerror = bootEntry;
         document.body.appendChild(configScript);
+
+        var appRoot = document.getElementById('app');
+        var liState = { panel: null, dm: null, shell: null, setFlag: null, simDev: null };
+        function syncLi() {
+          var p = liState.panel, dm = liState.dm;
+          if (!p || !dm) return;
+          var c = dm.getCurrent();
+          var q = function (s) { return p.querySelector(s); };
+          q('[data-li-status]').textContent = c.mode + ' · ' + c.width + '×' + c.height + ' · ' + c.navChrome;
+          var sb = q('[data-li-strict]');
+          sb.setAttribute('aria-pressed', String(c.strictBinding));
+          sb.textContent = 'Strict Binding: ' + (c.strictBinding ? 'ON' : 'OFF');
+          q('[data-li-w]').value = String(c.width);
+          q('[data-li-h]').value = String(c.height);
+          var sc = c.overrideScale != null ? c.overrideScale : Math.min(1, Math.max(0, (c.width - 320) / 1600));
+          q('[data-li-scale]').value = sc.toFixed(2);
+          q('[data-li-scale-val]').textContent = sc.toFixed(2);
+          if (liState.shell && liState.shell.style) {
+            liState.shell.style.maxWidth = c.isOverridden && !c.strictBinding && c.width > 0 ? c.width + 'px' : '';
+            liState.shell.style.marginInline = c.isOverridden && !c.strictBinding ? 'auto' : '';
+          }
+        }
+        function ensureLi() {
+          if (liState.panel && liState.panel.isConnected) return liState.panel;
+          var tpl = document.getElementById('bmsse-li-tpl');
+          if (!tpl || !tpl.content) return null;
+          var p = tpl.content.firstElementChild.cloneNode(true);
+          p.addEventListener('click', function (ev) {
+            var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+            var dm = liState.dm;
+            if (!btn || !dm) return;
+            if (btn.hasAttribute('data-li-strict')) {
+              var next = !dm.getCurrent().strictBinding;
+              dm.setStrictBinding(next);
+              if (liState.setFlag) liState.setFlag(next);
+            } else if (btn.hasAttribute('data-li-preset')) {
+              liState.simDev = { clientClass: btn.getAttribute('data-cls') || 'browser', inputMode: btn.getAttribute('data-in') || undefined };
+              dm.setSimulation({ device: liState.simDev, width: Number(btn.getAttribute('data-w')) || 1280, height: Number(btn.getAttribute('data-h')) || 800 });
+            } else if (btn.hasAttribute('data-li-rotate')) {
+              var c = dm.getCurrent();
+              dm.setSimulation({ device: liState.simDev, width: c.height || 720, height: c.width || 1280 });
+            } else if (btn.hasAttribute('data-li-sweep')) {
+              var stops = dm.runScaleSweep();
+              var ov = Math.max(0, (document.documentElement.scrollWidth || 0) - (document.documentElement.clientWidth || 0));
+              p.querySelector('[data-li-sweep-out]').textContent = stops.length + '/' + stops.length + ' stops (' + stops[0].mode + ' → ' + stops[stops.length - 1].mode + ') · ' + ov + 'px overflow';
+            }
+            syncLi();
+          });
+          p.addEventListener('input', function (ev) {
+            var el = ev.target, dm = liState.dm;
+            if (!el || !dm) return;
+            if (el.hasAttribute('data-li-scale')) dm.setOverrideScale(Number(el.value));
+            else if (el.hasAttribute('data-li-w') || el.hasAttribute('data-li-h')) {
+              dm.setSimulation({ device: liState.simDev, width: Number(p.querySelector('[data-li-w]').value) || 1280, height: Number(p.querySelector('[data-li-h]').value) || 800 });
+            }
+            syncLi();
+          });
+          document.body.appendChild(p);
+          liState.panel = p;
+          return p;
+        }
+        if (appRoot) {
+          appRoot.addEventListener('bmsse-devtools-state', function (ev) {
+            var d = ev.detail || {};
+            if (d.teardown) {
+              if (liState.shell && liState.shell.style) { liState.shell.style.maxWidth = ''; liState.shell.style.marginInline = ''; }
+              if (liState.panel) liState.panel.hidden = true;
+              liState.dm = null; liState.shell = null; liState.setFlag = null;
+              return;
+            }
+            liState.dm = d.displayMatrix; liState.shell = d.shellEl; liState.setFlag = d.setStrictFlag;
+            var p = ensureLi();
+            if (p) { p.hidden = !d.open; if (d.open) syncLi(); }
+          });
+        }
       })();
     </script>
   </body>

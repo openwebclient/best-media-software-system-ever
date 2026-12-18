@@ -42,6 +42,22 @@
       "promise": "Zero horizontal viewport overflow and zero unintended text/card box escape across 390px, 768px, 1280px, and 1440px in live headless Chromium including Shadow DOM components.",
       "testFile": "tests/e2eVisual.test.ts",
       "testTag": "[SPEC-VIS-003]"
+    },
+    {
+      "id": "SPEC-LAY-002",
+      "category": "layout",
+      "surface": "shift-d-layout-inspector",
+      "promise": "Shift+D progressive-disclosure Layout & Device Inspector provides Strict Binding toggle, 7 DeviceContext presets including TV 720p D-Pad, exact WxH + Rotate + 0..1 scrub bar, and 1-click 0->1 Sweep without leaking listeners or bloating the <=35KB TV shell.",
+      "testFile": "src/views/__tests__/displayMatrix.test.ts",
+      "testTag": "[SPEC-LAY-002]"
+    },
+    {
+      "id": "SPEC-MED-001",
+      "category": "media",
+      "surface": "gated-hero-preview",
+      "promise": "Muted hero preview video is strictly gated on !prefersReducedMotion && !lowMemoryMode && !saveData && clientClass !== 'tv' and releases <video> cleanly on route change and unmount.",
+      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "testTag": "[SPEC-MED-001]"
     }
   ]
 }

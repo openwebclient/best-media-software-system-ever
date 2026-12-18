@@ -18,6 +18,51 @@ export interface ViewportContainmentCheck {
   readonly ok: boolean;
 }
 
+/** Live Shift+D 4-control Layout & Device Inspector verification snapshot from headless Chromium. */
+export interface LayoutInspectorCheck {
+  readonly present: boolean;
+  readonly openedOnShiftD: boolean;
+  readonly presetCount: number;
+  readonly strictUnlocked: boolean;
+  readonly tv720Mode: string | null;
+  readonly tv720Chrome: string | null;
+  readonly rotatedMode: string | null;
+  readonly sweepText: string;
+  readonly strictRestored: boolean;
+  readonly closedOnEscape: boolean;
+}
+
+/** Browser-evaluated script verifying the live Shift+D 4-control Layout & Device Inspector end-to-end. */
+export const LAYOUT_INSPECTOR_EVAL_EXPRESSION = `(() => {
+  const shell = document.querySelector('.bmsse-shell') || document.documentElement;
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'D', shiftKey: true, bubbles: true }));
+  const panel = document.getElementById('bmsse-layout-inspector');
+  if (!panel) return JSON.stringify({ present: false, openedOnShiftD: false, presetCount: 0, strictUnlocked: false, tv720Mode: null, tv720Chrome: null, rotatedMode: null, sweepText: '', strictRestored: false, closedOnEscape: false });
+
+  const openedOnShiftD = !panel.hidden;
+  const presetCount = panel.querySelectorAll('[data-li-preset]').length;
+  panel.querySelector('[data-li-strict]')?.click();
+  const strictUnlocked = shell.getAttribute('data-layout-strict') === 'false';
+
+  panel.querySelector('[data-li-preset="tv-720"]')?.click();
+  const tv720Mode = shell.getAttribute('data-layout-mode');
+  const tv720Chrome = shell.getAttribute('data-nav-chrome');
+
+  panel.querySelector('[data-li-rotate]')?.click();
+  const rotatedMode = shell.getAttribute('data-layout-mode');
+
+  panel.querySelector('[data-li-sweep]')?.click();
+  const sweepText = (panel.querySelector('[data-li-sweep-out]')?.textContent || '').trim();
+
+  panel.querySelector('[data-li-strict]')?.click();
+  const strictRestored = shell.getAttribute('data-layout-strict') === 'true';
+
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const closedOnEscape = Boolean(panel.hidden);
+
+  return JSON.stringify({ present: true, openedOnShiftD, presetCount, strictUnlocked, tv720Mode, tv720Chrome, rotatedMode, sweepText, strictRestored, closedOnEscape });
+})()`;
+
 /** Browser-evaluated script returning viewport overflow, Display Matrix state, and Shadow-DOM box containment. */
 export const BOX_CONTAINMENT_EVAL_EXPRESSION = `(() => {
   const vw = window.innerWidth;

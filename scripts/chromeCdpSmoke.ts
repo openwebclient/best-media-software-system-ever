@@ -2,9 +2,14 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { BOX_CONTAINMENT_EVAL_EXPRESSION, type ViewportContainmentCheck } from './boxContainmentProbe.ts';
+import {
+  BOX_CONTAINMENT_EVAL_EXPRESSION,
+  LAYOUT_INSPECTOR_EVAL_EXPRESSION,
+  type LayoutInspectorCheck,
+  type ViewportContainmentCheck,
+} from './boxContainmentProbe.ts';
 
-export type { BoxContainmentViolation, ViewportContainmentCheck } from './boxContainmentProbe.ts';
+export type { BoxContainmentViolation, LayoutInspectorCheck, ViewportContainmentCheck } from './boxContainmentProbe.ts';
 
 /** Narrow Chrome DevTools Protocol message envelope handled during live smoke verification. */
 export interface CdpMessage {
@@ -19,6 +24,7 @@ export interface SmokeReport {
   readonly failedAssets: Array<{ readonly url: string; readonly status?: number; readonly error?: string }>;
   readonly dom: { readonly appNonEmpty?: boolean; readonly hasSideNav?: boolean; readonly title?: string };
   readonly layoutChecks: ViewportContainmentCheck[];
+  readonly inspectorCheck?: LayoutInspectorCheck;
 }
 
 const CHROME_BINS: readonly string[] = [
@@ -130,7 +136,10 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
       report.layoutChecks.push(JSON.parse(String(boxRes?.result?.value ?? '{}')) as ViewportContainmentCheck);
     }
 
-    return { ...report, dom };
+    const liRes = await send('Runtime.evaluate', { expression: LAYOUT_INSPECTOR_EVAL_EXPRESSION, returnByValue: true });
+    const inspectorCheck = JSON.parse(String(liRes?.result?.value ?? '{}')) as LayoutInspectorCheck;
+
+    return { ...report, dom, inspectorCheck };
   } finally {
     try { ws?.close(); } catch { /* ignore socket close error */ }
     child.kill('SIGKILL');
