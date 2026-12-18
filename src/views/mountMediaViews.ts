@@ -28,14 +28,13 @@ export function mountMediaViews(
   sbc.applyTheme('midnight-cinema', undefined, docEl);
   const pres = sbc.applyDeviceTargetPresentation(app.deviceContext, docEl);
 
-  rootContainer.innerHTML = `<a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a><div class="bmsse-shell" style="padding: ${pres.safeAreaInsetPx}px;"><sbc-side-nav id="bmsse-nav"><div slot="actions" class="bmsse-nav-actions"><form id="bmsse-quick-search" class="bmsse-search-form" role="search"><input id="bmsse-quick-search-input" class="bmsse-search-input" type="search" placeholder="Search titles, live..." aria-label="Search catalog" /></form><span class="bmsse-sr-only"><sbc-app-version></sbc-app-version></span><sbc-devtools-overlay id="bmsse-devtools" compact></sbc-devtools-overlay></div></sbc-side-nav><main id="bmsse-main" class="bmsse-main" data-active-view="home"><sbc-notification-center id="bmsse-notifs"></sbc-notification-center><section id="bmsse-view"></section><sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player><pre id="diagnostics" class="bmsse-sr-only"></pre></main></div>`;
+  rootContainer.innerHTML = `<a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a><div class="bmsse-shell" style="padding:${pres.safeAreaInsetPx}px"><sbc-side-nav id="bmsse-nav"><div slot="actions" class="bmsse-nav-actions"><form id="bmsse-quick-search" class="bmsse-search-form" role="search"><input id="bmsse-quick-search-input" class="bmsse-search-input" type="search" placeholder="Search titles, live..." aria-label="Search catalog" /></form><span class="bmsse-sr-only"><sbc-app-version></sbc-app-version></span><sbc-devtools-overlay id="bmsse-devtools" compact></sbc-devtools-overlay></div></sbc-side-nav><button id="theme-toggle" type="button" aria-label="Toggle light and dark theme" aria-pressed="false"></button><main id="bmsse-main" class="bmsse-main" data-active-view="home"><sbc-notification-center id="bmsse-notifs"></sbc-notification-center><section id="bmsse-view"></section><sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player><pre id="diagnostics" class="bmsse-sr-only"></pre></main></div>`;
 
   const q = <T extends Element>(sel: string): T | null => rootContainer.querySelector(sel) as T | null;
   const shellEl = q<HTMLElement>('.bmsse-shell') ?? rootContainer, navEl = q<SbcSideNav>('#bmsse-nav');
   const mainEl = q<HTMLElement>('#bmsse-main'), notifsEl = q<SbcNotificationCenter>('#bmsse-notifs');
   const viewHost = q<HTMLElement>('#bmsse-view') as HTMLElement, audioBar = q<SbcAudioMiniPlayer>('#bmsse-audio-bar');
-  const devToolsEl = q<SbcDevToolsOverlay>('#bmsse-devtools'), diagEl = q('#diagnostics');
-  const searchForm = q<HTMLFormElement>('#bmsse-quick-search'), searchInput = q<HTMLInputElement>('#bmsse-quick-search-input');
+  const diagEl = q('#diagnostics'), themeBtn = q<HTMLButtonElement>('#theme-toggle');
 
   const syncLayout = (l: ResolvedDisplayLayout): void => {
     shellEl.setAttribute?.('data-nav-layout', l.sideNavLayout);
@@ -46,8 +45,8 @@ export function mountMediaViews(
     strictBinding: typeof strictFlag === 'boolean' ? strictFlag : undefined, windowRef,
   });
 
-  const onQuickSearch = (e: Event): void => { e.preventDefault(); app.router.navigate('/search'); void app.searchCatalog(searchInput?.value.trim() || ''); };
-  searchForm?.addEventListener('submit', onQuickSearch);
+  const setTheme = (t: string): void => { docEl?.setAttribute?.('data-theme', t); themeBtn?.setAttribute?.('aria-pressed', String(t === 'light')); };
+  setTheme(docEl?.getAttribute?.('data-theme') || 'dark');
 
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
@@ -62,7 +61,7 @@ export function mountMediaViews(
   });
 
   const devTools = mountDevToolsAndAutomation(app, rootContainer, {
-    overlayEl: devToolsEl, displayMatrix, shellEl,
+    overlayEl: q<SbcDevToolsOverlay>('#bmsse-devtools'), displayMatrix, shellEl,
     getCapabilitySummary: () => `${pres.summary} · ${app.backend.label ?? app.backend.id}`,
     getTelemetrySnapshot: () => ({ uiMode: pres.uiMode, theme: sbc.getActiveTheme().id, memory: getMem(), opsSignals: opsSignals.getSnapshot() }),
     onSelectTheme: (id) => { pushNotification(app, `Theme: ${sbc.applyTheme(id, undefined, docEl).label}`); },
@@ -88,22 +87,23 @@ export function mountMediaViews(
     devTools.sync();
   }
 
-  const winListeners: ReadonlyArray<readonly [string, EventListener]> = [
-    ['keydown', createShellKeyHandler({ app, navEl, devTools, spatialNav })],
-    ['pagehide', () => teardownPlayerContext(playerContext, app)],
-    ['pageshow', () => { app.router.resolveCurrent(); renderView(); }],
+  const listeners: ReadonlyArray<readonly [Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null, string, EventListener]> = [
+    [windowRef, 'keydown', createShellKeyHandler({ app, navEl, devTools, spatialNav })],
+    [windowRef, 'pagehide', () => teardownPlayerContext(playerContext, app)],
+    [windowRef, 'pageshow', () => { app.router.resolveCurrent(); renderView(); }],
+    [q('#bmsse-quick-search'), 'submit', (e: Event) => { e.preventDefault(); app.router.navigate('/search'); void app.searchCatalog(q<HTMLInputElement>('#bmsse-quick-search-input')?.value.trim() || ''); }],
+    [themeBtn, 'click', () => { const t = docEl?.getAttribute?.('data-theme') === 'light' ? 'dark' : 'light'; setTheme(t); try { localStorage.setItem('openclient-theme', t); } catch { return; } }],
   ];
-  for (const [ev, fn] of winListeners) windowRef?.addEventListener?.(ev, fn);
+  for (const [el, ev, fn] of listeners) el?.addEventListener?.(ev, fn);
 
   const unbindEvents = bindViewEvents(app, rootContainer, renderView);
   const unsubRouter = app.router.subscribe(renderView), unsubStore = app.store.subscribe(renderView);
   renderView();
 
   return () => {
-    for (const [ev, fn] of winListeners) windowRef?.removeEventListener?.(ev, fn);
+    for (const [el, ev, fn] of listeners) el?.removeEventListener?.(ev, fn);
     teardownPlayerContext(playerContext, app);
     teardownHostVideos(viewHost);
-    searchForm?.removeEventListener('submit', onQuickSearch);
 
     opsSignals.destroy();
     displayMatrix.cleanup();

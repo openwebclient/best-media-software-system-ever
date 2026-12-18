@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { beforeEach, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   createInMemoryBackendAdapter,
   type SbcVideoPlayer,
@@ -20,7 +23,13 @@ import { renderAdminView } from '../renderers/ecosystemViews.ts';
 import { VIEW_RENDERERS } from '../renderers/index.ts';
 
 interface MockDocument {
-  documentElement: { dir: string; lang: string };
+  documentElement: {
+    dir: string;
+    lang: string;
+    attrs: Map<string, string>;
+    getAttribute(k: string): string | null;
+    setAttribute(k: string, v: string): void;
+  };
   createElement(tag: string): MockElement;
 }
 
@@ -150,7 +159,14 @@ function createMockElement(tagName: string, ownerDocument: MockDocument | null =
 }
 
 function createMockMountHost(includeBackendSelect = true) {
-  const documentElement = { dir: 'ltr', lang: 'en-US' };
+  const docAttrs = new Map<string, string>();
+  const documentElement = {
+    dir: 'ltr',
+    lang: 'en-US',
+    attrs: docAttrs,
+    getAttribute(k: string) { return docAttrs.get(k) ?? null; },
+    setAttribute(k: string, v: string) { docAttrs.set(k, String(v)); },
+  };
   const doc: MockDocument = {
     documentElement,
     createElement(tag: string) {
@@ -171,6 +187,7 @@ function createMockMountHost(includeBackendSelect = true) {
   const viewSlot = createMockElement('section', doc);
   const audioSlot = createMockElement('sbc-audio-mini-player', doc);
   const diagSlot = createMockElement('pre', doc);
+  const themeBtnSlot = createMockElement('button', doc);
   const devtoolsSlot = includeBackendSelect ? createMockElement('sbc-devtools-overlay', doc) : null;
 
   const slots = {
@@ -179,6 +196,7 @@ function createMockMountHost(includeBackendSelect = true) {
     '#bmsse-view': viewSlot,
     '#bmsse-audio-bar': audioSlot,
     '#diagnostics': diagSlot,
+    '#theme-toggle': themeBtnSlot,
     '#bmsse-devtools': devtoolsSlot,
   };
 
@@ -310,6 +328,53 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
         unmount();
       } finally {
         Reflect.deleteProperty(globalThis, 'document');
+      }
+    });
+
+    it('[SPEC-VIS-004] should mount #theme-toggle, flip data-theme between dark and light, persist to localStorage, and clean up symmetrically', async () => {
+      const { doc, root, slots, windowRef } = createMockMountHost(true);
+      const stored = new Map<string, string>();
+      const prevStorage = Reflect.get(globalThis, 'localStorage');
+      Reflect.set(globalThis, 'document', doc);
+      Reflect.set(globalThis, 'localStorage', {
+        getItem: (k: string) => stored.get(k) ?? null,
+        setItem: (k: string, v: string) => { stored.set(k, String(v)); },
+      });
+
+      try {
+        const unmount = mountMediaViews(app, asHtmlElement(root), { windowRef });
+        assert.match(root.innerHTML, /id="theme-toggle"[^>]*type="button"[^>]*aria-label="Toggle light and dark theme"/);
+        assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');
+        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'false');
+
+        await slots['#theme-toggle'].dispatch('click');
+        assert.equal(doc.documentElement.getAttribute('data-theme'), 'light');
+        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'true');
+        assert.equal(stored.get('openclient-theme'), 'light');
+
+        await slots['#theme-toggle'].dispatch('click');
+        assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');
+        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'false');
+        assert.equal(stored.get('openclient-theme'), 'dark');
+
+        unmount();
+        assert.equal(slots['#theme-toggle'].listeners.get('click')?.size ?? 0, 0);
+
+        doc.documentElement.setAttribute('data-theme', 'light');
+        const unmountLight = mountMediaViews(app, asHtmlElement(root), { windowRef });
+        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'true');
+        unmountLight();
+
+        const indexHtml = await fs.readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/index.html'), 'utf8');
+        const initScriptIdx = indexHtml.indexOf("localStorage.getItem('openclient-theme')");
+        const styleIdx = indexHtml.indexOf('<style>');
+        assert.ok(initScriptIdx > 0 && styleIdx > initScriptIdx, 'Zero-FOUC theme init script must execute before <style> paints');
+        assert.match(indexHtml, /:root\[data-theme="light"\]/);
+        assert.match(indexHtml, /:root\[data-theme="light"\] sbc-video-player/);
+      } finally {
+        Reflect.deleteProperty(globalThis, 'document');
+        if (prevStorage === undefined) Reflect.deleteProperty(globalThis, 'localStorage');
+        else Reflect.set(globalThis, 'localStorage', prevStorage);
       }
     });
   });

@@ -58,6 +58,14 @@
       "promise": "Muted hero preview video is strictly gated on !prefersReducedMotion && !lowMemoryMode && !saveData && clientClass !== 'tv' and releases <video> cleanly on route change and unmount.",
       "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
       "testTag": "[SPEC-MED-001]"
+    },
+    {
+      "id": "SPEC-VIS-004",
+      "category": "visual",
+      "surface": "switchable-display-themes",
+      "promise": "Pre-JS Zero-FOUC script initializes data-theme before inline styles paint, and #theme-toggle (>=36px monochrome SVG) switches Dark <-> Light with localStorage persistence, dark-framed video player contrast, and 0px desktop/mobile overflow while staying <=35.00KB TV shell gzip.",
+      "testFile": "tests/e2eVisual.test.ts",
+      "testTag": "[SPEC-VIS-004]"
     }
   ]
 }
