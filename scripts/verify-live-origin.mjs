@@ -71,6 +71,7 @@ async function runChromeCdpSmoke({ url, settleMs }) {
   const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bmsse-live-cdp-'));
   const child = spawn(chromeBin, [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+    '--no-first-run', '--disable-background-networking',
     '--remote-debugging-port=0', `--user-data-dir=${userDataDir}`, 'about:blank',
   ], { stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -78,7 +79,7 @@ async function runChromeCdpSmoke({ url, settleMs }) {
   try {
     const port = await new Promise((resolve, reject) => {
       let buf = '';
-      const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools port')), 15_000);
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools port')), 30_000);
       child.stderr.on('data', (chunk) => {
         buf += chunk.toString();
         const m = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(buf);
