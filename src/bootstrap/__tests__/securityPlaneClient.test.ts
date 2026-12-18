@@ -40,6 +40,9 @@ describe('createSecurityPlaneClient (Optional HTTP DI Boundary)', () => {
         const start = await client.startDeviceAuth('tv-1');
         assert.equal(start.code, 200);
 
+        const approve = await client.approveDeviceCode({ userCode: 'ABCD-1234', userId: 'u-1', entitlements: { isPremium: true } });
+        assert.equal(approve.code, 200);
+
         const token = await client.exchangeDeviceCode('dev-code-1');
         assert.equal(token.code, 200);
 
@@ -59,21 +62,24 @@ describe('createSecurityPlaneClient (Optional HTTP DI Boundary)', () => {
         assert.equal(requests[0]?.url, '/v1/device-auth/start');
         assert.deepEqual(requests[0]?.body, { deviceId: 'tv-1', clientClass: 'smart-tv' });
 
-        assert.equal(requests[1]?.url, '/v1/device-auth/token');
-        assert.deepEqual(requests[1]?.body, { deviceCode: 'dev-code-1' });
+        assert.equal(requests[1]?.url, '/v1/device-auth/approve');
+        assert.deepEqual(requests[1]?.body, { userCode: 'ABCD-1234', userId: 'u-1', entitlements: { isPremium: true } });
 
-        assert.equal(requests[2]?.url, '/v1/tokens/refresh');
-        assert.deepEqual(requests[2]?.body, { familyId: 'fam-1', refreshToken: 'rt-1' });
+        assert.equal(requests[2]?.url, '/v1/device-auth/token');
+        assert.deepEqual(requests[2]?.body, { deviceCode: 'dev-code-1' });
 
-        assert.equal(requests[3]?.url, '/v1/playback/authorize');
-        assert.equal(requests[3]?.auth, 'Bearer jwt-1');
-        assert.deepEqual(requests[3]?.body, { mediaId: 'ep-1', requiresPremium: true });
+        assert.equal(requests[3]?.url, '/v1/tokens/refresh');
+        assert.deepEqual(requests[3]?.body, { familyId: 'fam-1', refreshToken: 'rt-1' });
 
-        assert.equal(requests[4]?.url, '/v1/playback/heartbeat');
-        assert.deepEqual(requests[4]?.body, { userId: 'u-1', leaseId: 'l-1' });
+        assert.equal(requests[4]?.url, '/v1/playback/authorize');
+        assert.equal(requests[4]?.auth, 'Bearer jwt-1');
+        assert.deepEqual(requests[4]?.body, { mediaId: 'ep-1', requiresPremium: true });
 
-        assert.equal(requests[5]?.method, 'DELETE');
-        assert.equal(requests[5]?.url, '/v1/playback/leases/l%2F1?userId=u%2F1');
+        assert.equal(requests[5]?.url, '/v1/playback/heartbeat');
+        assert.deepEqual(requests[5]?.body, { userId: 'u-1', leaseId: 'l-1' });
+
+        assert.equal(requests[6]?.method, 'DELETE');
+        assert.equal(requests[6]?.url, '/v1/playback/leases/l%2F1?userId=u%2F1');
       } finally {
         await new Promise<void>((resolve) => { server.close(() => resolve()); });
       }
@@ -97,6 +103,26 @@ describe('createSecurityPlaneClient (Optional HTTP DI Boundary)', () => {
       const res = await client.startDeviceAuth('web-1', 'desktop-web');
       assert.equal(res.code, 200);
       assert.equal(seen[0]?.url, 'https://security.example.com/v1/device-auth/start');
+    });
+
+    it('should normalize non-JSON and empty HTTP error responses without throwing JSON parse errors', async () => {
+      let step = 0;
+      const client = createSecurityPlaneClient({
+        baseUrl: 'https://security.example.com',
+        fetchImpl: async () => {
+          step += 1;
+          if (step === 1) return new Response('<html>503 Service Unavailable</html>', { status: 503 });
+          return new Response('', { status: 502, statusText: 'Bad Gateway' });
+        },
+      });
+
+      const r503 = await client.rotateRefreshToken('fam-1', 'rt-1');
+      assert.equal(r503.code, 503);
+      assert.equal(r503.type, 'HttpError');
+
+      const r502 = await client.rotateRefreshToken('fam-1', 'rt-1');
+      assert.equal(r502.code, 502);
+      assert.equal(r502.message, 'Bad Gateway');
     });
   });
 });
