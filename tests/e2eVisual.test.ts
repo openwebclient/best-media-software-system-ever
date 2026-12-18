@@ -201,7 +201,7 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
     }
   });
 
-  it('[SPEC-LAY-001][SPEC-VIS-003] verifies live bidirectional resize (1280 -> 768 -> 390 -> 1280 -> 1480) and element-level box containment', async (t) => {
+  it('[SPEC-LAY-001][SPEC-VIS-003][SPEC-VIS-004] verifies live bidirectional resize, box containment, Shift+D inspector, and Dark <-> Light theme toggle', async (t) => {
     const chromePath = findSystemChromeExecutable();
     if (!chromePath) {
       t.diagnostic('Chrome binary unavailable; skipping live bidirectional resize containment check.');
@@ -250,6 +250,19 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
       assert.match(li.sweepText, /5\/5 stops/);
       assert.equal(li.strictRestored, true);
       assert.equal(li.closedOnEscape, true);
+
+      const tc = smoke.themeCheck;
+      assert.ok(tc?.present, 'Expected #theme-toggle button in app header');
+      assert.ok(tc.width >= 36 && tc.height >= 36, `Expected >=36px touch target on #theme-toggle, got ${tc.width}x${tc.height}`);
+      assert.ok(tc.initialTheme === 'dark' || tc.initialTheme === 'light', `Expected valid initial data-theme, got ${String(tc.initialTheme)}`);
+      assert.equal(tc.toggledTheme, tc.initialTheme === 'dark' ? 'light' : 'dark');
+      assert.equal(tc.persistedTheme, tc.toggledTheme);
+      assert.equal(tc.toggledPressed, String(tc.toggledTheme === 'light'));
+      assert.notEqual(tc.toggledBg, tc.initialBg, 'Expected document.body backgroundColor to change when toggling theme');
+      assert.equal(tc.restoredTheme, tc.initialTheme);
+      assert.equal(tc.restoredBg, tc.initialBg);
+      assert.ok(tc.desktopLightOverflowPx <= 1, `Expected 0px desktop overflow after theme toggle, got ${tc.desktopLightOverflowPx}px`);
+      assert.ok(tc.mobileLightOverflowPx <= 1, `Expected 0px mobile overflow after theme toggle, got ${tc.mobileLightOverflowPx}px`);
     } finally {
       await new Promise<void>((resolve) => { server.close(() => resolve()); });
     }

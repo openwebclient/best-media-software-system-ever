@@ -2,14 +2,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  BOX_CONTAINMENT_EVAL_EXPRESSION,
-  LAYOUT_INSPECTOR_EVAL_EXPRESSION,
-  type LayoutInspectorCheck,
-  type ViewportContainmentCheck,
-} from './boxContainmentProbe.ts';
+import { BOX_CONTAINMENT_EVAL_EXPRESSION, LAYOUT_INSPECTOR_EVAL_EXPRESSION, THEME_RESTORE_EVAL_EXPRESSION, THEME_TOGGLE_EVAL_EXPRESSION, type LayoutInspectorCheck, type ThemeToggleCheck, type ViewportContainmentCheck } from './boxContainmentProbe.ts';
 
-export type { BoxContainmentViolation, LayoutInspectorCheck, ViewportContainmentCheck } from './boxContainmentProbe.ts';
+export type { BoxContainmentViolation, LayoutInspectorCheck, ThemeToggleCheck, ViewportContainmentCheck } from './boxContainmentProbe.ts';
 
 /** Narrow Chrome DevTools Protocol message envelope handled during live smoke verification. */
 export interface CdpMessage {
@@ -25,6 +20,7 @@ export interface SmokeReport {
   readonly dom: { readonly appNonEmpty?: boolean; readonly hasSideNav?: boolean; readonly title?: string };
   readonly layoutChecks: ViewportContainmentCheck[];
   readonly inspectorCheck?: LayoutInspectorCheck;
+  readonly themeCheck?: ThemeToggleCheck;
 }
 
 const CHROME_BINS: readonly string[] = [
@@ -123,23 +119,27 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
     while (!loadFired && Date.now() < deadline) await sleep(150);
     await sleep(settleMs);
 
-    const evalRes = await send('Runtime.evaluate', {
-      expression: `JSON.stringify({ appNonEmpty: Boolean(document.getElementById('app')?.innerHTML.trim()), hasSideNav: Boolean(document.querySelector('sbc-side-nav')), title: document.title })`,
-      returnByValue: true,
-    });
-    const dom = JSON.parse(String(evalRes?.result?.value ?? '{}')) as SmokeReport['dom'];
+    const evalJson = async <T>(expression: string): Promise<T> =>
+      JSON.parse(String((await send('Runtime.evaluate', { expression, returnByValue: true }))?.result?.value ?? '{}')) as T;
+    const dom = await evalJson<SmokeReport['dom']>(`JSON.stringify({ appNonEmpty: Boolean(document.getElementById('app')?.innerHTML.trim()), hasSideNav: Boolean(document.querySelector('sbc-side-nav')), title: document.title })`);
 
     for (const [width, height] of RESIZE_SEQUENCE) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 640 });
       await sleep(180);
-      const boxRes = await send('Runtime.evaluate', { expression: BOX_CONTAINMENT_EVAL_EXPRESSION, returnByValue: true });
-      report.layoutChecks.push(JSON.parse(String(boxRes?.result?.value ?? '{}')) as ViewportContainmentCheck);
+      report.layoutChecks.push(await evalJson<ViewportContainmentCheck>(BOX_CONTAINMENT_EVAL_EXPRESSION));
     }
 
-    const liRes = await send('Runtime.evaluate', { expression: LAYOUT_INSPECTOR_EVAL_EXPRESSION, returnByValue: true });
-    const inspectorCheck = JSON.parse(String(liRes?.result?.value ?? '{}')) as LayoutInspectorCheck;
+    const inspectorCheck = await evalJson<LayoutInspectorCheck>(LAYOUT_INSPECTOR_EVAL_EXPRESSION);
 
-    return { ...report, dom, inspectorCheck };
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await sleep(160);
+    const t1 = await evalJson<ThemeToggleCheck>(THEME_TOGGLE_EVAL_EXPRESSION);
+
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await sleep(180);
+    const t2 = await evalJson<Partial<ThemeToggleCheck>>(THEME_RESTORE_EVAL_EXPRESSION);
+
+    return { ...report, dom, inspectorCheck, themeCheck: { ...t1, ...t2 } };
   } finally {
     try { ws?.close(); } catch { /* ignore socket close error */ }
     child.kill('SIGKILL');

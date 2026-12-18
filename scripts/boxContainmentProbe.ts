@@ -32,6 +32,34 @@ export interface LayoutInspectorCheck {
   readonly closedOnEscape: boolean;
 }
 
+/** Live `#theme-toggle` Dark <-> Light switch, persistence, background color, and overflow verification snapshot. */
+export interface ThemeToggleCheck {
+  readonly present: boolean; readonly width: number; readonly height: number;
+  readonly initialTheme: string | null; readonly toggledTheme: string | null; readonly restoredTheme: string | null;
+  readonly initialBg: string; readonly toggledBg: string; readonly restoredBg: string;
+  readonly persistedTheme: string | null; readonly toggledPressed: string | null;
+  readonly desktopLightOverflowPx: number; readonly mobileLightOverflowPx: number;
+}
+
+/** Browser-evaluated script flipping `#theme-toggle` and reading theme attribute, storage, aria-pressed, and body bg. */
+export const THEME_TOGGLE_EVAL_EXPRESSION = `(() => {
+  const btn = document.getElementById('theme-toggle');
+  if (!btn) return JSON.stringify({ present: false });
+  const r = btn.getBoundingClientRect();
+  const get = () => ({ theme: document.documentElement.getAttribute('data-theme'), bg: window.getComputedStyle(document.body).backgroundColor, pressed: btn.getAttribute('aria-pressed'), stored: localStorage.getItem('openclient-theme'), overflow: Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth)) });
+  const a = get();
+  btn.click();
+  const b = get();
+  return JSON.stringify({ present: true, width: Math.round(r.width), height: Math.round(r.height), initialTheme: a.theme, initialBg: a.bg, toggledTheme: b.theme, toggledBg: b.bg, toggledPressed: b.pressed, persistedTheme: b.stored, desktopLightOverflowPx: b.overflow });
+})()`;
+
+/** Browser-evaluated script verifying mobile overflow after theme toggle and restoring the initial theme. */
+export const THEME_RESTORE_EVAL_EXPRESSION = `(() => {
+  const o = Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth));
+  document.getElementById('theme-toggle')?.click();
+  return JSON.stringify({ mobileLightOverflowPx: o, restoredTheme: document.documentElement.getAttribute('data-theme'), restoredBg: window.getComputedStyle(document.body).backgroundColor });
+})()`;
+
 /** Browser-evaluated script verifying the live Shift+D 4-control Layout & Device Inspector end-to-end. */
 export const LAYOUT_INSPECTOR_EVAL_EXPRESSION = `(() => {
   const shell = document.querySelector('.bmsse-shell') || document.documentElement;
