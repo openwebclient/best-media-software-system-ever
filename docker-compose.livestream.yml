@@ -1,0 +1,23 @@
+# Self-hosted $0/mo OBS Studio -> MediaMTX Low-Latency Broadcast Starter
+# Run: docker compose -f docker-compose.livestream.yml up -d
+# OBS Server: rtmp://localhost:1935/live | Stream Key: <channel>
+# LL-HLS Playback: http://localhost:8888/live/<channel>/index.m3u8
+# WebRTC/WHEP Playback: http://localhost:8889/live/<channel>/whep
+
+services:
+  mediamtx:
+    image: bluenviron/mediamtx:latest
+    container_name: openclient-mediamtx
+    ports:
+      - "${MEDIAMTX_RTMP_PORT:-1935}:1935"
+      - "${MEDIAMTX_SRT_PORT:-8890}:8890/udp"
+      - "${MEDIAMTX_WEBRTC_PORT:-8889}:8889"
+      - "${MEDIAMTX_HLS_PORT:-8888}:8888"
+    environment:
+      MTX_HLSALLOWORIGIN: "${MEDIAMTX_CORS_ORIGIN:-*}"
+      MTX_WEBRTCALLOWORIGIN: "${MEDIAMTX_CORS_ORIGIN:-*}"
+      MTX_HLSVARIANT: "${MEDIAMTX_HLS_VARIANT:-lowLatency}"
+      MTX_HLSPARTDURATION: "${MEDIAMTX_HLS_PART_DURATION:-200ms}"
+    volumes:
+      - ./docker/mediamtx.yml:/mediamtx.yml:ro
+    restart: unless-stopped
