@@ -2,18 +2,39 @@
 
 # Visual Walkthrough & Demo Guide
 
-**`best-media-software-system-ever` — Dual-backend DI (Jellyfin & Streaming OTT), 7-target release packaging, gated CloudFront PR previews, `sw.js` offline worker & multi-viewport visual E2E**
+**`best-media-software-system-ever` — Authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps): Dual-backend DI (Jellyfin & Streaming OTT), `shared-browser-client-components@^0.1.15` Cinema `<sbc-video-player>`, `Shift+D` Layout Inspector, 7-target release packaging, gated CloudFront PR previews & multi-viewport visual E2E**
 
 [![Composer README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](./README.md)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#demo-3--7-target-multi-platform-release-composition--swjs)
-[![Tests: 140 Passing](https://img.shields.io/badge/Tests-140%2F140%20Passing-22c55e.svg)](#optional-live-runbook)
+[![Tests: 135 + 5 E2E](https://img.shields.io/badge/Tests-135%20Unit%2FInt%20%2B%205%20E2E-22c55e.svg)](#optional-live-runbook)
+[![RFC Gate: v2.17 (42 Rules)](https://img.shields.io/badge/RFC%20Gate-v2.17%20(42%20Rules)-0ea5e9.svg)](#demo-4--single-repo-aws-cdk-wiring--granular-openwebclient-registry-sync)
 
-**Jump to:** &nbsp; [**🏠 README →**](./README.md) &nbsp;·&nbsp; [**🧭 Designer → CTO Cost-Benefit →**](#product-designer--cto-deep-dive--cost-benefit-summary) &nbsp;·&nbsp; [**☁️ Sky-High Boundary Matrix →**](#sky-high-control-plane-overview-targets-backends--gates) &nbsp;·&nbsp; [**✅ Coverage Matrix →**](#coverage-matrix-happy-paths--sad-paths) &nbsp;·&nbsp; [**🎬 Demo 1: Dual-Backend DI →**](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle) &nbsp;·&nbsp; [**🛠 Live Runbook →**](#optional-live-runbook)
+**Jump to:** &nbsp; [**🏠 README →**](./README.md) &nbsp;·&nbsp; [**🎛️ Try `Shift+D` & Cinema Player →**](#hands-on-walkthrough-shiftd-layout-inspector--cinema-sbc-video-player) &nbsp;·&nbsp; [**🧭 6-Role Cost-Benefit →**](#6-role-stakeholder-deep-dive--cost-benefit-summary) &nbsp;·&nbsp; [**☁️ Sky-High Boundary Matrix →**](#sky-high-control-plane-overview-targets-backends--gates) &nbsp;·&nbsp; [**✅ Coverage Matrix →**](#coverage-matrix-happy-paths--sad-paths) &nbsp;·&nbsp; [**🎬 Demo 1: Dual-Backend DI →**](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle) &nbsp;·&nbsp; [**🛠 Live Runbook →**](#optional-live-runbook)
 
 </div>
 
 > [!NOTE]
 > Every screenshot and JSON capture below comes directly from this repository's composed `dist/` bundle running on the local CloudFront Functions JS 2.0 + S3 edge simulator (`build-once-spa-platform`) with headless Chromium—zero AWS credentials or live media server required.
+>
+> **Plain-English Intuition (High-Schooler Mental Model — RFC-005 Section 2.5):** Think of this demo like testing a single universal game controller and TV screen across seven living rooms and two different movie libraries (`Jellyfin` and `Streaming OTT`) without ever rewriting the buttons. You can open the live app, press **`Shift+D`** to test how the screen morphs from a phone to a `TV 720p D-Pad` living-room display, and launch the Cinema **`<sbc-video-player>`** to verify instant keyboard/remote playback controls.
+
+## Hands-On Walkthrough: `Shift+D` Layout Inspector & Cinema `<sbc-video-player>`
+
+Try both interactive proofs right now in the **[live GitHub Pages app](https://openwebclient.github.io/best-media-software-system-ever/)** (or locally after `npm run build && npm run dev:edge`):
+
+### A. `Shift+D` 4-Control Layout & Device Inspector
+1. Press **`Shift+D`** anywhere outside a text field to open the floating **Layout & Device Inspector** (`0px` visual footprint when closed, `0 KB` added to the Smart TV JS shell).
+2. Click **`Strict Binding: ON`** to toggle **`OFF`** so live container overrides take effect immediately without reloading.
+3. Click **`TV 720p D-Pad`** (or any of the 7 real `DeviceContext` presets: `Desktop 1440p`, `Desktop 1280p`, `Tablet 768p`, `Mobile 390p`, `TV 1080p D-Pad`, `TV 720p D-Pad`, `Console 720p`) and click **`⇄ Rotate`** to see navigation chrome adapt live across desktop top bar, mobile drawer, and 10-foot collapsed TV rail.
+4. Drag the **`0 → 1` continuous scale slider** (`320px → 1920px`), then click **`Run 0→1 Sweep`** to watch the automated full-range sweep verify every mode transition with `0px overflow`.
+
+### B. Cinema `<sbc-video-player>` (`shared-browser-client-components@^0.1.15`)
+1. Click **Play** on any hero banner or catalog card to open `/watch/:id` and mount `<sbc-video-player>` with its integrated top/bottom cinema HUD, auto-hide idle fade, and caption-glide overlay.
+2. Verify desktop keyboard + Smart TV remote LRUD controls:
+   - **`Space` / `K`**: Play / Pause with instant on-screen toast
+   - **`J` / `L`** or **`←` / `→`**: ±10s seek (hover/scrub the timeline for BIF thumbnail previews)
+   - **`M`**: Mute / Unmute · **`0`–`9`**: Jump to `0%`–`90%` · **`C`**: Toggle Captions (VTT + JASSUB ASS/SSA anime rendering) · **`F`**: True edge-to-edge Fullscreen · **`PiP`**: Picture-in-Picture
+   - **`I`** (or **`Stats`**): Toggle the live QoS/Stats overlay · **`Open URL`**: Load any direct HLS (`.m3u8`), DASH (`.mpd`), or MP4 stream (`Esc` closes) · **Arrow Keys**: Rove D-pad focus across the control row.
 
 ## Sky-High Control-Plane Overview (Targets, Backends & Gates)
 
@@ -26,14 +47,16 @@ Before diving into individual screenshots, view the **entire 7-target × 2-backe
 | **Edge Preview & Subpath Gate** | Root `/`, gated `/previews/pr-142/`, and `/releases/*` served from one private S3 OAC bucket | Switch between public root and gated QA preview | Unauthenticated `/previews/pr-142/` → `HTTP 403 no-store` at edge; valid `?preview_token` → `302` `HttpOnly` cookie unlock; missing JS chunk → clean `404` | Eliminates shared-staging collisions and prevents private QA builds from leaking publicly |
 | **`Shift+D` Layout Inspector & Hero Preview Gate** | Live Display Matrix across `desktop`, `tablet`, `mobile`, `tv-10ft`, `tv-compact` + gated muted hero video preview | Press `Shift+D` → toggle `Strict Binding`, pick `TV 720p D-Pad` (7 presets), adjust `W×H` + `⇄ Rotate` + `0 → 1` scrub, or click `Run 0→1 Sweep` | `prefersReducedMotion`, `lowMemoryMode`, `saveData`, or TV `clientClass` deterministically suppress hero `<video>` (`data-preview-gated="suppressed"`); route leave releases `<video>` | Catches layout overflow and Smart TV decoder leaks before merge in `< 10s` while keeping TV shell `<= 35 KB` gzip |
 
-## Product Designer → CTO Deep Dive & Cost-Benefit Summary
+## 6-Role Stakeholder Deep Dive & Cost-Benefit Summary
 
-> **Assumptions:** `6`-engineer streaming client team · `$150/hr` blended rate · `26` bi-weekly releases/yr across `7` targets (`desktop-web`, `mobile-web`, `tizen`, `webos`, `vidaa`, `playstation`, `xbox`). See full assumptions and trade-offs in [`README.md`](./README.md#product-designer--cto-deep-dive--cost-benefit-analysis).
+> **Assumptions:** `6`-engineer streaming client team · `$150/hr` blended rate · `26` bi-weekly releases/yr across `7` targets (`desktop-web`, `mobile-web`, `tizen`, `webos`, `vidaa`, `playstation`, `xbox`). See full assumptions and trade-offs in [`README.md`](./README.md#6-role-stakeholder-deep-dive--cost-benefit-analysis).
 
-- **Product Designer:** Press `Shift+D` in the live app to dogfood all 7 device presets (including **`TV 720p D-Pad`**), `W × H` + **`⇄ Rotate`**, the **`0 → 1` continuous scale scrub**, and **1-click `Run 0→1 Sweep`** with `0px` box-containment violations and motion/memory-gated muted hero previews.
-- **Staff Engineer:** Enforces a hard `<= 35.00 KB` gzip Smart TV shell budget (`34.86 KB` measured), `0` leaked listeners/plugins across 50 full lifecycle cycles (`npm run bench:tv`), Shadow-DOM-safe LRUD focus, and strict `MediaBackendContract` + Zero-Trust `BEX-*` DI boundaries.
-- **EM / PM:** Delivers 7-platform feature parity from a single PR with edge-gated `/previews/pr-N/` QA URLs, `v2.16` executable RFC scorecards, and `spec/product-spec.json` 1:1 behavioral test bindings.
+- **Product Designer:** Press `Shift+D` in the live app to toggle **`Strict Binding`**, dogfood all 7 device presets (including **`TV 720p D-Pad`**), `W × H` + **`⇄ Rotate`**, the **`0 → 1` continuous scale scrub**, and **1-click `Run 0→1 Sweep`** with `0px` box-containment violations, motion/memory-gated muted hero previews, and Cinema `<sbc-video-player>` HUD polish.
+- **Staff Engineer:** Authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps); enforces a hard `<= 35.00 KB` gzip Smart TV shell budget (`34.86 KB` measured), `0` leaked listeners/plugins across 50 full lifecycle cycles (`npm run bench:tv`), Shadow-DOM-safe LRUD focus, and strict `MediaBackendContract` + Zero-Trust `BEX-*` DI boundaries.
+- **EM / PM:** Delivers 7-platform feature parity from a single PR with edge-gated `/previews/pr-N/` QA URLs, **`v2.17`** (`42`-rule) executable RFC scorecards, and `spec/product-spec.json` 1:1 behavioral test bindings.
 - **VP / CTO:** Avoids 5–7× multi-repo duplication and framework/vendor lock-in, backed by closed-loop post-deploy `version.json` + headless Chromium live-origin verification.
+- **Founder / CEO:** Ships Day-1 across 7 consumer screens on a lean budget (`$0` GitHub Pages demo or zero-NAT AWS CDK OAC stacks) with MIT IP ownership and runtime switching between self-hosted Jellyfin and commercial OTT monetization (`BEX-*` leases + OEM IAP).
+- **Academic / CS Researcher:** Models responsive chrome as a deterministic function `f(DeviceContext, ContainerDimensions, OverridePolicy)` paired with machine-verifiable `v2.17` (`42`-rule) RFC compliance checks and reproducible zero-dependency benchmarks for 50-cycle heap bounds, WCAG 2.1 AA Shadow-DOM audits, and RGBA PNG pixel-diffing.
 
 | Dimension | Before (Fragmented Forks) | After (OpenClient Composer) | Conservative Monthly / Annual Delta |
 | :--- | :--- | :--- | :--- |
@@ -63,7 +86,7 @@ Before diving into individual screenshots, view the **entire 7-target × 2-backe
 | **[Demo 1](#demo-1--dual-backend-di-jellyfin-vs-streaming-ott-from-one-bundle)** | DI `MediaBackendContract` switching (`?backend=jellyfin` vs `?backend=ott`) | Navigation, hero, plans, admin console, music/books/photos, calendar, lists & community adapt dynamically from `backend.capabilities` | Missing required `targetConfig` fails fast at boot (`TypeError`); navigating away from `/watch/:id` stops playback automatically |
 | **[Demo 2](#demo-2--gated-cloudfront-pr-preview-403-edge-block---302-bootstrap)** | `@build-once-spa/cdk-spa-preview` edge gating + `@build-once-spa/deploy-cli verify` | `?preview_token` `302` cookie bootstrap unlocks `/previews/pr-142/items/feature-001` cleanly in headless Chromium | Unauthenticated `/previews/pr-142/` blocked at edge (`403 no-store`); missing chunks return `404`; SHA mismatch fails `verify` (`ok: false`) |
 | **[Demo 3](#demo-3--7-target-multi-platform-release-composition--swjs)** | `npm run build:all-targets` + `sw.js` generator + live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff E2E | Emits all 7 platform targets (`desktop-web`, `mobile-web`, `tizen` `config.xml`, `webos` `appinfo.json`, `vidaa`, `playstation`, `xbox`) + `sw.js` + `version.json` | Verifies WCAG AA contrast (`>= 4.5:1`), `0` Shadow-DOM WCAG errors across 4 live Chromium routes, `sw.js` 200 response, and exact RGBA pixel-diff (`<= 2%`) against committed golden PNG baselines across `1440×900`, `390×844`, and `1920×1080` |
-| **[Demo 4](#demo-4--single-repo-aws-cdk-wiring--granular-openwebclient-registry-sync)** | `infra/createMediaHostingStack.mjs` + `scripts/sync-component-registry.ts` + live Jellyfin HTTP/WS (`test:jellyfin-live`) + TV budget/zero-leak gate (`bench:tv`) | Single-repo CDK props match `BuildOnceSpaConstructProps`; `registry:sync --write-npmrc` syncs all 14 `@openwebclient/*` packages; live HTTP + RFC 6455 `/socket` drives `jellyfin-push`; composer measures **20.45 KB gzip** with `0` leaked listeners/plugins across 50 cycles | CI fails if IaC/bundler/CI packages leak into runtime `dependencies`, if composer exceeds `30 KB` gzip or leaks listeners/plugins, or if `/System/Info/Public` is unreachable |
+| **[Demo 4](#demo-4--single-repo-aws-cdk-wiring--granular-openwebclient-registry-sync)** | `infra/createMediaHostingStack.mjs` + `scripts/sync-component-registry.ts` + live Jellyfin HTTP/WS (`test:jellyfin-live`) + TV budget/zero-leak gate (`bench:tv`) | Single-repo CDK props match `BuildOnceSpaConstructProps`; `registry:sync --write-npmrc` syncs all 14 `@openwebclient/*` packages; live HTTP + RFC 6455 `/socket` drives `jellyfin-push`; composer TV shell measures **34.86 KB gzip** with `0` leaked listeners/plugins across 50 cycles | CI fails if IaC/bundler/CI packages leak into runtime `dependencies`, if composer TV shell exceeds `35.00 KB` gzip or leaks listeners/plugins, or if `/System/Info/Public` is unreachable |
 
 ---
 
@@ -125,7 +148,7 @@ npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
 - **SSR Reference Server & Live Chromium Hydration (`npm run serve:ssr`):** Serves SEO-indexed HTML with OpenGraph/JSON-LD (`TVSeries` on `/items/:id`, `VideoObject` on `/watch/:id`), `<style id="openclient-ssr-theme">`, and XSS-escaped `window.__OPENCLIENT_INITIAL_STATE__` via both Node `node:http` (`createSsrHttpServer`) and Web-Standard Edge Fetch (`createEdgeFetchHandler`), then hydrates cleanly into interactive `sbc-*` components (`tests/ssrChromiumHydration.test.ts`).
 - **Smart TV Performance & Zero-Leak Gate (`npm run bench:tv`):** Verifies the entire 7-target composer client shell stays at **34.86 KB gzip** (`<= 35 KB` cap; full `dist-lib/` incl. Node SSR/release `<= 45 KB`) and completes 50 full `boot()` -> route navigation -> `bindViewEvents()` -> `unbind()` -> `stop()` cycles with `0` leaked DOM listeners, `0` remaining EventBus plugins, and bounded heap usage.
 - **Live Shadow-DOM WCAG & PNG Pixel-Diff Gate (`npm run test:e2e`):** Executes `runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true })` live inside headless Chromium (`?a11y=1`) across `/`, `/plans?backend=ott`, `/calendar`, and `/books`, verifies live bidirectional container resize + `Shift+D` 4-control Layout Inspector E2E, and pixel-diffs fresh `1440×900`, `390×844`, and `1920×1080` PNG renders against committed baselines in `tests/baselines/` via a zero-dependency RGBA PNG decoder (`tests/helpers/pngPixelDiff.ts`).
-- **Executable RFC PR Compliance Gate (`npm run rfc:score`):** `.github/workflows/rfc-compliance.yml` evaluates PR diffs against pinned `bbcawodu/engineering-rfcs@v2.16` (overrideable via `vars.RFC_REPO` / `--rfc-source`), enforcing `RFC-001`–`RFC-005` invariants (`FM-1`..`FM-5`), posting a `0–100` Markdown scorecard with exact fix suggestions, and uploading SARIF inline PR annotations.
+- **Executable RFC PR Compliance Gate (`npm run rfc:score`):** `.github/workflows/rfc-compliance.yml` evaluates PR diffs against pinned `bbcawodu/engineering-rfcs@v2.17` (`42` rules, overrideable via `vars.RFC_REPO` / `--rfc-source`), enforcing `RFC-001`–`RFC-005` invariants (`FM-1`..`FM-5`), posting a `0–100` Markdown scorecard with exact fix suggestions, and uploading SARIF inline PR annotations.
 - **Industry-Standard Package Hygiene:** Runtime `dependencies` contain only `@build-once-spa/runtime-base-path` and `shared-browser-client-components`, while `@build-once-spa/vite`, `@build-once-spa/cdk-spa-preview`, `@build-once-spa/deploy-cli`, and `@build-once-spa/npm-publisher` live cleanly in `devDependencies`.
 
 ---
@@ -133,10 +156,10 @@ npm run registry:sync -- --registry https://npm.pkg.github.com/ --write-npmrc
 ## Optional Live Runbook
 
 <details>
-<summary><b>Run all builds, 7-target packaging, 33 unit/SSR/benchmark/E2E/Jellyfin/Chromium tests & live Docker Jellyfin locally</b></summary>
+<summary><b>Run all builds, 7-target packaging, 135 unit/int + 5 E2E tests & live Docker Jellyfin locally</b></summary>
 
 ```bash
-# Full verification (typecheck, AST RFC-001 lint, ES2022 + ES2017 builds, TV budgets, 7 targets, 33 tests)
+# Full verification (typecheck, AST RFC-001 lint, ES2022 + ES2017 builds, TV budgets, 7 targets, 135 unit/int + 5 E2E tests)
 npm run typecheck
 npm run lint
 npm run build
