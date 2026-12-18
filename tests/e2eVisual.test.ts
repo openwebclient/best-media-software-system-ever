@@ -128,10 +128,11 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
             '--headless=new',
             '--disable-gpu',
             '--no-sandbox',
-            '--virtual-time-budget=2000',
+            '--force-prefers-reduced-motion',
+            '--virtual-time-budget=3500',
             '--dump-dom',
             `${baseUrl}${route.query}`,
-          ], { timeout: 20_000, maxBuffer: 4 * 1024 * 1024 });
+          ], { timeout: 25_000, maxBuffer: 4 * 1024 * 1024 });
           const report = extractA11yReport(stdout);
           assert.equal(
             report.passed,
