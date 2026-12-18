@@ -1,17 +1,29 @@
 export type * from './types.ts';
 export { APP_ROUTES, createMediaApp, type CreateMediaAppOptions } from './createMediaApp.ts';
 export {
+  BEX_ERROR_CODES,
   DEFAULT_TIZEN_MEDIA_KEYS,
   TV_BACK_KEY_CODES,
   bindAppVisibilityLifecycle,
   createSecurityPlaneClient,
   createTvExitConfirmationGuard,
+  createZeroTrustSessionController,
+  mapBexUiGate,
   registerTizenHardwareKeys,
+  type ActivationPollResult,
   type AppVisibilityLifecycleHandle,
   type AppVisibilityLifecycleOptions,
+  type BexErrorCode,
+  type BexGateAction,
+  type BexUiGateState,
+  type DeviceActivationChallenge,
+  type PlaybackAuthorizationResult,
+  type RefreshSessionResult,
   type RegisterTizenHardwareKeysOptions,
+  type SecurityPlaneApproveRequest,
   type SecurityPlaneClient,
   type SecurityPlaneClientOptions,
+  type SecurityPlaneEntitlements,
   type SecurityPlaneEnvelope,
   type SecurityPlanePlaybackRequest,
   type TizenApplicationHandleLike,
@@ -28,6 +40,10 @@ export {
   type VisibilityDocumentLike,
   type VisibilityWindowLike,
   type WebOsNamespaceLike,
+  type ZeroTrustSession,
+  type ZeroTrustSessionController,
+  type ZeroTrustSessionControllerOptions,
+  type ZeroTrustSessionEvent,
 } from './bootstrap/index.ts';
 export { mountMediaViews } from './views/index.ts';
 export {

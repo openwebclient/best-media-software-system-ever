@@ -19,7 +19,8 @@ async function measureComposerGzipKb(
   const chunks: Buffer[] = [];
   let raw = 0;
   async function walk(cur: string): Promise<void> {
-    const entries = await fs.readdir(cur, { withFileTypes: true });
+    const entries = (await fs.readdir(cur, { withFileTypes: true }))
+      .sort((a, b) => a.name.localeCompare(b.name));
     for (const e of entries) {
       if (e.name === '__tests__' || e.name === '__fixtures__' || excludeDirs.has(e.name)) continue;
       const full = path.join(cur, e.name);

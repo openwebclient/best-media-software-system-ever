@@ -1,14 +1,37 @@
 export {
+  BEX_ERROR_CODES,
+  extractSecurityErrorCode,
+  isReplayRevokedEnvelope,
+  isTransientAuthStatus,
+  mapBexUiGate,
+  type BexErrorCode,
+  type BexGateAction,
+  type BexUiGateState,
+} from './bexGateMapper.ts';
+export {
   createMediaServices,
   type CreateMediaServicesOptions,
 } from './createMediaServices.ts';
 export {
   createSecurityPlaneClient,
+  type SecurityPlaneApproveRequest,
   type SecurityPlaneClient,
   type SecurityPlaneClientOptions,
+  type SecurityPlaneEntitlements,
   type SecurityPlaneEnvelope,
   type SecurityPlanePlaybackRequest,
 } from './createSecurityPlaneClient.ts';
+export {
+  createZeroTrustSessionController,
+  type ActivationPollResult,
+  type DeviceActivationChallenge,
+  type PlaybackAuthorizationResult,
+  type RefreshSessionResult,
+  type ZeroTrustSession,
+  type ZeroTrustSessionController,
+  type ZeroTrustSessionControllerOptions,
+  type ZeroTrustSessionEvent,
+} from './zeroTrustSessionController.ts';
 export {
   hydrateFromBackend,
   type HydrateFromBackendOptions,

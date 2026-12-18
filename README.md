@@ -8,12 +8,12 @@
 [![Zero React / Vue](https://img.shields.io/badge/Frameworks-0%20React%20%7C%200%20Vue-22c55e.svg)](#problems-solved)
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
-[![Web Components: 60](https://img.shields.io/badge/Web%20Components-60%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 68 + 4 E2E](https://img.shields.io/badge/Tests-68%20Unit%2FInt%20%2B%204%20E2E-22c55e.svg)](./docs/testing-and-ci.md)
-[![Coverage Gate](https://img.shields.io/badge/Coverage-99.7%25%20L%20%7C%2082.2%25%20B%20%7C%2099.2%25%20F-10b981.svg)](./docs/testing-and-ci.md)
-[![Composer Budget: 24.6 KB Gzip](https://img.shields.io/badge/Composer%20Budget-24.6%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
+[![Web Components: 64](https://img.shields.io/badge/Web%20Components-64%20sbc--*-6366f1.svg)](#architecture-overview)
+[![Tests: 134 + 4 E2E](https://img.shields.io/badge/Tests-134%20Unit%2FInt%20%2B%204%20E2E-22c55e.svg)](./docs/testing-and-ci.md)
+[![Coverage Gate](https://img.shields.io/badge/Coverage-97.7%25%20L%20%7C%2081.5%25%20B%20%7C%2094.7%25%20F-10b981.svg)](./docs/testing-and-ci.md)
+[![Composer Budget: 34.99 KB Gzip](https://img.shields.io/badge/Composer%20Budget-34.99%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 
-**Jump to:** &nbsp; [**🚀 Live App ↗**](https://openwebclient.github.io/best-media-software-system-ever/) &nbsp;·&nbsp; [**🐳 30s Self-Host & Drop-In ZIP →**](./docs/jellyfin-self-host-quickstart.md) &nbsp;·&nbsp; [**🎌 Anime Playback Engine (JASSUB/Trickplay) →**](./docs/anime-playback-engine.md) &nbsp;·&nbsp; [**📺 Install on LG / Samsung TV →**](./docs/device-installation-guide.md) &nbsp;·&nbsp; [**🛡️ TV Device-Lab Hardening →**](./docs/device-lab-hardening.md) &nbsp;·&nbsp; [**🔴 Live Streaming (Twitch-Style) →**](./docs/live-streaming-broadcast-walkthrough.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin Guide →**](./docs/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
+**Jump to:** &nbsp; [**🚀 Live App ↗**](https://openwebclient.github.io/best-media-software-system-ever/) &nbsp;·&nbsp; [**🔐 Zero-Trust Auth & BEX-* Leases →**](./docs/zero-trust-session-contract.md) &nbsp;·&nbsp; [**🐳 30s Self-Host & Drop-In ZIP →**](./docs/jellyfin-self-host-quickstart.md) &nbsp;·&nbsp; [**🎌 Anime Playback Engine (JASSUB/Trickplay) →**](./docs/anime-playback-engine.md) &nbsp;·&nbsp; [**📺 Install on LG / Samsung TV →**](./docs/device-installation-guide.md) &nbsp;·&nbsp; [**🛡️ TV Device-Lab Hardening →**](./docs/device-lab-hardening.md) &nbsp;·&nbsp; [**🔴 Live Streaming (Twitch-Style) →**](./docs/live-streaming-broadcast-walkthrough.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin Guide →**](./docs/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
 
 </div>
 
@@ -58,7 +58,7 @@ Shipping one streaming client across browsers, Smart TVs, and game consoles typi
 flowchart LR
     Targets["Declarative Target Profiles (desktop-web, mobile-web, tizen, webos, vidaa, playstation, xbox)"] --> Composer["Strict-TS App & Release Composer (createMediaApp + composeRelease)"]
     Backends["Injected Backend Adapter DI (Streaming OTT API or Jellyfin Server API)"] --> Composer
-    SBC["shared-browser-client-components (60 Modular Web Components, 14 Packages, 14 Targets)"] --> Composer
+    SBC["shared-browser-client-components (64 Modular Web Components, 14 Packages, 14 Targets)"] --> Composer
     BOSP["build-once-spa-platform (runtime-base-path, vite, cdk-spa-preview, deploy-cli)"] --> Composer
     Composer --> Hosted["Hosted HTTPS Releases (S3 + CloudFront OAC + PR Previews + Canary)"]
     Composer --> Packaged["Packaged Smart TV Bundles (Tizen config.xml / webOS appinfo.json + file:// fallback)"]
@@ -84,9 +84,9 @@ npm run build               # Compiles dist-lib/ + composes desktop-web release 
 npm run build:all-targets   # Composes all 7 platform releases into dist/targets/<target>/
 npm run package:jellyfin-dropin # Builds same-origin Jellyfin --webdir bundle + openclient-jellyfin-web.zip + .sha256
 npm run quality:check       # Enforces PR template quality contract via @build-once-spa/deploy-cli
-npm run rfc:score           # Scores PR diff against pinned RFC-001 v2.6 manifest (injectable --rfc-repo / --rfc-source)
-npm run bench:tv            # Enforces <= 30 KB composer gzip budget & 50-cycle zero-leak teardown gate
-npm test                    # Runs all 33 unit, SSR/hydration, DI backend, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
+npm run rfc:score           # Scores PR diff against pinned RFC-001 v2.11 manifest (injectable --rfc-repo / --rfc-source)
+npm run bench:tv            # Enforces <= 35 KB client TV shell gzip budget & 50-cycle zero-leak teardown gate
+npm test                    # Runs all 138 unit, SSR/hydration, DI backend, zero-trust auth/BEX-*, TV budget/zero-leak, live Jellyfin HTTP/WS, multi-target, Shadow-DOM WCAG & pixel-diff Chromium E2E tests
 npm run test:jellyfin-live  # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
 npm run test:e2e            # Runs cross-route headless Chromium E2E, SSR hydration, live Shadow-DOM WCAG (`?a11y=1`) & 3-viewport PNG pixel-diff regression suite
 npm run registry:npmrc      # Emits scoped .npmrc for any injected NPM_REGISTRY_URL via @build-once-spa/npm-publisher
@@ -157,7 +157,7 @@ Enforced in CI via `tests/tvPerformanceBudget.test.ts`:
 
 | Benchmark Gate | Measured | CI Cap | Status |
 | :--- | :--- | :--- | :--- |
-| **7-Target Composer Shell + SSR (`dist-lib/`, 46 JS files)** | **24.60 KB gzip** *(108.38 KB raw)* | `<= 30 KB` | Pass |
+| **7-Target Client TV Shell (`dist-lib/` excl. Node `ssr`/`release`, 60 JS files)** | **34.99 KB gzip** *(152.28 KB raw; full 70-file `dist-lib/` = 42.09 KB `<= 45 KB`)* | `<= 35 KB` | Pass |
 | **50 Full `boot()` + Route Navigate + `bindViewEvents()` + `stop()` Cycles** | **`0` leaked DOM listeners, `0` remaining EventBus plugins** | `0` leaks | Pass |
 | **V8 Heap Growth Across 50 Full Lifecycle Cycles** | **Bounded `< 40 MB`** *(~48 ms total runtime)* | `< 40 MB` | Pass |
 | **Live Chromium Shadow-DOM WCAG (`?a11y=1`), SSR Hydration & 3-Viewport Pixel-Diff** | **`0` WCAG errors across 4 SPA routes + SSR `/items/:id`; pixel-diff `<= 2%`** | `0` errors / `<= 2%` | Pass |
@@ -196,6 +196,7 @@ npm run build && npm run dev:edge
 - [Visual Walkthrough & Demo Guide (`DEMO.md`)](DEMO.md) — verified screenshots for Jellyfin DI, OTT DI, gated PR previews (`403` -> `302`), 7-target packaging & `registry:sync`
 - [Architecture Guide](docs/architecture.md) — staged init pipeline, 7 EventBus plugins, DI backend hydration, view/event wiring, and multi-target release composition
 - [Directory Structure](docs/directory-structure.md) — annotated map of `src/`, `targets/`, `infra/`, `scripts/`, and `tests/`
+- [Live Zero-Trust Auth, RFC 8628 QR & `BEX-*` Leases (`docs/zero-trust-session-contract.md`)](docs/zero-trust-session-contract.md) — `createZeroTrustSessionController` & `mapBexUiGate` Data Contracts, single-flight `401` refresh, replay revocation, and dual-mode live wire tests
 - [Smart TV Device-Lab Hardening (`docs/device-lab-hardening.md`)](docs/device-lab-hardening.md) — Tizen hardware media key registration, Tizen/webOS root-back exit confirmation guard, and W3C Page Visibility suspend/resume lifecycle contracts
 - [Testing & CI Guide](docs/testing-and-ci.md) — unit tests, multi-target build verification, live edge E2E Chromium checks, and RFC-001 quality gates
 - [Localization Guide](docs/localization.md) — locale switching, RTL layout propagation, and `en-US` source workflow
