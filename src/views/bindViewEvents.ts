@@ -1,20 +1,14 @@
 import type { MediaEpisode, SubtitleStyleOptions } from 'shared-browser-client-components';
 import type { ComposerApp } from '../types.ts';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
+import { createEventBinder, pushNotification } from './eventBinder.ts';
 
 export function bindViewEvents(
   app: ComposerApp,
   rootContainer: EventTarget,
   renderView: () => void,
 ): () => void {
-  const listeners: Array<[string, EventListener]> = [];
-  const on = <T>(eventName: string, handler: (detail: T) => void | Promise<void>) => {
-    const wrapped: EventListener = (ev) => {
-      void handler((ev as CustomEvent<T>).detail);
-    };
-    rootContainer.addEventListener(eventName, wrapped);
-    listeners.push([eventName, wrapped]);
-  };
+  const { on, unbind } = createEventBinder(rootContainer, renderView);
 
   on<{ path?: string }>('sbc-navigate', (d) => { app.router.navigate(d.path || '/'); });
 
@@ -25,28 +19,27 @@ export function bindViewEvents(
     else if (d.action === 'watchlist') void app.toggleWatchlist(d.item);
   });
 
-  on<{ id?: string }>('sbc-select-item', (d) => {
-    if (d.id) void app.openItemDetails(d.id);
-  });
+  on<{ id?: string }>('sbc-select-item', (d) => { if (d.id) void app.openItemDetails(d.id); });
+
+  const queueOffline = async (item: { id: string; title?: string }): Promise<void> => {
+    await app.downloads.queueDownload({ id: item.id, title: item.title || item.id });
+    app.telemetry?.track('downloads:queue', { itemId: item.id });
+    pushNotification(app, `Saved offline: ${item.title ?? ''}`);
+  };
 
   on<{ action?: string; item?: { id: string; title: string } }>('sbc-details-action', async (d) => {
     if (!d.item) return;
     if (d.action === 'play') await app.playItem(d.item.id);
     else if (d.action === 'watchlist') await app.toggleWatchlist(d.item);
     else if (d.action === 'download') {
-      await app.downloads.queueDownload(d.item);
-      app.telemetry?.track('downloads:queue', { itemId: d.item.id });
-      app.store.dispatch('NOTIFICATION/PUSH', { message: `Saved offline: ${d.item.title}` });
+      await queueOffline(d.item);
       renderView();
     }
   });
 
-  on<{ item?: { id?: string; episodes?: MediaEpisode[] }; episode?: MediaEpisode }>(
-    'sbc-select-episode',
-    async (d) => {
-      if (d?.episode?.id) await app.playEpisode(d.item, d.episode);
-    },
-  );
+  on<{ item?: { id?: string; episodes?: MediaEpisode[] }; episode?: MediaEpisode }>('sbc-select-episode', async (d) => {
+    if (d?.episode?.id) await app.playEpisode(d.item, d.episode);
+  });
 
   on<{ command?: string; positionSec?: number; subtitleTrack?: string; audioTrack?: string; rate?: number }>(
     'sbc-player-action',
@@ -63,17 +56,11 @@ export function bindViewEvents(
       else if (cmd === 'set-subtitle' && d.subtitleTrack) app.playback.setSubtitleTrack(d.subtitleTrack);
       else if (cmd === 'set-audio' && d.audioTrack) app.playback.setAudioTrack(d.audioTrack);
       else if (cmd === 'set-rate' && d.rate !== undefined) app.playback.setPlaybackRate(d.rate);
-      else if (cmd === 'download' && cur.item) {
-        await app.downloads.queueDownload({ id: cur.item.id, title: cur.item.title || cur.item.id });
-        app.telemetry?.track('downloads:queue', { itemId: cur.item.id });
-        app.store.dispatch('NOTIFICATION/PUSH', { message: `Saved offline: ${cur.item.title ?? ''}` });
-      } else if (cmd === 'skip') app.playback.skipActiveSegment();
-      else if (cmd === 'play-next' && typeof cur.upNextItem?.['id'] === 'string') {
-        await app.playItem(cur.upNextItem['id']);
-      }
-
-      renderView();
+      else if (cmd === 'download' && cur.item) await queueOffline(cur.item);
+      else if (cmd === 'skip') app.playback.skipActiveSegment();
+      else if (cmd === 'play-next' && typeof cur.upNextItem?.['id'] === 'string') await app.playItem(cur.upNextItem['id']);
     },
+    true,
   );
 
   on<{ positionSec?: number }>('sbc-player-timeupdate', (d) => {
@@ -81,36 +68,31 @@ export function bindViewEvents(
   });
 
   on<{ url?: string; streamGatewayUrl?: string }>('sbc-player-open-url', async (d) => {
-    if (d?.url) {
-      await app.playNetworkUrl(d.url, { streamGatewayUrl: d.streamGatewayUrl, autoplay: true });
-      renderView();
-    }
+    if (!d?.url) return;
+    await app.playNetworkUrl(d.url, { streamGatewayUrl: d.streamGatewayUrl, autoplay: true });
+    renderView();
   });
 
   on<{ isLive?: boolean }>('sbc-player-ended', (d) => {
     app.playback.complete();
     if (!d?.isLive) app.router.navigate('/end-slate');
-    renderView();
-  });
+  }, true);
 
   on('sbc-live-ended', () => {
-    app.store.dispatch('NOTIFICATION/PUSH', { message: 'Live broadcast ended.' });
+    pushNotification(app, 'Live broadcast ended.');
     app.router.navigate('/live-tv');
-    renderView();
-  });
+  }, true);
 
   on<{ action?: string; id?: string; item?: { id?: string } }>('sbc-endslate-action', async (d) => {
     if ((d.action === 'play-next' || d.action === 'replay') && d.item?.id) await app.playItem(d.item.id);
     else if (d.action === 'select-similar' && d.id) await app.openItemDetails(d.id);
     else if (d.action === 'back') app.router.navigate('/');
-    renderView();
-  });
+  }, true);
 
   on<Partial<SubtitleStyleOptions>>('sbc-subtitle-style-change', (d) => {
     app.playback.setSubtitleStyle(d);
     app.telemetry?.track('settings:subtitle_style_change', { ...d });
-    renderView();
-  });
+  }, true);
 
   on<{ query?: string }>('sbc-search', (d) => { void app.searchCatalog(d.query ?? ''); });
 
@@ -127,8 +109,7 @@ export function bindViewEvents(
     if (d.action === 'clear-watch-history') await app.clearWatchHistory();
     else if (d.action === 'clear-search-history') app.clearSearchHistory();
     else if (d.action === 'do-not-sell') app.setDoNotSell(true);
-    renderView();
-  });
+  }, true);
 
   on<{ action?: string }>('sbc-error-recovery', (d) => {
     app.telemetry?.track('error:recovery', { action: d.action });
@@ -141,10 +122,5 @@ export function bindViewEvents(
   });
 
   const unbindEco = bindEcosystemEvents(app, rootContainer, renderView);
-  return function unbindViewEvents(): void {
-    unbindEco();
-    for (const [eventName, handler] of listeners) {
-      rootContainer.removeEventListener(eventName, handler);
-    }
-  };
+  return () => { unbindEco(); unbind(); };
 }

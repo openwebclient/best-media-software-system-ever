@@ -15,7 +15,7 @@ import {
   selectWatchlist,
 } from '../../selectors/index.ts';
 import type { ComposerApp, ComposerState } from '../../types.ts';
-import { enrichCarouselCardArtwork, resolveCatalogArtworkUrl } from './artworkResolver.ts';
+import { enrichCarouselCardArtwork, mountEl, resolveCatalogArtworkUrl } from './artworkResolver.ts';
 
 /** Shared rendering context passed to each route view renderer in `VIEW_RENDERERS`. */
 export interface ViewRendererContext {
@@ -26,124 +26,98 @@ export interface ViewRendererContext {
   viewHost: HTMLElement;
 }
 
-export function renderHomeOrBrowse({ view, state, viewHost }: ViewRendererContext): void {
-  const catalog = selectCatalogState(state);
-  const isHome = view === 'home';
+const optStr = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
 
-  if (isHome && catalog.hero) {
-    const hero = document.createElement('sbc-hero') as SbcHero;
-    const h = catalog.hero;
-    const heroId = String(h['id'] ?? '');
-    const heroArt = resolveCatalogArtworkUrl(heroId, h['backdropUrl'] ?? h['posterUrl']);
-
-    hero.setAttribute('full-bleed', '');
-    hero.item = {
-      id: heroId,
-      title: String(h['title'] ?? ''),
-      kind: typeof h['kind'] === 'string' ? h['kind'] : undefined,
-      rating: typeof h['rating'] === 'string' ? h['rating'] : undefined,
-      synopsis: typeof h['synopsis'] === 'string' ? h['synopsis'] : undefined,
-      year: typeof h['year'] === 'number' ? h['year'] : null,
-      durationLabel: typeof h['durationLabel'] === 'string' ? h['durationLabel'] : undefined,
-      backdropUrl: heroArt,
-      posterUrl: heroArt,
-      previewUrl: typeof h['previewUrl'] === 'string' ? h['previewUrl'] : undefined,
-    };
-
-    viewHost.appendChild(hero);
-  }
-
-  const railsContainer = isHome ? document.createElement('div') : viewHost;
-  if (isHome) {
-    railsContainer.className = 'bmsse-home-rails';
-  }
-
-  for (const rail of (catalog.rails || []) as Array<{ title: string; items: CarouselCardItem[] }>) {
-    const railEl = document.createElement(
-      view === 'browse' ? 'sbc-recycler-rail' : 'sbc-carousel',
-    ) as SbcCarousel | SbcRecyclerRail;
-
-    railEl.titleText = rail.title;
-    railEl.items = rail.items.map(enrichCarouselCardArtwork);
-    railsContainer.appendChild(railEl);
-  }
-
-  if (isHome) {
-    viewHost.appendChild(railsContainer);
-  }
-}
-
-export function renderLibrariesView({ state, viewHost }: ViewRendererContext): void {
-  const libs = state.libraries || [];
-  const carousel = document.createElement('sbc-carousel') as SbcCarousel;
-  carousel.titleText = `Media Libraries (${libs.length})`;
-  carousel.items = libs.map((l) => ({
-    id: l.id,
-    title: l.name,
-    kind: l.kind,
-    rating: 'LIB',
-    durationLabel: '',
-  }));
-  viewHost.appendChild(carousel);
-}
-
-export function renderDetailsView({ state, viewHost }: ViewRendererContext): void {
-  const catalog = selectCatalogState(state);
-  const details = document.createElement('sbc-content-details') as SbcContentDetails;
-  const raw = (selectSelectedItem(state) || catalog.hero) as ContentDetailsItem | null;
-
-  if (raw) {
-    const art = resolveCatalogArtworkUrl(String(raw.id ?? ''), raw.backdropUrl ?? raw.posterUrl);
-    details.item = art ? { ...raw, posterUrl: art, backdropUrl: art } : raw;
-  } else {
-    details.item = null;
-  }
-
-  viewHost.appendChild(details);
-}
-
-function toCatalogCardItem(entry: Record<string, unknown>): CarouselCardItem {
+function toCard(entry: Record<string, unknown>): CarouselCardItem {
   const id = String(entry['id'] ?? '');
   const art = resolveCatalogArtworkUrl(id, entry['backdropUrl'] ?? entry['posterUrl'], entry['artSlug']);
 
   return {
     id,
     title: String(entry['title'] ?? ''),
-    kind: typeof entry['kind'] === 'string' ? entry['kind'] : undefined,
-    rating: typeof entry['rating'] === 'string' ? entry['rating'] : undefined,
-    durationLabel: typeof entry['durationLabel'] === 'string' ? entry['durationLabel'] : undefined,
+    kind: optStr(entry['kind']),
+    rating: optStr(entry['rating']),
+    durationLabel: optStr(entry['durationLabel']),
     posterUrl: art,
     backdropUrl: art,
   };
 }
 
-export function renderSearchView({ app, state, viewHost }: ViewRendererContext): void {
+function renderCarousel(viewHost: HTMLElement, titleText: string, items: CarouselCardItem[]): void {
+  mountEl<SbcCarousel>(viewHost, 'sbc-carousel', (el) => { el.titleText = titleText; el.items = items; });
+}
+
+function renderHomeOrBrowse({ view, state, viewHost }: ViewRendererContext): void {
   const catalog = selectCatalogState(state);
-  const search = document.createElement('sbc-search-view') as SbcSearchView;
+  const isHome = view === 'home';
 
-  search.query = catalog.query;
-  search.results = catalog.searchResults.map(toCatalogCardItem);
-  search.showVirtualKeyboard = Boolean(app.deviceContext.requiresVirtualKeyboard);
+  if (isHome && catalog.hero) {
+    const h = catalog.hero;
+    const id = String(h['id'] ?? '');
+    const art = resolveCatalogArtworkUrl(id, h['backdropUrl'] ?? h['posterUrl']);
 
-  viewHost.appendChild(search);
+    mountEl<SbcHero>(viewHost, 'sbc-hero', (hero) => {
+      hero.setAttribute('full-bleed', '');
+      hero.item = {
+        id,
+        title: String(h['title'] ?? ''),
+        kind: optStr(h['kind']),
+        rating: optStr(h['rating']),
+        synopsis: optStr(h['synopsis']),
+        year: typeof h['year'] === 'number' ? h['year'] : null,
+        durationLabel: optStr(h['durationLabel']),
+        backdropUrl: art,
+        posterUrl: art,
+        previewUrl: optStr(h['previewUrl']),
+      };
+    });
+  }
+
+  const container = isHome ? mountEl(viewHost, 'div', (d) => { d.className = 'bmsse-home-rails'; }) : viewHost;
+  const tag = view === 'browse' ? 'sbc-recycler-rail' : 'sbc-carousel';
+
+  for (const rail of (catalog.rails || []) as Array<{ title: string; items: CarouselCardItem[] }>) {
+    mountEl<SbcCarousel | SbcRecyclerRail>(container, tag, (el) => {
+      el.titleText = rail.title;
+      el.items = rail.items.map(enrichCarouselCardArtwork);
+    });
+  }
 }
 
-export function renderWatchlistView({ state, viewHost }: ViewRendererContext): void {
-  const watchlist = selectWatchlist(state);
-  const carousel = document.createElement('sbc-carousel') as SbcCarousel;
-
-  carousel.titleText = `Watchlist (${watchlist.length})`;
-  carousel.items = watchlist.map(toCatalogCardItem);
-
-  viewHost.appendChild(carousel);
-}
-
-export function renderHistoryView({ state, viewHost }: ViewRendererContext): void {
-  const history = selectWatchHistory(state);
-  const carousel = document.createElement('sbc-carousel') as SbcCarousel;
-
-  carousel.titleText = `Watch History (${history.length})`;
-  carousel.items = history.map(toCatalogCardItem);
-
-  viewHost.appendChild(carousel);
-}
+/** View renderers for primary catalog, search, details, watchlist, and history routes. */
+export const CATALOG_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = {
+  home: renderHomeOrBrowse,
+  browse: renderHomeOrBrowse,
+  libraries: ({ state, viewHost }) => {
+    const libs = state.libraries || [];
+    renderCarousel(
+      viewHost,
+      `Media Libraries (${libs.length})`,
+      libs.map((l) => ({ id: l.id, title: l.name, kind: l.kind, rating: 'LIB', durationLabel: '' })),
+    );
+  },
+  details: ({ state, viewHost }) => {
+    const raw = (selectSelectedItem(state) || selectCatalogState(state).hero) as ContentDetailsItem | null;
+    mountEl<SbcContentDetails>(viewHost, 'sbc-content-details', (el) => {
+      if (!raw) { el.item = null; return; }
+      const art = resolveCatalogArtworkUrl(String(raw.id ?? ''), raw.backdropUrl ?? raw.posterUrl);
+      el.item = art ? { ...raw, posterUrl: art, backdropUrl: art } : raw;
+    });
+  },
+  search: ({ app, state, viewHost }) => {
+    const catalog = selectCatalogState(state);
+    mountEl<SbcSearchView>(viewHost, 'sbc-search-view', (el) => {
+      el.query = catalog.query;
+      el.results = catalog.searchResults.map(toCard);
+      el.showVirtualKeyboard = Boolean(app.deviceContext.requiresVirtualKeyboard);
+    });
+  },
+  watchlist: ({ state, viewHost }) => {
+    const items = selectWatchlist(state);
+    renderCarousel(viewHost, `Watchlist (${items.length})`, items.map(toCard));
+  },
+  history: ({ state, viewHost }) => {
+    const items = selectWatchHistory(state);
+    renderCarousel(viewHost, `Watch History (${items.length})`, items.map(toCard));
+  },
+};

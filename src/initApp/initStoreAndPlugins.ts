@@ -38,62 +38,24 @@ export function initStoreAndPlugins({
     );
   }
 
-  const services = createMediaServices({
-    targetConfig,
-    backend,
-    deviceContext,
-    eventBus,
-    telemetrySinks,
-  });
+  const services = createMediaServices({ targetConfig, backend, deviceContext, eventBus, telemetrySinks });
+  const pluginRegistry = createPluginRegistry({ eventBus, store: services.store });
+  const track = (name: string, payload: unknown): void => {
+    services.telemetry.track(name, {
+      ...(payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}),
+      backendId: backend.id,
+    });
+  };
 
-  const pluginRegistry = createPluginRegistry({
-    eventBus,
-    store: services.store,
-  });
-
-  pluginRegistry.register(
+  for (const plugin of [
     createWatchHistoryPlugin({
       reportProgress: async ({ videoId, checkpointSec }) =>
-        backend.playback.reportProgress({
-          itemId: videoId,
-          positionSec: checkpointSec,
-          state: 'playing',
-        }),
+        backend.playback.reportProgress({ itemId: videoId, positionSec: checkpointSec, state: 'playing' }),
       intervalMs: 0,
     }),
-  );
-
-  pluginRegistry.register(
-    createPlayerAnalyticsPlugin({
-      track: (eventName, payload) =>
-        services.telemetry.track(eventName, {
-          ...(payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}),
-          backendId: backend.id,
-        }),
-    }),
-  );
-
-  pluginRegistry.register(
-    createPlayerQoSPlugin({
-      recordMetric: (metricName, payload) =>
-        services.telemetry.track(`qos:${metricName}`, {
-          ...(payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}),
-          backendId: backend.id,
-        }),
-    }),
-  );
-
-  pluginRegistry.register(
-    createAppAnalyticsPlugin({
-      track: (eventName, payload) =>
-        services.telemetry.track(eventName, {
-          ...payload,
-          backendId: backend.id,
-        }),
-    }),
-  );
-
-  pluginRegistry.register(
+    createPlayerAnalyticsPlugin({ track }),
+    createPlayerQoSPlugin({ recordMetric: (m, p) => track(`qos:${m}`, p) }),
+    createAppAnalyticsPlugin({ track }),
     createSkipCuesPlugin({
       fetchSkipCues: async (itemId) => {
         const info = await backend.playback.resolvePlaybackInfo(itemId, {
@@ -102,46 +64,35 @@ export function initStoreAndPlugins({
         return Array.isArray(info?.skipSegments) ? info.skipSegments : [];
       },
     }),
-  );
-
-  pluginRegistry.register(
     createStreamKeepAlivePlugin({
       intervalMs: 0,
       errorManager: services.errorManager,
       renewLease: async ({ itemId, sessionToken, positionSec }) => {
         await backend.playback.reportProgress({
-          itemId,
-          positionSec,
-          state: 'playing',
-          sessionToken: sessionToken ?? undefined,
+          itemId, positionSec, state: 'playing', sessionToken: sessionToken ?? undefined,
         });
         return { ok: true };
       },
       releaseLease: async ({ itemId, sessionToken, positionSec }) => {
         await backend.playback.stopPlayback?.({
-          itemId,
-          positionSec,
-          sessionToken: sessionToken ?? undefined,
+          itemId, positionSec, sessionToken: sessionToken ?? undefined,
         });
       },
     }),
-  );
-
-  pluginRegistry.register(
     createJellyfinPushPlugin({
       playback: services.playback,
       store: services.store,
       onSyncPlayPush: () => services.syncPlay.refreshGroups().then(() => undefined),
     }),
-  );
-
-  if (typeof recordStage === 'function') {
-    recordStage('reactive-services', {
-      backendId: backend.id,
-      flags: services.featureFlags.getAll(),
-      plugins: pluginRegistry.list(),
-    });
+  ]) {
+    pluginRegistry.register(plugin);
   }
+
+  recordStage?.('reactive-services', {
+    backendId: backend.id,
+    flags: services.featureFlags.getAll(),
+    plugins: pluginRegistry.list(),
+  });
 
   return { ...services, pluginRegistry };
 }

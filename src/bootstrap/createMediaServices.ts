@@ -51,9 +51,8 @@ export function createMediaServices({
   eventBus,
   telemetrySinks = [],
 }: CreateMediaServicesOptions): MediaServicesBundle {
-  const base = createDefaultClientState();
   const initialState: ComposerState = {
-    ...base,
+    ...createDefaultClientState(),
     featureFlags: { ...(targetConfig.featureFlags || {}) },
     libraries: [],
     liveTv: { channels: [], programs: [], timers: [] },
@@ -64,71 +63,43 @@ export function createMediaServices({
   };
 
   const store = createReactiveStore<ComposerState>({ initialState, eventBus });
-  const featureFlags = createFeatureFlags({
-    defaults: { multiProfile: true, skipIntro: true, upNext: true },
-    platformOverrides: targetConfig.featureFlags || {},
-    eventBus,
-  });
   const i18n = createI18n({ locale: 'en-US', eventBus });
   setComponentTranslator((key, params) => i18n.t(key, params));
 
-  const telemetry = createTelemetryPipeline({
-    deviceContext,
-    sinks: telemetrySinks,
-    eventBus,
-    initialContext: { backendId: backend.id },
-  });
-  const announcer = createAccessibilityAnnouncer({ eventBus });
-  const errorManager = createErrorManager({ eventBus, store });
-
-  const drm = createDrmController({ deviceContext, eventBus });
-  const adBreakManager = createAdBreakManager({ eventBus });
-  const playback = createPlaybackEngine({ deviceContext, eventBus, store });
-  const audioQueue = createAudioQueue({ eventBus });
-
-  const syncPlay = createSyncPlayController({ backend, eventBus });
-  const downloads = createDownloadManager({ backend, eventBus });
-  const cast = createCastController({ backend, eventBus });
-
-  const deepLinks = createDeepLinkCoordinator({ eventBus });
-  const pageState = createPageStateSaver();
-  const billing = createIapBillingAdapter({ targetId: targetConfig.targetId });
   const storage = createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
-  const seo = createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' });
-
-  const serverRegistry = createServerRegistry({ storage });
-  const themeManager = createThemeManager({ themeId: 'jellyfin-dark' });
-  const consentManager = createConsentManager({ eventBus });
-  const pwa = createPwaManager({ eventBus });
-  const tts = createTtsEngine({
-    enabled: Boolean(deviceContext.isTTSEnabled),
-    locale: i18n.getLocale(),
-    eventBus,
-  });
 
   return {
     store,
-    featureFlags,
+    featureFlags: createFeatureFlags({
+      defaults: { multiProfile: true, skipIntro: true, upNext: true },
+      platformOverrides: targetConfig.featureFlags || {},
+      eventBus,
+    }),
     i18n,
-    telemetry,
-    announcer,
-    errorManager,
-    drm,
-    adBreakManager,
-    playback,
-    audioQueue,
-    syncPlay,
-    downloads,
-    cast,
-    deepLinks,
-    pageState,
-    billing,
+    telemetry: createTelemetryPipeline({
+      deviceContext,
+      sinks: telemetrySinks,
+      eventBus,
+      initialContext: { backendId: backend.id },
+    }),
+    announcer: createAccessibilityAnnouncer({ eventBus }),
+    errorManager: createErrorManager({ eventBus, store }),
+    drm: createDrmController({ deviceContext, eventBus }),
+    adBreakManager: createAdBreakManager({ eventBus }),
+    playback: createPlaybackEngine({ deviceContext, eventBus, store }),
+    audioQueue: createAudioQueue({ eventBus }),
+    syncPlay: createSyncPlayController({ backend, eventBus }),
+    downloads: createDownloadManager({ backend, eventBus }),
+    cast: createCastController({ backend, eventBus }),
+    deepLinks: createDeepLinkCoordinator({ eventBus }),
+    pageState: createPageStateSaver(),
+    billing: createIapBillingAdapter({ targetId: targetConfig.targetId }),
     storage,
-    seo,
-    serverRegistry,
-    themeManager,
-    consentManager,
-    pwa,
-    tts,
+    seo: createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' }),
+    serverRegistry: createServerRegistry({ storage }),
+    themeManager: createThemeManager({ themeId: 'jellyfin-dark' }),
+    consentManager: createConsentManager({ eventBus }),
+    pwa: createPwaManager({ eventBus }),
+    tts: createTtsEngine({ enabled: Boolean(deviceContext.isTTSEnabled), locale: i18n.getLocale(), eventBus }),
   };
 }

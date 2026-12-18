@@ -1,5 +1,4 @@
 import type {
-  JellyfinPreferenceSyncOptions,
   SeriesPlaybackPreference,
   SeriesPreferencesStore,
   SeriesPreferencesStoreOptions,
@@ -12,29 +11,11 @@ export type {
 
 const DEFAULT_STORAGE_KEY = 'openclient:series-playback-prefs:v1';
 const DEFAULT_DISPLAY_PREFS_ID = 'openclient-series-prefs';
-const MIN_PLAYBACK_RATE = 0.25;
-const MAX_PLAYBACK_RATE = 4.0;
 
-function clampPlaybackRate(rate: number | undefined): number | undefined {
-  if (typeof rate !== 'number' || !Number.isFinite(rate)) return undefined;
-
-  return Math.max(MIN_PLAYBACK_RATE, Math.min(MAX_PLAYBACK_RATE, Number(rate.toFixed(2))));
-}
-
-function buildJellyfinPrefsUrl(sync: JellyfinPreferenceSyncOptions): string {
-  const base = sync.serverUrl.replace(/\/+$/, '');
-  const id = encodeURIComponent(sync.displayPreferencesId ?? DEFAULT_DISPLAY_PREFS_ID);
-  const userId = encodeURIComponent(sync.userId);
-  const client = encodeURIComponent(sync.clientName ?? 'openclient');
-
-  return `${base}/DisplayPreferences/${id}?userId=${userId}&client=${client}`;
-}
-
-function buildJellyfinHeaders(sync: JellyfinPreferenceSyncOptions): Record<string, string> {
-  return {
-    'content-type': 'application/json',
-    authorization: `MediaBrowser Token="${sync.accessToken}"`,
-  };
+function clampRate(rate: number | undefined): number | undefined {
+  return typeof rate === 'number' && Number.isFinite(rate)
+    ? Math.max(0.25, Math.min(4.0, Number(rate.toFixed(2))))
+    : undefined;
 }
 
 /** Creates a per-series playback preference store persisted locally and synced to Jellyfin 10.10+. */
@@ -43,15 +24,14 @@ export function createSeriesPreferencesStore(
 ): SeriesPreferencesStore {
   const storageKey = options.storageKey ?? DEFAULT_STORAGE_KEY;
   const storage = options.storage ?? null;
-  const jellyfinSync = options.jellyfinSync ?? null;
+  const sync = options.jellyfinSync ?? null;
   const prefs = new Map<string, SeriesPlaybackPreference>();
 
   if (storage) {
     try {
       const raw = storage.getItem(storageKey);
       if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, SeriesPlaybackPreference>;
-        for (const [id, entry] of Object.entries(parsed)) {
+        for (const [id, entry] of Object.entries(JSON.parse(raw) as Record<string, SeriesPlaybackPreference>)) {
           if (entry && typeof entry === 'object') prefs.set(id, Object.freeze({ ...entry, seriesId: id }));
         }
       }
@@ -62,29 +42,25 @@ export function createSeriesPreferencesStore(
 
   function persistLocal(): void {
     if (!storage) return;
-
-    const record: Record<string, SeriesPlaybackPreference> = {};
-    for (const [id, val] of prefs.entries()) record[id] = val;
-    storage.setItem(storageKey, JSON.stringify(record));
+    storage.setItem(storageKey, JSON.stringify(Object.fromEntries(prefs.entries())));
   }
 
-  async function pushToJellyfin(): Promise<void> {
-    if (!jellyfinSync) return;
+  async function requestJellyfin(method: 'GET' | 'POST', body?: unknown) {
+    if (!sync) return null;
+    const fetchFn = sync.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
+    if (!fetchFn) return null;
 
-    const fetchFn = jellyfinSync.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
-    if (!fetchFn) return;
+    const id = encodeURIComponent(sync.displayPreferencesId ?? DEFAULT_DISPLAY_PREFS_ID);
+    const client = encodeURIComponent(sync.clientName ?? 'openclient');
+    const url = `${sync.serverUrl.replace(/\/+$/, '')}/DisplayPreferences/${id}?userId=${encodeURIComponent(sync.userId)}&client=${client}`;
 
-    const customPrefs: Record<string, string> = {};
-    for (const [id, val] of prefs.entries()) customPrefs[`series:${id}`] = JSON.stringify(val);
-
-    await fetchFn(buildJellyfinPrefsUrl(jellyfinSync), {
-      method: 'POST',
-      headers: buildJellyfinHeaders(jellyfinSync),
-      body: JSON.stringify({
-        Id: jellyfinSync.displayPreferencesId ?? DEFAULT_DISPLAY_PREFS_ID,
-        Client: jellyfinSync.clientName ?? 'openclient',
-        CustomPrefs: customPrefs,
-      }),
+    return fetchFn(url, {
+      method,
+      headers: {
+        'content-type': 'application/json',
+        authorization: `MediaBrowser Token="${sync.accessToken}"`,
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
   }
 
@@ -105,26 +81,27 @@ export function createSeriesPreferencesStore(
             ? patch.secondarySubtitleLanguage
             : prev?.secondarySubtitleLanguage,
         subtitleOffsetMs: patch.subtitleOffsetMs ?? prev?.subtitleOffsetMs ?? 0,
-        playbackRate: clampPlaybackRate(patch.playbackRate) ?? prev?.playbackRate ?? 1.0,
+        playbackRate: clampRate(patch.playbackRate) ?? prev?.playbackRate ?? 1.0,
         updatedAt: new Date().toISOString(),
       });
 
       prefs.set(seriesId, next);
       persistLocal();
-      await pushToJellyfin();
+
+      if (sync) {
+        const customPrefs: Record<string, string> = {};
+        for (const [id, val] of prefs.entries()) customPrefs[`series:${id}`] = JSON.stringify(val);
+        await requestJellyfin('POST', {
+          Id: sync.displayPreferencesId ?? DEFAULT_DISPLAY_PREFS_ID,
+          Client: sync.clientName ?? 'openclient',
+          CustomPrefs: customPrefs,
+        });
+      }
       return next;
     },
     async hydrateFromJellyfin(): Promise<number> {
-      if (!jellyfinSync) return 0;
-
-      const fetchFn = jellyfinSync.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
-      if (!fetchFn) return 0;
-
-      const res = await fetchFn(buildJellyfinPrefsUrl(jellyfinSync), {
-        method: 'GET',
-        headers: buildJellyfinHeaders(jellyfinSync),
-      });
-      if (!res.ok) return 0;
+      const res = await requestJellyfin('GET');
+      if (!res?.ok) return 0;
 
       const body = (await res.json()) as { CustomPrefs?: Record<string, string> };
       let hydrated = 0;
@@ -133,7 +110,7 @@ export function createSeriesPreferencesStore(
         if (!key.startsWith('series:')) continue;
         try {
           const parsed = JSON.parse(serialized) as SeriesPlaybackPreference;
-          const id = parsed.seriesId || key.slice('series:'.length);
+          const id = parsed.seriesId || key.slice(7);
           prefs.set(id, Object.freeze({ ...parsed, seriesId: id }));
           hydrated += 1;
         } catch {
