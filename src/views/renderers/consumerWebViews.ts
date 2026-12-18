@@ -38,7 +38,7 @@ export function renderCommunityView({ route, state, viewHost }: ViewRendererCont
     itemId,
     title: String(selected?.['title'] || 'Featured Preview'),
     posterUrl: String(selected?.['backdropUrl'] || selected?.['posterUrl'] || ''),
-    trailerUrl: String(selected?.['trailerUrl'] || 'https://cdn.example.com/trailer.mp4'),
+    trailerUrl: String(selected?.['trailerUrl'] || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4'),
   };
 
   const community = document.createElement('sbc-community-panel') as SbcCommunityPanel;

@@ -37,6 +37,14 @@
     <!-- __BUILD_ONCE_BOOTSTRAP__ -->
     <style>
       * { box-sizing: border-box; }
+      :root {
+        color-scheme: dark;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+      }
       body {
         margin: 0;
         background: var(--sbc-canvas, #0b0c10);
@@ -45,6 +53,15 @@
         color: var(--sbc-text, #f5f7fa);
         font-family: var(--sbc-font-sans, system-ui, -apple-system, sans-serif);
       }
+      h1, h2, h3 { text-wrap: balance; }
+      p { text-wrap: pretty; }
+      .bmsse-skip-link {
+        position: fixed; top: -48px; inset-inline-start: 16px; z-index: 80;
+        padding: 0.55rem 1rem; border-radius: 8px; background: #ffffff; color: #0b0c10;
+        font-weight: 700; text-decoration: none; transition: top 140ms ease;
+      }
+      .bmsse-skip-link:focus { top: 12px; outline: 2px solid var(--sbc-primary, #e50914); outline-offset: 2px; }
+      :focus:not(:focus-visible) { outline: none; }
       .bmsse-shell {
         display: grid;
         grid-template-columns: 220px 1fr;
@@ -68,6 +85,11 @@
       .bmsse-main[data-active-view="home"] {
         padding: 0 0 3.25rem;
         gap: 0;
+      }
+      .bmsse-main[data-active-view="player"] {
+        padding: 4.5rem 1.5rem 2.25rem;
+        max-width: 1440px;
+        margin-inline: auto;
       }
       .bmsse-home-rails {
         position: relative;
@@ -120,7 +142,8 @@
         margin-bottom: 1rem;
       }
       .bmsse-comic-pill {
-        padding: 0.48rem 0.92rem;
+        min-height: 40px;
+        padding: 0.48rem 0.96rem;
         border-radius: var(--sbc-radius-pill, 999px);
         border: 1px solid var(--sbc-border, rgba(255, 255, 255, 0.14));
         background: var(--sbc-surface, #14161d);
@@ -128,6 +151,8 @@
         font-size: 0.84rem;
         font-weight: 700;
         cursor: pointer;
+        touch-action: manipulation;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
       }
       .bmsse-comic-pill.active {
         background: #ffffff;
@@ -145,12 +170,13 @@
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 0.75rem;
-        background: linear-gradient(95deg, rgba(255, 212, 71, 0.14), rgba(255, 42, 133, 0.16), rgba(0, 229, 255, 0.12));
-        border: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.32));
-        border-radius: var(--sbc-radius-md, 14px);
+        background: rgba(20, 22, 29, 0.86);
+        border: 1px solid var(--sbc-border, rgba(255, 255, 255, 0.12));
+        border-radius: var(--sbc-radius-md, 10px);
         padding: 0.8rem 1.05rem;
         font-size: 0.89rem;
-        color: var(--sbc-text, #fff9ec);
+        color: var(--sbc-text, #f5f7fa);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
       }
       #bmsse-view {
         min-width: 0;
@@ -158,28 +184,28 @@
         animation: sbc-fade-up var(--sbc-duration-base, 240ms) var(--sbc-ease-spring, cubic-bezier(0.22, 1, 0.36, 1));
       }
       .bmsse-cap-badge {
-        color: var(--sbc-primary, #ffd447);
+        color: var(--sbc-primary, #e50914);
         font-size: 0.8rem;
         font-weight: 800;
       }
       .bmsse-dev-drawer {
         margin-top: auto;
-        border-top: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.22));
+        border-top: 1px solid var(--sbc-border, rgba(255, 255, 255, 0.1));
         padding-top: 0.8rem;
-        color: var(--sbc-text-muted, #c5a8e6);
+        color: var(--sbc-text-muted, #8b93a4);
         font-size: 0.8rem;
       }
       .bmsse-dev-toggle {
-        background: var(--sbc-surface-alt, #241447);
-        border: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.3));
-        color: var(--sbc-primary, #ffd447);
-        border-radius: var(--sbc-radius-sm, 8px);
+        background: var(--sbc-surface-alt, #1b1e28);
+        border: 1px solid var(--sbc-border, rgba(255, 255, 255, 0.14));
+        color: var(--sbc-text, #f5f7fa);
+        border-radius: var(--sbc-radius-sm, 6px);
         padding: 0.34rem 0.7rem;
         font-size: 0.78rem;
         font-weight: 700;
         cursor: pointer;
       }
-      .bmsse-dev-toggle:hover { color: var(--sbc-text, #fff9ec); border-color: var(--sbc-border-accent, #ffd447); }
+      .bmsse-dev-toggle:hover { color: #ffffff; border-color: var(--sbc-border-accent, #ffffff); }
       .bmsse-dev-body {
         max-height: 0;
         overflow: hidden;
@@ -193,11 +219,11 @@
         pointer-events: auto;
       }
       pre {
-        background: var(--sbc-surface-deep, #090414);
-        border: 1px solid var(--sbc-border, rgba(255, 212, 71, 0.24));
-        border-radius: var(--sbc-radius-sm, 8px);
+        background: var(--sbc-surface-deep, #08090d);
+        border: 1px solid var(--sbc-border, rgba(255, 255, 255, 0.12));
+        border-radius: var(--sbc-radius-sm, 6px);
         padding: 0.85rem;
-        color: var(--sbc-highlight, #00e5ff);
+        color: var(--sbc-highlight, #e2e8f0);
         font-size: 0.8rem;
         overflow-x: auto;
         margin: 0.65rem 0 0;
@@ -232,11 +258,14 @@
         min-height: calc(100vh - 2rem);
         border: 1px solid var(--sbc-border-strong, rgba(255, 255, 255, 0.16));
         border-radius: 28px;
-        overflow: hidden;
+        overflow-x: clip;
         box-shadow: var(--sbc-hero-shadow, 0 24px 60px rgba(0, 0, 0, 0.8));
       }
       html[data-ui-mode="mobile"] .bmsse-main {
         padding: 1rem 1.05rem 2rem;
+      }
+      @media (forced-colors: active) {
+        :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
       }
       @media (prefers-reduced-motion: reduce) {
         :root {
@@ -244,6 +273,7 @@
           --sbc-duration-base: 0ms !important;
           --sbc-duration-slow: 0ms !important;
         }
+        *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
       }
     </style>
   </head>
