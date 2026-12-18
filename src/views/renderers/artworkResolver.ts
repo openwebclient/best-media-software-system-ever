@@ -16,10 +16,7 @@ const SEED_ARTWORK_BY_ID: Readonly<Record<string, string>> = Object.freeze({
   'doc-011': 'cosmos',
 });
 
-const KNOWN_ART_SLUGS = new Set([
-  'sintel', 'fleischer', 'boxing', 'scifi', 'clockwork', 'forest',
-  'noir', 'cosmos', 'cyberpunk', 'concert', 'nature', 'arena',
-]);
+const KNOWN_ART_SLUGS = new Set([...Object.values(SEED_ARTWORK_BY_ID), 'noir', 'nature']);
 
 /** Creates a custom element, optionally configures it, appends it to `viewHost`, and returns it. */
 export function mountEl<T extends HTMLElement>(

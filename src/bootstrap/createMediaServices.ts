@@ -71,7 +71,7 @@ export function createMediaServices({
   return {
     store,
     featureFlags: createFeatureFlags({
-      defaults: { multiProfile: true, skipIntro: true, upNext: true },
+      defaults: { multiProfile: true, skipIntro: true, upNext: true, 'displayMatrix.strictBinding': true },
       platformOverrides: targetConfig.featureFlags || {},
       eventBus,
     }),

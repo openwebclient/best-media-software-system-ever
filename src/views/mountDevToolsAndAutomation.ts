@@ -17,6 +17,7 @@ export interface ComposerDevToolsOptions {
   onSelectTarget?: ((targetId: string) => void) | null;
   onSelectBackend?: ((flavor: string) => void) | null;
   onToggleOpen?: ((open: boolean, overlay: SbcDevToolsOverlay) => void) | null;
+  onFlagToggle?: ((key: string, value: unknown) => void) | null;
 }
 
 const BACKEND_OPTIONS = Object.freeze([
@@ -73,7 +74,7 @@ export function mountDevToolsAndAutomation(
   const { on, unbind } = createEventBinder(rootContainer);
 
   on<{ key?: string; value?: unknown }>('sbc-devtools-flag-toggle', (d) => {
-    if (d?.key) { app.featureFlags.setOverride(d.key, d.value); sync(); }
+    if (d?.key) { app.featureFlags.setOverride(d.key, d.value); opts.onFlagToggle?.(d.key, d.value); sync(); }
   });
   on<{ themeId?: string }>('sbc-devtools-theme-change', (d) => {
     if (d?.themeId) { opts.onSelectTheme?.(d.themeId); sync(); }

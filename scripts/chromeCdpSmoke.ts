@@ -2,36 +2,36 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { BOX_CONTAINMENT_EVAL_EXPRESSION, type ViewportContainmentCheck } from './boxContainmentProbe.ts';
+
+export type { BoxContainmentViolation, ViewportContainmentCheck } from './boxContainmentProbe.ts';
 
 /** Narrow Chrome DevTools Protocol message envelope handled during live smoke verification. */
 export interface CdpMessage {
-  readonly id?: number;
-  readonly method?: string;
+  readonly id?: number; readonly method?: string;
   readonly result?: { readonly result?: { readonly value?: unknown } };
-  readonly error?: { readonly message?: string };
-  readonly params?: Record<string, unknown>;
+  readonly error?: { readonly message?: string }; readonly params?: Record<string, unknown>;
 }
 
-/** Aggregated headless Chrome smoke verification report for a live URL. */
+/** Aggregated headless Chrome smoke & Display Matrix containment verification report for a live URL. */
 export interface SmokeReport {
-  readonly consoleErrors: string[];
-  readonly pageExceptions: string[];
+  readonly consoleErrors: string[]; readonly pageExceptions: string[];
   readonly failedAssets: Array<{ readonly url: string; readonly status?: number; readonly error?: string }>;
   readonly dom: { readonly appNonEmpty?: boolean; readonly hasSideNav?: boolean; readonly title?: string };
+  readonly layoutChecks: ViewportContainmentCheck[];
 }
 
 const CHROME_BINS: readonly string[] = [
   process.env['CHROME_PATH'] ?? '', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
   '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ].filter(Boolean);
+const RESIZE_SEQUENCE: ReadonlyArray<readonly [number, number]> = [[1280, 800], [768, 1024], [390, 844], [1280, 800], [1480, 900]];
 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const asRec = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' ? (v as Record<string, unknown>) : null);
 
 async function findChrome(): Promise<string> {
-  for (const bin of CHROME_BINS) {
-    try { await fs.access(bin); return bin; } catch { continue; }
-  }
+  for (const bin of CHROME_BINS) { try { await fs.access(bin); return bin; } catch { continue; } }
   throw new Error(`No Chrome executable found in: ${CHROME_BINS.join(', ')}`);
 }
 
@@ -45,23 +45,19 @@ function recordCdpEvent(msg: CdpMessage, report: SmokeReport, onLoad: () => void
     report.consoleErrors.push(args.map((a) => String(asRec(a)?.['value'] ?? asRec(a)?.['description'] ?? '')).join(' '));
   } else if (msg.method === 'Log.entryAdded') {
     const entry = asRec(p['entry']);
-    if (entry?.['level'] === 'error' && entry['source'] !== 'violation') {
-      report.consoleErrors.push(String(entry['text'] || 'Browser log error'));
-    }
+    if (entry?.['level'] === 'error' && entry['source'] !== 'violation') report.consoleErrors.push(String(entry['text'] || 'Browser log error'));
   } else if (msg.method === 'Runtime.exceptionThrown') {
     const d = asRec(p['exceptionDetails']);
     report.pageExceptions.push(String(asRec(d?.['exception'])?.['description'] || d?.['text'] || 'Uncaught exception'));
   } else if (msg.method === 'Network.responseReceived') {
     const r = asRec(p['response']);
-    if (typeof r?.['status'] === 'number' && r['status'] >= 400) {
-      report.failedAssets.push({ url: String(r['url'] ?? ''), status: r['status'] });
-    }
+    if (typeof r?.['status'] === 'number' && r['status'] >= 400) report.failedAssets.push({ url: String(r['url'] ?? ''), status: r['status'] });
   } else if (msg.method === 'Network.loadingFailed' && !p['canceled']) {
     report.failedAssets.push({ url: String(p['requestId'] ?? ''), error: String(p['errorText'] || 'loadingFailed') });
   }
 }
 
-/** Launches system headless Chrome via CDP and verifies 0 errors, 0 asset failures, and hydrated DOM. */
+/** Launches system headless Chrome via CDP and verifies 0 errors, hydrated DOM, and bidirectional box containment. */
 export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<SmokeReport> {
   const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bmsse-live-cdp-'));
   const child = spawn(await findChrome(), [
@@ -74,7 +70,6 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
     const port = await new Promise<number>((resolve, reject) => {
       let buf = '';
       const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools port')), 30_000);
-
       child.stderr.on('data', (chunk: Buffer) => {
         buf += chunk.toString();
         const m = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(buf);
@@ -93,16 +88,14 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
       ws?.addEventListener('error', (e) => rej(new Error(String(e))), { once: true });
     });
 
-    let nextId = 1;
-    let loadFired = false;
+    let nextId = 1, loadFired = false;
     const pending = new Map<number, { resolve: (v: CdpMessage['result']) => void; reject: (e: Error) => void }>();
-    const report: SmokeReport = { consoleErrors: [], pageExceptions: [], failedAssets: [], dom: {} };
+    const report: SmokeReport = { consoleErrors: [], pageExceptions: [], failedAssets: [], dom: {}, layoutChecks: [] };
 
     ws.addEventListener('message', (ev) => {
       const msg = JSON.parse(String(ev.data)) as CdpMessage;
       if (msg.id !== undefined && pending.has(msg.id)) {
-        const entry = pending.get(msg.id)!;
-        pending.delete(msg.id);
+        const entry = pending.get(msg.id)!; pending.delete(msg.id);
         if (msg.error) entry.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
         else entry.resolve(msg.result);
         return;
@@ -112,12 +105,12 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
 
     const send = (method: string, params: Record<string, unknown> = {}): Promise<CdpMessage['result']> =>
       new Promise((resolve, reject) => {
-        const id = nextId++;
-        pending.set(id, { resolve, reject });
+        const id = nextId++; pending.set(id, { resolve, reject });
         ws?.send(JSON.stringify({ id, method, params }));
       });
 
     await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Log.enable'), send('Network.enable')]);
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url });
 
     const deadline = Date.now() + 20_000;
@@ -128,7 +121,16 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
       expression: `JSON.stringify({ appNonEmpty: Boolean(document.getElementById('app')?.innerHTML.trim()), hasSideNav: Boolean(document.querySelector('sbc-side-nav')), title: document.title })`,
       returnByValue: true,
     });
-    return { ...report, dom: JSON.parse(String(evalRes?.result?.value ?? '{}')) as SmokeReport['dom'] };
+    const dom = JSON.parse(String(evalRes?.result?.value ?? '{}')) as SmokeReport['dom'];
+
+    for (const [width, height] of RESIZE_SEQUENCE) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 640 });
+      await sleep(180);
+      const boxRes = await send('Runtime.evaluate', { expression: BOX_CONTAINMENT_EVAL_EXPRESSION, returnByValue: true });
+      report.layoutChecks.push(JSON.parse(String(boxRes?.result?.value ?? '{}')) as ViewportContainmentCheck);
+    }
+
+    return { ...report, dom };
   } finally {
     try { ws?.close(); } catch { /* ignore socket close error */ }
     child.kill('SIGKILL');

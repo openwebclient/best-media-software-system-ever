@@ -121,6 +121,6 @@ export function bindViewEvents(
     app.store.dispatch('NOTIFICATION/DISMISS', d.id);
   });
 
-  const unbindEco = bindEcosystemEvents(app, rootContainer, renderView);
-  return () => { unbindEco(); unbind(); };
+  bindEcosystemEvents(app, rootContainer, on, renderView);
+  return unbind;
 }
