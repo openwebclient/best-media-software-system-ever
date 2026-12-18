@@ -1,48 +1,16 @@
-import {
-  selectDeviceContext as selectBaseDeviceContext,
-  type DeviceStateLike,
-  type ProfileRecord,
-} from 'shared-browser-client-components';
+import { selectDeviceContext as selectBaseDeviceContext, type DeviceStateLike, type ProfileRecord } from 'shared-browser-client-components';
 import type { ComposerState, LiveTvSlice } from '../types.ts';
 
-export const selectDeviceContext = (state?: DeviceStateLike | null) =>
-  selectBaseDeviceContext(state);
-
-export const selectCatalogState = (state?: Partial<ComposerState> | null) =>
-  state?.catalog ?? {
-    hero: null,
-    continueWatching: [],
-    nextUp: [],
-    rails: [],
-    selectedItem: null,
-    searchResults: [],
-    query: '',
-  };
-
-export const selectSelectedItem = (state?: Partial<ComposerState> | null) =>
-  selectCatalogState(state).selectedItem ?? null;
-
-export const selectWatchlist = (state?: Partial<ComposerState> | null) =>
-  Array.isArray(state?.watchlist) ? state.watchlist : [];
-
-export const selectIsItemInWatchlist = (
-  state: Partial<ComposerState> | null | undefined,
-  itemId: string,
-): boolean => selectWatchlist(state).some((entry) => entry?.id === itemId);
-
-export const selectWatchHistory = (state?: Partial<ComposerState> | null) =>
-  Array.isArray(state?.watchHistory) ? state.watchHistory : [];
-
-export const selectProfilesState = (state?: Partial<ComposerState> | null) =>
-  state?.profiles ?? { items: [], activeProfileId: null };
-
-export const selectActiveProfile = (
-  state?: Partial<ComposerState> | null,
-): (ProfileRecord & { isKids?: boolean }) | null => {
-  const profiles = selectProfilesState(state);
-  const found = profiles.items.find((p) => p['id'] === profiles.activeProfileId);
-  return (found as (ProfileRecord & { isKids?: boolean }) | undefined) ?? null;
+export const selectDeviceContext = (s?: DeviceStateLike | null) => selectBaseDeviceContext(s);
+export const selectCatalogState = (s?: Partial<ComposerState> | null) =>
+  s?.catalog ?? { hero: null, continueWatching: [], nextUp: [], rails: [], selectedItem: null, searchResults: [], query: '' };
+export const selectSelectedItem = (s?: Partial<ComposerState> | null) => selectCatalogState(s).selectedItem ?? null;
+export const selectWatchlist = (s?: Partial<ComposerState> | null) => (Array.isArray(s?.watchlist) ? s.watchlist : []);
+export const selectIsItemInWatchlist = (s: Partial<ComposerState> | null | undefined, id: string): boolean => selectWatchlist(s).some((e) => e?.id === id);
+export const selectWatchHistory = (s?: Partial<ComposerState> | null) => (Array.isArray(s?.watchHistory) ? s.watchHistory : []);
+export const selectProfilesState = (s?: Partial<ComposerState> | null) => s?.profiles ?? { items: [], activeProfileId: null };
+export const selectActiveProfile = (s?: Partial<ComposerState> | null): (ProfileRecord & { isKids?: boolean }) | null => {
+  const p = selectProfilesState(s);
+  return ((p.items.find((x) => x['id'] === p.activeProfileId) as (ProfileRecord & { isKids?: boolean }) | undefined) ?? null);
 };
-
-export const selectLiveTvState = (state?: Partial<ComposerState> | null): LiveTvSlice =>
-  state?.liveTv ?? { channels: [], programs: [], timers: [] };
+export const selectLiveTvState = (s?: Partial<ComposerState> | null): LiveTvSlice => s?.liveTv ?? { channels: [], programs: [], timers: [] };

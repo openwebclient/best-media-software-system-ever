@@ -1,16 +1,14 @@
-import {
-  DEVICE_TARGET_OPTIONS,
-  getActiveTheme,
-  installAutomationBridge,
-  listThemePresets,
-  type SbcDevToolsOverlay,
-} from 'shared-browser-client-components';
+import * as sbc from 'shared-browser-client-components';
+import type { SbcDevToolsOverlay } from 'shared-browser-client-components';
 import type { ComposerApp } from '../types.ts';
+import type { DisplayMatrixController } from './displayMatrix.ts';
 import { createEventBinder } from './eventBinder.ts';
 
-/** Callbacks injected into `mountDevToolsAndAutomation` for Theme, Target, Source, and focus-trap wiring. */
+/** Callbacks injected into `mountDevToolsAndAutomation` for Theme, Target, Source, Display Matrix, and focus-trap wiring. */
 export interface ComposerDevToolsOptions {
   overlayEl?: SbcDevToolsOverlay | null;
+  displayMatrix?: DisplayMatrixController | null;
+  shellEl?: HTMLElement | null;
   getCapabilitySummary?: () => string;
   getTelemetrySnapshot?: () => Record<string, unknown>;
   onSelectTheme?: ((themeId: string) => void) | null;
@@ -41,59 +39,43 @@ export function mountDevToolsAndAutomation(
     if (recentEvents.length > 20) recentEvents.shift();
   });
 
-  const overlay =
-    opts.overlayEl ??
-    (rootContainer.ownerDocument?.createElement?.('sbc-devtools-overlay') as SbcDevToolsOverlay | undefined);
+  const overlay = opts.overlayEl ?? (rootContainer.ownerDocument?.createElement?.('sbc-devtools-overlay') as SbcDevToolsOverlay | undefined);
   if (overlay && !opts.overlayEl) rootContainer.appendChild(overlay);
 
   function sync(): void {
     const route = app.router.getCurrent();
-    app.seo.apply({
-      title: route.matched?.view ? route.matched.view.toUpperCase() : 'Home',
-      description: `${app.targetConfig.displayName} (${app.backend.id})`,
-    });
-
+    app.seo.apply({ title: route.matched?.view ? route.matched.view.toUpperCase() : 'Home', description: `${app.targetConfig.displayName} (${app.backend.id})` });
     if (!overlay) return;
+
     overlay.snapshot = {
       targetId: app.deviceContext.targetId,
-      targetOptions: opts.onSelectTarget ? DEVICE_TARGET_OPTIONS.map(({ id, label }) => ({ id, label })) : undefined,
-      themeId: getActiveTheme().id,
-      themeOptions: opts.onSelectTheme ? listThemePresets().map(({ id, label }) => ({ id, label })) : undefined,
-      backendId: app.backend.id,
-      backendFlavor: app.backend.flavor ?? 'jellyfin',
+      targetOptions: opts.onSelectTarget ? sbc.DEVICE_TARGET_OPTIONS.map(({ id, label }) => ({ id, label })) : undefined,
+      themeId: sbc.getActiveTheme().id,
+      themeOptions: opts.onSelectTheme ? sbc.listThemePresets().map(({ id, label }) => ({ id, label })) : undefined,
+      backendId: app.backend.id, backendFlavor: app.backend.flavor ?? 'jellyfin',
       backendOptions: opts.onSelectBackend ? BACKEND_OPTIONS : undefined,
-      capabilitySummary: opts.getCapabilitySummary?.(),
-      route: route.path,
-      basePath: app.router.basePath,
-      flags: app.featureFlags.getAll(),
-      qos: { status: app.playback.getState().status, ...(opts.getTelemetrySnapshot?.() ?? {}) },
-      recentEvents,
+      capabilitySummary: opts.getCapabilitySummary?.(), route: route.path, basePath: app.router.basePath,
+      flags: app.featureFlags.getAll(), qos: { status: app.playback.getState().status, ...(opts.getTelemetrySnapshot?.() ?? {}) }, recentEvents,
     };
   }
 
+  const emitState = (open: boolean, teardown = false): void => {
+    if (!opts.displayMatrix || typeof CustomEvent !== 'function') return;
+    rootContainer.dispatchEvent?.(new CustomEvent('bmsse-devtools-state', {
+      detail: { open, teardown, displayMatrix: opts.displayMatrix, shellEl: opts.shellEl ?? null, setStrictFlag: (v: boolean) => { app.featureFlags.setOverride('displayMatrix.strictBinding', v); sync(); } },
+    }));
+  };
+
   const { on, unbind } = createEventBinder(rootContainer);
+  on<{ key?: string; value?: unknown }>('sbc-devtools-flag-toggle', (d) => { if (d?.key) { app.featureFlags.setOverride(d.key, d.value); opts.onFlagToggle?.(d.key, d.value); sync(); emitState(Boolean(overlay?.open)); } });
+  on<{ themeId?: string }>('sbc-devtools-theme-change', (d) => { if (d?.themeId) { opts.onSelectTheme?.(d.themeId); sync(); } });
+  on<{ targetId?: string }>('sbc-devtools-target-change', (d) => { if (d?.targetId) opts.onSelectTarget?.(d.targetId); });
+  on<{ flavor?: string }>('sbc-devtools-source-change', (d) => { if (d?.flavor) opts.onSelectBackend?.(d.flavor); });
+  on<{ open?: boolean }>('sbc-devtools-toggle', (d) => { const o = Boolean(d?.open); emitState(o); if (overlay) opts.onToggleOpen?.(o, overlay); });
 
-  on<{ key?: string; value?: unknown }>('sbc-devtools-flag-toggle', (d) => {
-    if (d?.key) { app.featureFlags.setOverride(d.key, d.value); opts.onFlagToggle?.(d.key, d.value); sync(); }
-  });
-  on<{ themeId?: string }>('sbc-devtools-theme-change', (d) => {
-    if (d?.themeId) { opts.onSelectTheme?.(d.themeId); sync(); }
-  });
-
-  on<{ targetId?: string }>('sbc-devtools-target-change', (d) => {
-    if (d?.targetId) opts.onSelectTarget?.(d.targetId);
-  });
-  on<{ flavor?: string }>('sbc-devtools-source-change', (d) => {
-    if (d?.flavor) opts.onSelectBackend?.(d.flavor);
-  });
-  on<{ open?: boolean }>('sbc-devtools-toggle', (d) => {
-    if (overlay) opts.onToggleOpen?.(Boolean(d?.open), overlay);
-  });
-
-  const automation = installAutomationBridge({
+  const automation = sbc.installAutomationBridge({
     target: {
-      getRoute: () => app.router.getCurrent().path,
-      getFocusedId: () => app.inputManager.getFocusedId(),
+      getRoute: () => app.router.getCurrent().path, getFocusedId: () => app.inputManager.getFocusedId(),
       getPlaybackMetrics: () => ({ status: app.playback.getState().status }),
       getFeatureFlags: () => app.featureFlags.getAll(),
       dispatchRemoteKey: (key, keyCode) => app.inputManager.handleKeyEvent({ key, keyCode }),
@@ -101,6 +83,7 @@ export function mountDevToolsAndAutomation(
   });
 
   const setOpen = (next: boolean): void => {
+    emitState(next);
     if (!overlay) return;
     overlay.open = next;
     opts.onToggleOpen?.(next, overlay);
@@ -109,14 +92,10 @@ export function mountDevToolsAndAutomation(
   sync();
 
   return {
-    sync,
+    sync: () => { sync(); emitState(Boolean(overlay?.open)); },
     toggle: () => setOpen(!overlay?.open),
     isOpen: () => Boolean(overlay?.open),
     close: () => setOpen(false),
-    teardown() {
-      offBus();
-      unbind();
-      automation.uninstall();
-    },
+    teardown() { emitState(false, true); offBus(); unbind(); automation.uninstall(); },
   };
 }

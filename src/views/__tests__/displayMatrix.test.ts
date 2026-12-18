@@ -190,4 +190,35 @@ describe('[SPEC-LAY-001] Deterministic Container-Aware Display Matrix', () => {
     }
     assert.equal(dom.windowRef.listenerCount(), 0);
   });
+
+  it('[SPEC-LAY-002] should support TV 720p D-Pad device simulation, WxH rotation, strictBinding snapback, and 0..1 scale sweep', () => {
+    const dom = createMockDom(1280, 800);
+    const ctrl = bindContainerDisplayMatrix(dom.el, { clientClass: 'browser' }, () => {}, { windowRef: dom.windowRef, search: '' });
+
+    assert.equal(ctrl.getCurrent().mode, 'desktop-standard');
+    assert.equal(ctrl.getCurrent().strictBinding, true);
+
+    const tv720 = ctrl.setSimulation({ device: { clientClass: 'smart-tv', inputMode: 'dpad' }, width: 1280, height: 720 });
+    assert.equal(tv720.mode, 'tv-10ft');
+    assert.equal(tv720.navChrome, 'collapsed-rail');
+    assert.equal(tv720.strictBinding, false);
+    assert.equal(tv720.isOverridden, true);
+    assert.equal(dom.elNode.getAttribute('data-layout-mode'), 'tv-10ft');
+
+    const rotated = ctrl.setSimulation({ device: { clientClass: 'smart-tv', inputMode: 'dpad' }, width: 720, height: 1280 });
+    assert.equal(rotated.mode, 'tv-compact');
+    assert.equal(rotated.width, 720);
+    assert.equal(rotated.height, 1280);
+
+    const sweep = ctrl.runScaleSweep();
+    assert.equal(sweep.length, 5);
+    assert.deepEqual(sweep.map((r) => r.mode), ['mobile-compact', 'tablet-split', 'desktop-standard', 'desktop-wide', 'desktop-wide']);
+    assert.equal(ctrl.getCurrent().mode, 'tv-compact');
+
+    const snapped = ctrl.setStrictBinding(true);
+    assert.equal(snapped.strictBinding, true);
+    assert.equal(snapped.isOverridden, false);
+    assert.equal(snapped.mode, 'desktop-standard');
+    ctrl.cleanup();
+  });
 });

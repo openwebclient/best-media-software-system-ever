@@ -1,8 +1,4 @@
-import type {
-  ReactiveStore,
-  createCastController,
-  createSyncPlayController,
-} from 'shared-browser-client-components';
+import type { ReactiveStore, createCastController, createSyncPlayController } from 'shared-browser-client-components';
 import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
 
 /** Dependencies required to hydrate initial catalog, Live TV, and session slices from a backend. */
@@ -13,51 +9,24 @@ export interface HydrateFromBackendOptions {
   cast: ReturnType<typeof createCastController>;
 }
 
-export async function hydrateFromBackend({
-  backend,
-  store,
-  syncPlay,
-  cast,
-}: HydrateFromBackendOptions): Promise<void> {
-  const caps = backend.capabilities;
+export async function hydrateFromBackend({ backend, store, syncPlay, cast }: HydrateFromBackendOptions): Promise<void> {
+  const c = backend.capabilities;
+  const [libraries, home, watchlist, profiles, channels, programs, timers] = await Promise.all([
+    backend.catalog.getLibraries(), backend.catalog.getHomeFeed(), backend.userData.getWatchlist(), backend.profiles.list(),
+    c.liveTvEpg ? backend.liveTv.getChannels() : [], c.liveTvEpg ? backend.liveTv.getGuide() : [], c.dvrTimers ? backend.liveTv.listTimers() : [],
+  ]);
 
-  const [libraries, homeFeed, watchlist, profiles, channels, programs, timers] =
-    await Promise.all([
-      backend.catalog.getLibraries(),
-      backend.catalog.getHomeFeed(),
-      backend.userData.getWatchlist(),
-      backend.profiles.list(),
-      caps.liveTvEpg ? backend.liveTv.getChannels() : Promise.resolve([]),
-      caps.liveTvEpg ? backend.liveTv.getGuide() : Promise.resolve([]),
-      caps.dvrTimers ? backend.liveTv.listTimers() : Promise.resolve([]),
-    ]);
+  const adminInfo = c.serverAdmin ? await backend.admin.getServerInfo().catch(() => null) : null;
+  if (c.syncPlay) await syncPlay.refreshGroups().catch(() => []);
+  if (c.remoteCast) await cast.discoverSessions().catch(() => []);
 
-  const adminInfo = caps.serverAdmin
-    ? await backend.admin.getServerInfo().catch(() => null)
-    : null;
-
-  if (caps.syncPlay) await syncPlay.refreshGroups().catch(() => []);
-  if (caps.remoteCast) await cast.discoverSessions().catch(() => []);
-
+  const sess = backend.auth.getSession();
   store.dispatch('STATE/PATCH', {
-    session: backend.auth.getSession(),
-    libraries,
+    session: sess, libraries, watchlist, adminInfo, liveTv: { channels, programs, timers },
     catalog: {
-      hero: homeFeed.hero,
-      continueWatching: homeFeed.continueWatching || [],
-      nextUp: homeFeed.nextUp || [],
-      rails: homeFeed.rails || [],
-      selectedItem: homeFeed.hero,
-      searchResults: homeFeed.rails?.[0]?.items || [],
-      query: '',
+      hero: home.hero, continueWatching: home.continueWatching || [], nextUp: home.nextUp || [],
+      rails: home.rails || [], selectedItem: home.hero, searchResults: home.rails?.[0]?.items || [], query: '',
     },
-    watchlist,
-    profiles: {
-      items: profiles,
-      activeProfileId:
-        backend.auth.getSession().activeProfileId || profiles[0]?.id || null,
-    },
-    liveTv: { channels, programs, timers },
-    adminInfo,
+    profiles: { items: profiles, activeProfileId: sess.activeProfileId || profiles[0]?.id || null },
   });
 }

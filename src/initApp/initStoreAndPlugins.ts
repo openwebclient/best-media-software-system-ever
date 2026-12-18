@@ -1,15 +1,5 @@
-import {
-  createAppAnalyticsPlugin,
-  createPlayerAnalyticsPlugin,
-  createPlayerQoSPlugin,
-  createPluginRegistry,
-  createSkipCuesPlugin,
-  createStreamKeepAlivePlugin,
-  createWatchHistoryPlugin,
-  type DeviceContext,
-  type EventBus,
-  type TelemetryEnvelope,
-} from 'shared-browser-client-components';
+import * as sbc from 'shared-browser-client-components';
+import type { DeviceContext, EventBus, TelemetryEnvelope } from 'shared-browser-client-components';
 import { createJellyfinPushPlugin } from '../bootstrap/createJellyfinPushPlugin.ts';
 import { createMediaServices } from '../bootstrap/createMediaServices.ts';
 import type { ComposedBackendAdapter, TargetConfig } from '../types.ts';
@@ -24,75 +14,31 @@ export interface InitStoreAndPluginsOptions {
   recordStage?: (stage: string, detail?: Record<string, unknown>) => void;
 }
 
-export function initStoreAndPlugins({
-  targetConfig,
-  backend,
-  deviceContext,
-  eventBus,
-  telemetrySinks = [],
-  recordStage,
-}: InitStoreAndPluginsOptions) {
+export function initStoreAndPlugins({ targetConfig, backend, deviceContext, eventBus, telemetrySinks = [], recordStage }: InitStoreAndPluginsOptions) {
   if (!targetConfig || !backend || !deviceContext || !eventBus) {
-    throw new TypeError(
-      'initStoreAndPlugins: targetConfig, backend, deviceContext, and eventBus are required',
-    );
+    throw new TypeError('initStoreAndPlugins: targetConfig, backend, deviceContext, and eventBus are required');
   }
 
   const services = createMediaServices({ targetConfig, backend, deviceContext, eventBus, telemetrySinks });
-  const pluginRegistry = createPluginRegistry({ eventBus, store: services.store });
-  const track = (name: string, payload: unknown): void => {
-    services.telemetry.track(name, {
-      ...(payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}),
-      backendId: backend.id,
-    });
+  const pluginRegistry = sbc.createPluginRegistry({ eventBus, store: services.store });
+  const track = (name: string, p: unknown): void => {
+    services.telemetry.track(name, { ...(p && typeof p === 'object' ? (p as Record<string, unknown>) : {}), backendId: backend.id });
   };
 
   for (const plugin of [
-    createWatchHistoryPlugin({
-      reportProgress: async ({ videoId, checkpointSec }) =>
-        backend.playback.reportProgress({ itemId: videoId, positionSec: checkpointSec, state: 'playing' }),
-      intervalMs: 0,
+    sbc.createWatchHistoryPlugin({ reportProgress: async ({ videoId, checkpointSec }) => backend.playback.reportProgress({ itemId: videoId, positionSec: checkpointSec, state: 'playing' }), intervalMs: 0 }),
+    sbc.createPlayerAnalyticsPlugin({ track }),
+    sbc.createPlayerQoSPlugin({ recordMetric: (m, p) => track(`qos:${m}`, p) }),
+    sbc.createAppAnalyticsPlugin({ track }),
+    sbc.createSkipCuesPlugin({ fetchSkipCues: async (id) => { const i = await backend.playback.resolvePlaybackInfo(id, { lowMemoryMode: deviceContext.playbackProfile?.lowMemoryMode }); return Array.isArray(i?.skipSegments) ? i.skipSegments : []; } }),
+    sbc.createStreamKeepAlivePlugin({
+      intervalMs: 0, errorManager: services.errorManager,
+      renewLease: async ({ itemId, sessionToken, positionSec }) => { await backend.playback.reportProgress({ itemId, positionSec, state: 'playing', sessionToken: sessionToken ?? undefined }); return { ok: true }; },
+      releaseLease: async ({ itemId, sessionToken, positionSec }) => { await backend.playback.stopPlayback?.({ itemId, positionSec, sessionToken: sessionToken ?? undefined }); },
     }),
-    createPlayerAnalyticsPlugin({ track }),
-    createPlayerQoSPlugin({ recordMetric: (m, p) => track(`qos:${m}`, p) }),
-    createAppAnalyticsPlugin({ track }),
-    createSkipCuesPlugin({
-      fetchSkipCues: async (itemId) => {
-        const info = await backend.playback.resolvePlaybackInfo(itemId, {
-          lowMemoryMode: deviceContext.playbackProfile?.lowMemoryMode,
-        });
-        return Array.isArray(info?.skipSegments) ? info.skipSegments : [];
-      },
-    }),
-    createStreamKeepAlivePlugin({
-      intervalMs: 0,
-      errorManager: services.errorManager,
-      renewLease: async ({ itemId, sessionToken, positionSec }) => {
-        await backend.playback.reportProgress({
-          itemId, positionSec, state: 'playing', sessionToken: sessionToken ?? undefined,
-        });
-        return { ok: true };
-      },
-      releaseLease: async ({ itemId, sessionToken, positionSec }) => {
-        await backend.playback.stopPlayback?.({
-          itemId, positionSec, sessionToken: sessionToken ?? undefined,
-        });
-      },
-    }),
-    createJellyfinPushPlugin({
-      playback: services.playback,
-      store: services.store,
-      onSyncPlayPush: () => services.syncPlay.refreshGroups().then(() => undefined),
-    }),
-  ]) {
-    pluginRegistry.register(plugin);
-  }
+    createJellyfinPushPlugin({ playback: services.playback, store: services.store, onSyncPlayPush: () => services.syncPlay.refreshGroups().then(() => undefined) }),
+  ]) pluginRegistry.register(plugin);
 
-  recordStage?.('reactive-services', {
-    backendId: backend.id,
-    flags: services.featureFlags.getAll(),
-    plugins: pluginRegistry.list(),
-  });
-
+  recordStage?.('reactive-services', { backendId: backend.id, flags: services.featureFlags.getAll(), plugins: pluginRegistry.list() });
   return { ...services, pluginRegistry };
 }

@@ -1,120 +1,100 @@
 import type {
-  EndSlateItem,
-  ProfileRecord,
-  SbcAdminDashboard,
-  SbcAuthGate,
-  SbcCastPicker,
-  SbcDownloadsPanel,
-  SbcEndSlate,
-  SbcLiveCountdown,
-  SbcLiveTvGuide,
-  SbcPaywallPlans,
-  SbcProfileManager,
-  SbcSettingsRouter,
-  SbcSourceLauncher,
-  SbcSubtitlePreviewer,
-  SbcSyncPlayPanel,
+  EndSlateItem, ProfileRecord, SbcAccountMigration, SbcAdminDashboard, SbcAuthGate, SbcCastPicker,
+  SbcCatalogFilterBar, SbcCommunityPanel, SbcComplianceGate, SbcCustomLists, SbcDownloadsPanel, SbcEndSlate,
+  SbcLiveCountdown, SbcLiveTvGuide, SbcOnboardingSplash, SbcPaywallPlans, SbcProfileCustomization,
+  SbcProfileManager, SbcReleaseCalendar, SbcSettingsRouter, SbcSourceLauncher, SbcSubtitlePreviewer,
+  SbcSyncPlayPanel, SbcTrailerPreview,
 } from 'shared-browser-client-components';
-import { selectCatalogState, selectLiveTvState, selectProfilesState } from '../../selectors/index.ts';
-import { mountEl } from './artworkResolver.ts';
-import type { ViewRendererContext } from './catalogViews.ts';
+import { selectCatalogState, selectLiveTvState, selectProfilesState, selectSelectedItem } from '../../selectors/index.ts';
+import { mountEl, type ViewRendererContext } from './catalogViews.ts';
+
+const mountGate = (h: HTMLElement, c: SbcComplianceGate['config']): void => { mountEl<SbcComplianceGate>(h, 'sbc-compliance-gate', (e) => { e.config = c; }); };
+const mountAcc = (h: HTMLElement, m: 'migrate' | 'soft-register'): void => { mountEl<SbcAccountMigration>(h, 'sbc-account-migration', (e) => { e.mode = m; }); };
 
 /** Renders the lightweight server admin dashboard custom element. */
 export function renderAdminView({ state, viewHost }: ViewRendererContext): void {
   mountEl<SbcAdminDashboard>(viewHost, 'sbc-admin-dashboard', (el) => { el.serverInfo = state.adminInfo; });
 }
 
-/** View renderers for Live TV, SyncPlay, downloads, casting, profiles, billing, and auth routes. */
+/** View renderers for Live TV, SyncPlay, downloads, casting, profiles, billing, community, compliance, and auth routes. */
 export const ECOSYSTEM_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = {
-  source: ({ app, viewHost }) => {
-    mountEl<SbcSourceLauncher>(viewHost, 'sbc-source-launcher', (el) => {
-      el.deviceContext = app.deviceContext;
-      el.eventBus = app.eventBus;
-    });
-  },
+  source: ({ app, viewHost }) => { mountEl<SbcSourceLauncher>(viewHost, 'sbc-source-launcher', (el) => { el.deviceContext = app.deviceContext; el.eventBus = app.eventBus; }); },
   'live-tv': ({ app, state, viewHost }) => {
-    const liveTv = selectLiveTvState(state);
-    mountEl<SbcLiveTvGuide>(viewHost, 'sbc-live-tv-guide', (el) => {
-      el.channels = liveTv.channels;
-      el.programs = liveTv.programs;
-      el.timers = liveTv.timers;
-      el.supportsDvr = app.backend.capabilities.dvrTimers;
-    });
+    const l = selectLiveTvState(state);
+    mountEl<SbcLiveTvGuide>(viewHost, 'sbc-live-tv-guide', (el) => { el.channels = l.channels; el.programs = l.programs; el.timers = l.timers; el.supportsDvr = app.backend.capabilities.dvrTimers; });
   },
-  syncplay: ({ app, viewHost }) => {
-    mountEl<SbcSyncPlayPanel>(viewHost, 'sbc-syncplay-panel', (el) => { el.syncState = app.syncPlay.getState(); });
-  },
-  downloads: ({ app, viewHost }) => {
-    mountEl<SbcDownloadsPanel>(viewHost, 'sbc-downloads-panel', (el) => { el.downloads = app.downloads.list(); });
-  },
+  syncplay: ({ app, viewHost }) => { mountEl<SbcSyncPlayPanel>(viewHost, 'sbc-syncplay-panel', (el) => { el.syncState = app.syncPlay.getState(); }); },
+  downloads: ({ app, viewHost }) => { mountEl<SbcDownloadsPanel>(viewHost, 'sbc-downloads-panel', (el) => { el.downloads = app.downloads.list(); }); },
   cast: ({ app, viewHost }) => {
     const st = app.cast.getState();
     mountEl<SbcCastPicker>(viewHost, 'sbc-cast-picker', (el) => {
       el.castState = {
-        supported: st.supported,
-        selectedSessionId: st.selectedSessionId,
-        sessions: st.sessions.map((s) => ({
-          id: String(s.id ?? ''),
-          deviceName: typeof s.deviceName === 'string' ? s.deviceName : undefined,
-          nowPlaying: typeof s.nowPlaying === 'string' ? s.nowPlaying : null,
-        })),
+        supported: st.supported, selectedSessionId: st.selectedSessionId,
+        sessions: st.sessions.map((s) => ({ id: String(s.id ?? ''), deviceName: typeof s.deviceName === 'string' ? s.deviceName : undefined, nowPlaying: typeof s.nowPlaying === 'string' ? s.nowPlaying : null })),
       };
     });
   },
   profiles: ({ state, viewHost }) => {
-    const profiles = selectProfilesState(state);
-    mountEl<SbcProfileManager>(viewHost, 'sbc-profile-manager', (el) => {
-      el.profiles = profiles.items as ProfileRecord[];
-      el.activeProfileId = profiles.activeProfileId;
-    });
+    const p = selectProfilesState(state);
+    mountEl<SbcProfileManager>(viewHost, 'sbc-profile-manager', (el) => { el.profiles = p.items as ProfileRecord[]; el.activeProfileId = p.activeProfileId; });
   },
-  plans: ({ app, viewHost }) => {
-    mountEl<SbcPaywallPlans>(viewHost, 'sbc-paywall-plans', (el) => { el.billingProvider = app.billing.provider; });
-  },
+  plans: ({ app, viewHost }) => { mountEl<SbcPaywallPlans>(viewHost, 'sbc-paywall-plans', (el) => { el.billingProvider = app.billing.provider; }); },
   settings: ({ app, state, viewHost }) => {
     mountEl<SbcSettingsRouter>(viewHost, 'sbc-settings-router', (el) => {
       el.settings = state.settings;
-      el.deviceInfo = {
-        targetId: app.deviceContext.targetId,
-        clientClass: app.deviceContext.clientClass,
-        backendId: app.backend.id,
-        capabilities: app.backend.capabilities,
-        basePath: app.router.basePath,
-      };
+      el.deviceInfo = { targetId: app.deviceContext.targetId, clientClass: app.deviceContext.clientClass, backendId: app.backend.id, capabilities: app.backend.capabilities, basePath: app.router.basePath };
     });
-    mountEl<SbcSubtitlePreviewer>(viewHost, 'sbc-subtitle-previewer', (el) => {
-      el.subtitleStyle = app.playback.getState().subtitleStyle;
-    });
+    mountEl<SbcSubtitlePreviewer>(viewHost, 'sbc-subtitle-previewer', (el) => { el.subtitleStyle = app.playback.getState().subtitleStyle; });
   },
   auth: ({ app, viewHost }) => {
-    mountEl<SbcAuthGate>(viewHost, 'sbc-auth-gate', (el) => {
-      el.setAttribute('mode', app.backend.capabilities.quickConnect ? 'quick-connect' : app.targetConfig.authMode || 'email');
-    });
+    mountEl<SbcAuthGate>(viewHost, 'sbc-auth-gate', (el) => { el.setAttribute('mode', app.backend.capabilities.quickConnect ? 'quick-connect' : app.targetConfig.authMode || 'email'); });
   },
   'end-slate': ({ app, state, viewHost }) => {
     const pb = app.playback.getState();
     const recs = (selectCatalogState(state).rails?.[0]?.['items'] as EndSlateItem[] | undefined) ?? [];
     mountEl<SbcEndSlate>(viewHost, 'sbc-end-slate', (el) => {
-      el.endSlateData = {
-        completedItem: (pb.item as EndSlateItem | null) ?? null,
-        upNextItem: (pb.upNextItem as EndSlateItem | null) ?? null,
-        countdownSec: pb.upNextCountdownSec,
-        recommendations: recs.filter((r) => r.id !== pb.item?.id),
-      };
+      el.endSlateData = { completedItem: (pb.item as EndSlateItem | null) ?? null, upNextItem: (pb.upNextItem as EndSlateItem | null) ?? null, countdownSec: pb.upNextCountdownSec, recommendations: recs.filter((r) => r.id !== pb.item?.id) };
     });
   },
   'live-countdown': ({ route, state, viewHost }) => {
-    const programs = selectLiveTvState(state).programs;
-    const prog = programs.find((p) => p.id === route.params['id']) ?? programs[0];
+    const ps = selectLiveTvState(state).programs, p = ps.find((x) => x.id === route.params['id']) ?? ps[0];
     mountEl<SbcLiveCountdown>(viewHost, 'sbc-live-countdown', (el) => {
-      el.eventInfo = prog
-        ? {
-            id: prog.id,
-            title: prog.title,
-            startsAtIso: String(prog['startIso'] ?? new Date().toISOString()),
-            endsAtIso: prog['endIso'] ? String(prog['endIso']) : undefined,
-          }
+      el.eventInfo = p
+        ? { id: p.id, title: p.title, startsAtIso: String(p['startIso'] ?? new Date().toISOString()), endsAtIso: p['endIso'] ? String(p['endIso']) : undefined }
         : { id: 'live-default', title: 'Live Broadcast', startsAtIso: new Date().toISOString() };
+    });
+  },
+  calendar: ({ viewHost }) => {
+    mountEl<SbcCatalogFilterBar>(viewHost, 'sbc-catalog-filter-bar');
+    mountEl<SbcReleaseCalendar>(viewHost, 'sbc-release-calendar', (c) => {
+      c.entries = [
+        { id: 'sim-1', day: 'Mon', timeLabel: '14:00', title: 'Star Drifters', episodeLabel: 'EP 12', isDub: false },
+        { id: 'sim-2', day: 'Mon', timeLabel: '16:30', title: 'Orbital Express', episodeLabel: 'EP 8', isDub: true },
+      ];
+    });
+  },
+  lists: ({ viewHost }) => { mountEl<SbcCustomLists>(viewHost, 'sbc-custom-lists', (e) => { e.lists = [{ id: 'list-weekend', name: 'Weekend Queue', itemIds: ['item-1', 'item-2'] }]; }); },
+  community: ({ route, state, viewHost }) => {
+    const s = selectSelectedItem(state) || selectCatalogState(state).hero;
+    const id = String(route.params['id'] || s?.['id'] || 'item-1');
+    mountEl<SbcTrailerPreview>(viewHost, 'sbc-trailer-preview', (e) => {
+      e.item = { itemId: id, title: String(s?.['title'] || 'Featured Preview'), posterUrl: String(s?.['backdropUrl'] || s?.['posterUrl'] || ''), trailerUrl: String(s?.['trailerUrl'] || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4') };
+    });
+    mountEl<SbcCommunityPanel>(viewHost, 'sbc-community-panel', (e) => {
+      e.itemId = id;
+      e.comments = [{ id: 'c-1', author: 'Viewer01', body: 'Incredible soundtrack and pacing.', rating: 5 }, { id: 'c-2', author: 'Viewer02', body: 'The final reveal changes everything.', spoiler: true, rating: 5 }];
+    });
+  },
+  migration: ({ viewHost }) => mountAcc(viewHost, 'migrate'),
+  'soft-register': ({ viewHost }) => mountAcc(viewHost, 'soft-register'),
+  tos: ({ viewHost }) => mountGate(viewHost, { kind: 'tos', tosVersion: '2026-01' }),
+  'force-update': ({ viewHost }) => mountGate(viewHost, { kind: 'force-update', version: '0.1.0', minVersion: '0.2.0' }),
+  'session-expired': ({ viewHost }) => mountGate(viewHost, { kind: 'session-expired' }),
+  onboarding: ({ viewHost }) => { mountEl<SbcOnboardingSplash>(viewHost, 'sbc-onboarding-splash', (e) => { e.setAttribute('mode', 'onboarding'); }); },
+  'profile-customize': ({ state, viewHost }) => {
+    const p = selectProfilesState(state), items = p.items as ProfileRecord[], a = items.find((x) => x.id === p.activeProfileId) ?? items[0];
+    mountEl<SbcProfileCustomization>(viewHost, 'sbc-profile-customization', (el) => {
+      el.config = { mode: 'customize', profileId: a?.id, profileName: a?.name || 'Primary Profile', profiles: items.map((x, i) => ({ id: x.id || `profile-${i}`, name: x.name || 'Profile', isPrimary: i === 0 })) };
     });
   },
 };

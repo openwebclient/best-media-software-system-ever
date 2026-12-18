@@ -128,10 +128,11 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
             '--headless=new',
             '--disable-gpu',
             '--no-sandbox',
-            '--virtual-time-budget=2000',
+            '--force-prefers-reduced-motion',
+            '--virtual-time-budget=3500',
             '--dump-dom',
             `${baseUrl}${route.query}`,
-          ], { timeout: 20_000, maxBuffer: 4 * 1024 * 1024 });
+          ], { timeout: 25_000, maxBuffer: 4 * 1024 * 1024 });
           const report = extractA11yReport(stdout);
           assert.equal(
             report.passed,
@@ -237,6 +238,18 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
           `Box containment failed at ${check.width}x${check.height} (${check.layoutMode}): overflow=${check.horizontalOverflowPx}px violations=${JSON.stringify(check.violations)}`,
         );
       }
+
+      const li = smoke.inspectorCheck;
+      assert.ok(li?.present, 'Expected #bmsse-layout-inspector to mount on Shift+D');
+      assert.equal(li.openedOnShiftD, true);
+      assert.equal(li.presetCount, 7);
+      assert.equal(li.strictUnlocked, true);
+      assert.equal(li.tv720Mode, 'tv-10ft');
+      assert.equal(li.tv720Chrome, 'collapsed-rail');
+      assert.equal(li.rotatedMode, 'tv-compact');
+      assert.match(li.sweepText, /5\/5 stops/);
+      assert.equal(li.strictRestored, true);
+      assert.equal(li.closedOnEscape, true);
     } finally {
       await new Promise<void>((resolve) => { server.close(() => resolve()); });
     }

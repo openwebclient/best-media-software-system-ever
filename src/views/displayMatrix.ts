@@ -15,10 +15,14 @@ export interface DisplayMatrixRow {
 /** Observed container CSS dimensions and minimal device capability input. */
 export interface ContainerDimensions { readonly width: number; readonly height: number; }
 export type DisplayDeviceInput = Partial<Pick<DeviceContext, 'clientClass' | 'inputModalities'>> & { readonly formFactor?: string; readonly inputMode?: string };
-/** Toggleable strict-binding flag and explicit mode/0..1 scale override inputs. */
+/** Toggleable strict-binding flag and explicit mode, device/dimension simulation, or 0..1 scale override inputs. */
 export interface DisplayResolveOptions {
-  readonly strictBinding?: boolean; readonly overrideMode?: DisplayLayoutMode | null;
-  readonly overrideScale?: number | null; readonly overrideSource?: DisplayOverrideSource;
+  readonly strictBinding?: boolean;
+  readonly overrideMode?: DisplayLayoutMode | null;
+  readonly overrideScale?: number | null;
+  readonly overrideDevice?: DisplayDeviceInput | null;
+  readonly overrideDimensions?: ContainerDimensions | null;
+  readonly overrideSource?: DisplayOverrideSource;
 }
 /** Resolved display layout contract stamped onto DOM attributes and emitted on resize. */
 export interface ResolvedDisplayLayout extends DisplayMatrixRow {
@@ -31,11 +35,16 @@ export interface DisplayMatrixOptions extends DisplayResolveOptions {
   readonly search?: string;
   readonly windowRef?: (Pick<Window, 'addEventListener' | 'removeEventListener'> & { readonly innerWidth?: number; readonly innerHeight?: number }) | null;
 }
-/** Live controller for toggling strict binding, explicit mode/0..1 scale overrides, and zero-leak cleanup. */
+/** Live controller for toggling strict binding, explicit mode/device/0..1 overrides, sweeps, and zero-leak cleanup. */
 export interface DisplayMatrixController {
-  getCurrent(): ResolvedDisplayLayout; setStrictBinding(enabled: boolean): ResolvedDisplayLayout;
-  setOverrideMode(mode: DisplayLayoutMode | null): ResolvedDisplayLayout; setOverrideScale(scale01: number | null): ResolvedDisplayLayout;
-  refresh(): ResolvedDisplayLayout; cleanup(): void;
+  getCurrent(): ResolvedDisplayLayout;
+  setStrictBinding(enabled: boolean): ResolvedDisplayLayout;
+  setOverrideMode(mode: DisplayLayoutMode | null): ResolvedDisplayLayout;
+  setOverrideScale(scale01: number | null): ResolvedDisplayLayout;
+  setSimulation(sim: { readonly device?: DisplayDeviceInput | null; readonly width?: number; readonly height?: number } | null): ResolvedDisplayLayout;
+  runScaleSweep(stops?: readonly number[]): ResolvedDisplayLayout[];
+  refresh(): ResolvedDisplayLayout;
+  cleanup(): void;
 }
 
 const mk = (mode: DisplayLayoutMode, navChrome: DisplayNavChrome, sideNavLayout: 'rail' | 'drawer' | 'top-bar', gridColumns: number, density: DisplayDensity, minHitTargetPx: number): DisplayMatrixRow =>
@@ -63,19 +72,26 @@ export function resolveDisplayLayout(dc: DisplayDeviceInput, dim: ContainerDimen
   const o: DisplayResolveOptions = typeof ov === 'string' ? { strictBinding: false, overrideMode: ov, overrideSource: 'api' } : (ov ?? {});
   const strictBinding = o.strictBinding ?? true, uM = !strictBinding && isM(o.overrideMode);
   const overrideScale = !strictBinding && !uM && typeof o.overrideScale === 'number' && Number.isFinite(o.overrideScale) ? c01(o.overrideScale) : null;
-  const width = overrideScale !== null ? scaleToContainerWidth(overrideScale) : Math.max(0, Math.round(dim.width));
-  const height = Math.max(0, Math.round(dim.height)), isOverridden = uM || overrideScale !== null;
 
-  return { ...DISPLAY_LAYOUT_MATRIX[uM ? o.overrideMode! : pick(dc, width)], heroDensity: height > 0 && height < 520 ? 'compact' : 'standard', width, height, strictBinding, isOverridden, overrideSource: isOverridden ? (o.overrideSource ?? 'api') : 'none', overrideScale };
+  const d = !strictBinding && o.overrideDimensions ? o.overrideDimensions : dim;
+  const width = overrideScale !== null ? scaleToContainerWidth(overrideScale) : Math.max(0, Math.round(d.width));
+  const height = Math.max(0, Math.round(d.height));
+  const isOverridden = uM || overrideScale !== null || Boolean(!strictBinding && (o.overrideDevice || o.overrideDimensions));
+
+  return { ...DISPLAY_LAYOUT_MATRIX[uM ? o.overrideMode! : pick(!strictBinding && o.overrideDevice ? o.overrideDevice : dc, width)], heroDensity: height > 0 && height < 520 ? 'compact' : 'standard', width, height, strictBinding, isOverridden, overrideSource: isOverridden ? (o.overrideSource ?? 'api') : 'none', overrideScale };
 }
 
 /** Binds `ResizeObserver` (with `window.resize` fallback) to stamp Display Matrix attributes & sync nav chrome. */
 export function bindContainerDisplayMatrix(el: HTMLElement, dc: DisplayDeviceInput, onChange: (l: ResolvedDisplayLayout) => void, opts: DisplayMatrixOptions = {}): DisplayMatrixController {
   const win = opts.windowRef !== undefined ? opts.windowRef : (typeof window !== 'undefined' ? window : null);
   const q = new URLSearchParams(opts.search ?? (typeof window !== 'undefined' ? window.location?.search ?? '' : ''));
-  const st: { strictBinding: boolean; overrideMode: DisplayLayoutMode | null; overrideScale: number | null; overrideSource: DisplayOverrideSource } = { strictBinding: true, overrideMode: null, overrideScale: null, overrideSource: 'none' };
+  const st: { strictBinding: boolean; overrideMode: DisplayLayoutMode | null; overrideScale: number | null; overrideDevice: DisplayDeviceInput | null; overrideDimensions: ContainerDimensions | null; overrideSource: DisplayOverrideSource } = {
+    strictBinding: true, overrideMode: null, overrideScale: null, overrideDevice: null, overrideDimensions: null, overrideSource: 'none',
+  };
+
   const set = (m: DisplayLayoutMode | null, sc: number | null, src: DisplayOverrideSource, lock?: boolean): void => {
     st.overrideMode = m; st.overrideScale = sc === null ? null : c01(sc);
+    if (m || st.overrideScale !== null) { st.overrideDevice = null; st.overrideDimensions = null; }
     st.overrideSource = m || st.overrideScale !== null ? src : 'none';
     st.strictBinding = lock ?? (st.overrideSource === 'none' ? st.strictBinding : false);
   };
@@ -95,7 +111,7 @@ export function bindContainerDisplayMatrix(el: HTMLElement, dc: DisplayDeviceInp
       for (const [k, v] of [['layout-mode', cur.mode], ['nav-chrome', cur.navChrome], ['density', cur.density], ['hero-density', cur.heroDensity], ['layout-strict', cur.strictBinding], ['layout-override', cur.isOverridden]] as const) n.setAttribute?.(`data-${k}`, String(v));
       n.style?.setProperty?.('--sbc-grid-cols', String(cur.gridColumns));
     }
-    const k = JSON.stringify([cur.mode, cur.heroDensity, cur.strictBinding, cur.isOverridden, cur.overrideSource, cur.overrideScale]);
+    const k = `${cur.mode}|${cur.heroDensity}|${cur.width}x${cur.height}|${cur.strictBinding}|${cur.isOverridden}|${cur.overrideSource}|${cur.overrideScale}`;
     if (k !== last) { last = k; onChange(cur); }
     return cur;
   };
@@ -106,9 +122,25 @@ export function bindContainerDisplayMatrix(el: HTMLElement, dc: DisplayDeviceInp
   ro?.observe(el); win?.addEventListener?.('resize', onR);
 
   return {
-    getCurrent: () => cur, refresh: () => apply(), setStrictBinding: (b) => { st.strictBinding = Boolean(b); return apply(); },
+    getCurrent: () => cur, refresh: () => apply(),
+    setStrictBinding: (b) => { st.strictBinding = Boolean(b); return apply(); },
     setOverrideMode: (m) => { set(m, null, 'api', m === null ? st.strictBinding : false); return apply(); },
     setOverrideScale: (s) => { set(null, s, 'api', s === null ? st.strictBinding : false); return apply(); },
+    setSimulation: (sim) => {
+      st.overrideMode = null; st.overrideScale = null;
+      st.overrideDevice = sim?.device ?? null;
+      st.overrideDimensions = sim && (sim.width || sim.height) ? { width: sim.width ?? cur.width, height: sim.height ?? cur.height } : null;
+
+      st.overrideSource = sim ? 'api' : 'none';
+      if (sim) st.strictBinding = false;
+      return apply();
+    },
+    runScaleSweep: (stops = [0, 0.25, 0.5, 0.75, 1]) => {
+      const prev = { ...st };
+      const res = stops.map((s) => { set(null, s, 'api', false); return apply(); });
+      Object.assign(st, prev); apply();
+      return res;
+    },
     cleanup: () => { ro?.disconnect(); win?.removeEventListener?.('resize', onR); },
   };
 }
