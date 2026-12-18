@@ -1,11 +1,33 @@
 export type * from './types.ts';
 export { APP_ROUTES, createMediaApp, type CreateMediaAppOptions } from './createMediaApp.ts';
 export {
+  DEFAULT_TIZEN_MEDIA_KEYS,
+  TV_BACK_KEY_CODES,
+  bindAppVisibilityLifecycle,
   createSecurityPlaneClient,
+  createTvExitConfirmationGuard,
+  registerTizenHardwareKeys,
+  type AppVisibilityLifecycleHandle,
+  type AppVisibilityLifecycleOptions,
+  type RegisterTizenHardwareKeysOptions,
   type SecurityPlaneClient,
   type SecurityPlaneClientOptions,
   type SecurityPlaneEnvelope,
   type SecurityPlanePlaybackRequest,
+  type TizenApplicationHandleLike,
+  type TizenHardwareKeysHandle,
+  type TizenKeyRegistrationMode,
+  type TizenNamespaceLike,
+  type TizenTvInputDeviceLike,
+  type TvBackAction,
+  type TvBackActionResult,
+  type TvExitConfirmationGuard,
+  type TvExitConfirmationGuardOptions,
+  type TvExitDispatchTarget,
+  type TvRuntimeGlobalLike,
+  type VisibilityDocumentLike,
+  type VisibilityWindowLike,
+  type WebOsNamespaceLike,
 } from './bootstrap/index.ts';
 export { mountMediaViews } from './views/index.ts';
 export {
