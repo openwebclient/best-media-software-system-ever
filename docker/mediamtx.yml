@@ -1,0 +1,28 @@
+# OpenClient Media — Self-Hosted Low-Latency Broadcast Configuration (MediaMTX)
+# Verified against bluenviron/mediamtx:latest for OBS Studio -> LL-HLS (2-4s) & WHEP (<500ms).
+
+logLevel: info
+logDestinations: [stdout]
+
+rtmp: yes
+rtmpAddress: :1935
+
+srt: yes
+srtAddress: :8890
+
+webrtc: yes
+webrtcAddress: :8889
+webrtcAllowOrigin: '*'
+
+hls: yes
+hlsAddress: :8888
+hlsVariant: lowLatency
+hlsSegmentCount: 7
+hlsSegmentDuration: 1s
+hlsPartDuration: 200ms
+hlsAllowOrigin: '*'
+hlsAlwaysRemux: no
+
+paths:
+  all_others:
+    source: publisher
