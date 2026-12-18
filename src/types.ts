@@ -33,13 +33,13 @@ import type {
   createSyncPlayController,
 } from 'shared-browser-client-components';
 import type {
+  ComposedBackendAdapter,
   ComposerState,
   LibraryRecord,
   LiveTvSlice,
   TargetConfig,
   TargetPackagingConfig,
 } from './appStateTypes.ts';
-import type { ComposedBackendAdapter } from './backendAdapterTypes.ts';
 
 export type {
   ComposedBackendAdapter,

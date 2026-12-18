@@ -6,6 +6,7 @@ import {
 import { buildNavItems } from '../routes.ts';
 import type { ComposerApp } from '../types.ts';
 import { bindViewEvents } from './bindViewEvents.ts';
+import { bindContainerDisplayMatrix, type ResolvedDisplayLayout } from './displayMatrix.ts';
 import { createShellKeyHandler, pushNotification } from './eventBinder.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { renderActiveView, teardownPlayerContext, type PlayerMountContext } from './renderActiveView.ts';
@@ -35,15 +36,24 @@ export function mountMediaViews(
   const docEl = rootContainer.ownerDocument?.documentElement ?? null;
   applyTheme('midnight-cinema', undefined, docEl);
   const presentation = applyDeviceTargetPresentation(app.deviceContext, docEl);
-  const navLayout = presentation.uiMode === 'desktop' ? 'top-bar' : presentation.uiMode === 'tv' ? 'rail' : 'drawer';
 
-  rootContainer.innerHTML = `<a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a><div class="bmsse-shell" data-nav-layout="${navLayout}" style="padding: ${presentation.safeAreaInsetPx}px;"><sbc-side-nav id="bmsse-nav" layout="${navLayout}"><div slot="actions" class="bmsse-nav-actions"><form id="bmsse-quick-search" class="bmsse-search-form" role="search"><input id="bmsse-quick-search-input" class="bmsse-search-input" type="search" placeholder="Search titles, live..." aria-label="Search catalog" /></form><span class="bmsse-sr-only"><sbc-app-version></sbc-app-version></span><sbc-devtools-overlay id="bmsse-devtools" compact></sbc-devtools-overlay></div></sbc-side-nav><main id="bmsse-main" class="bmsse-main" data-active-view="home"><sbc-notification-center id="bmsse-notifs"></sbc-notification-center><section id="bmsse-view"></section><sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player><pre id="diagnostics" class="bmsse-sr-only"></pre></main></div>`;
+  rootContainer.innerHTML = `<a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a><div class="bmsse-shell" style="padding: ${presentation.safeAreaInsetPx}px;"><sbc-side-nav id="bmsse-nav"><div slot="actions" class="bmsse-nav-actions"><form id="bmsse-quick-search" class="bmsse-search-form" role="search"><input id="bmsse-quick-search-input" class="bmsse-search-input" type="search" placeholder="Search titles, live..." aria-label="Search catalog" /></form><span class="bmsse-sr-only"><sbc-app-version></sbc-app-version></span><sbc-devtools-overlay id="bmsse-devtools" compact></sbc-devtools-overlay></div></sbc-side-nav><main id="bmsse-main" class="bmsse-main" data-active-view="home"><sbc-notification-center id="bmsse-notifs"></sbc-notification-center><section id="bmsse-view"></section><sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player><pre id="diagnostics" class="bmsse-sr-only"></pre></main></div>`;
 
   const q = <T extends Element>(sel: string): T | null => rootContainer.querySelector(sel) as T | null;
+  const shellEl = q<HTMLElement>('.bmsse-shell') ?? rootContainer;
   const navEl = q<SbcSideNav>('#bmsse-nav');
   const mainEl = q<HTMLElement>('#bmsse-main');
   const notifsEl = q<SbcNotificationCenter>('#bmsse-notifs');
   const viewHost = q<HTMLElement>('#bmsse-view') as HTMLElement;
+
+  const syncLayout = (l: ResolvedDisplayLayout): void => {
+    shellEl.setAttribute?.('data-nav-layout', l.sideNavLayout);
+    if (navEl) { navEl.setAttribute?.('layout', l.sideNavLayout); navEl.collapsible = l.sideNavLayout === 'drawer'; }
+  };
+  const strictFlag = app.featureFlags.getAll()['displayMatrix.strictBinding'];
+  const displayMatrix = bindContainerDisplayMatrix(shellEl, app.deviceContext, syncLayout, {
+    strictBinding: typeof strictFlag === 'boolean' ? strictFlag : undefined, windowRef,
+  });
 
   const audioBar = q<SbcAudioMiniPlayer>('#bmsse-audio-bar');
   const devToolsEl = q<SbcDevToolsOverlay>('#bmsse-devtools');
@@ -80,6 +90,7 @@ export function mountMediaViews(
     onSelectTheme: (themeId) => { pushNotification(app, `Theme: ${applyTheme(themeId, undefined, docEl).label}`); },
     onSelectTarget: onSwitchTarget, onSelectBackend: onSwitchBackend,
     onToggleOpen: (open, overlay) => { spatialNav.setFocusTrap(open ? overlay.shadowRoot : null); },
+    onFlagToggle: (key, val) => { if (key === 'displayMatrix.strictBinding') displayMatrix.setStrictBinding(Boolean(val)); },
   });
 
   function renderView(): void {
@@ -91,11 +102,7 @@ export function mountMediaViews(
       docEl.dir = state.settings?.textDirection || 'ltr';
       docEl.lang = state.settings?.appLanguage || 'en-US';
     }
-    if (navEl) {
-      navEl.setAttribute?.('layout', navLayout);
-      navEl.collapsible = presentation.uiMode === 'mobile';
-      navEl.activePath = route.path;
-    }
+    if (navEl) { syncLayout(displayMatrix.getCurrent()); navEl.activePath = route.path; }
 
     mainEl?.setAttribute?.('data-active-view', view);
     if (notifsEl) notifsEl.notifications = state.notifications;
@@ -133,6 +140,7 @@ export function mountMediaViews(
     searchForm?.removeEventListener('submit', onQuickSearch);
 
     opsSignals.destroy();
+    displayMatrix.cleanup();
     devTools.teardown();
     unbindEvents();
     unsubRouter();

@@ -65,7 +65,9 @@ async function main(): Promise<void> {
     smoke.pageExceptions.length === 0 &&
     smoke.failedAssets.length === 0 &&
     Boolean(smoke.dom.appNonEmpty) &&
-    Boolean(smoke.dom.hasSideNav);
+    Boolean(smoke.dom.hasSideNav) &&
+    smoke.layoutChecks.length > 0 &&
+    smoke.layoutChecks.every((c) => c.ok);
 
   console.log(JSON.stringify({ ok, url: opts.url, versionCheck, ...smoke }, null, 2));
   if (!ok) process.exit(1);

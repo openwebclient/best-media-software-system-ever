@@ -3,11 +3,7 @@ import type { ComposerApp } from '../types.ts';
 
 /** Bound CustomEvent registrar and symmetric cleanup function returned by `createEventBinder`. */
 export interface EventBinder {
-  on<T = Record<string, unknown>>(
-    eventName: string,
-    handler: (detail: T) => void | Promise<void>,
-    render?: boolean,
-  ): void;
+  on<T = Record<string, unknown>>(eventName: string, handler: (detail: T) => void | Promise<void>, render?: boolean): void;
   unbind(): void;
 }
 
@@ -32,25 +28,18 @@ export function createEventBinder(rootContainer: EventTarget, renderView?: () =>
   const listeners: Array<[string, EventListener]> = [];
 
   return {
-    on<T = Record<string, unknown>>(
-      eventName: string,
-      handler: (detail: T) => void | Promise<void>,
-      render = false,
-    ): void {
+    on<T = Record<string, unknown>>(eventName: string, handler: (detail: T) => void | Promise<void>, render = false): void {
       const wrapped: EventListener = (ev) => {
         const res = handler((ev as CustomEvent<T>).detail);
         if (!render || !renderView) return;
-        if (res && typeof res.then === 'function') void res.then(() => renderView());
+        if (res && typeof res.then === 'function') void res.then(renderView);
         else renderView();
       };
-
       rootContainer.addEventListener(eventName, wrapped);
       listeners.push([eventName, wrapped]);
     },
     unbind(): void {
-      for (const [eventName, handler] of listeners) {
-        rootContainer.removeEventListener(eventName, handler);
-      }
+      for (const [ev, fn] of listeners) rootContainer.removeEventListener(ev, fn);
     },
   };
 }

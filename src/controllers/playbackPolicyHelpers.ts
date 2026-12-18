@@ -1,12 +1,22 @@
-import type { PlaybackInfoResult, createAdBreakManager } from 'shared-browser-client-components';
+import {
+  resolveNetworkStream, type AccessibilityAnnouncer, type ClientRouter, type ParsedNetworkStream,
+  type PlaybackEngine, type PlaybackInfoResult, type ReactiveStore, type ResolveNetworkStreamOptions,
+  type TelemetryPipeline, type createAdBreakManager,
+} from 'shared-browser-client-components';
+import type { ComposerState } from '../types.ts';
+
+/** Result returned by `app.playNetworkUrl()` for VLC network streams and YouTube URLs. */
+export interface PlayNetworkUrlResult { resolved: ParsedNetworkStream; blocked: boolean; reason?: string; }
+
+/** Dependencies required to resolve and launch arbitrary VLC or YouTube network stream URLs. */
+export interface NetworkPlaybackDeps {
+  store: ReactiveStore<ComposerState>; router: ClientRouter; telemetry: TelemetryPipeline;
+  announcer: AccessibilityAnnouncer; playback: PlaybackEngine; onPlaybackInfo?: (info: PlaybackInfoResult) => void;
+}
 
 const MATURE_RATINGS = new Set(['TV-MA', 'R', 'NC-17', '18+']);
 
-export function isMatureRatingBlocked(
-  isKidsProfile: boolean | undefined,
-  rating: unknown,
-  maturityUnlocked: boolean | undefined,
-): boolean {
+export function isMatureRatingBlocked(isKidsProfile: boolean | undefined, rating: unknown, maturityUnlocked: boolean | undefined): boolean {
   return Boolean(isKidsProfile) && MATURE_RATINGS.has(String(rating || '').toUpperCase()) && !maturityUnlocked;
 }
 
@@ -15,16 +25,40 @@ export function startInitialAdPod(
   adBreakManager: ReturnType<typeof createAdBreakManager> | null | undefined,
 ): void {
   if (!Array.isArray(playbackInfo?.adBreaks) || playbackInfo.adBreaks.length === 0 || !adBreakManager?.startPod) return;
-
-  const firstPod = playbackInfo.adBreaks[0] as {
-    id?: string;
-    durationSec?: number;
-    ads?: Array<{ id: string; durationSec: number }>;
-  };
-
+  const pod = playbackInfo.adBreaks[0] as { id?: string; durationSec?: number; ads?: Array<{ id: string; durationSec: number }> };
   adBreakManager.startPod(
-    Array.isArray(firstPod?.ads) && firstPod.ads.length > 0
-      ? { id: firstPod.id || 'pod-preroll', ads: firstPod.ads }
-      : { id: firstPod?.id || 'pod-preroll', ads: [{ id: firstPod?.id || 'ad-1', durationSec: firstPod?.durationSec || 15 }] },
+    Array.isArray(pod?.ads) && pod.ads.length > 0
+      ? { id: pod.id || 'pod-preroll', ads: pod.ads }
+      : { id: pod?.id || 'pod-preroll', ads: [{ id: pod?.id || 'ad-1', durationSec: pod?.durationSec || 15 }] },
   );
+}
+
+/** Resolves any VLC-compatible network link or YouTube URL and loads it into the composer's playback state machine. */
+export function createPlayNetworkUrlAction({ store, router, telemetry, announcer, playback, onPlaybackInfo }: NetworkPlaybackDeps) {
+  return async function playNetworkUrl(rawUrl: string, options: ResolveNetworkStreamOptions & { title?: string; isLive?: boolean } = {}): Promise<PlayNetworkUrlResult> {
+    const resolved = resolveNetworkStream(rawUrl, options);
+    if (resolved.requiresGateway) {
+      store.dispatch('NOTIFICATION/PUSH', { message: resolved.gatewayGuidance ?? `Protocol ${resolved.protocol}:// requires a remux gateway.` });
+      telemetry.track('playback:network_gateway_required', { protocol: resolved.protocol, strategy: resolved.strategy });
+      return { resolved, blocked: true, reason: 'remux-gateway-required' };
+    }
+
+    const label = options.title?.trim() || (resolved.youtube ? `YouTube (${resolved.youtube.videoId})` : resolved.rawUrl);
+    const itemId = resolved.youtube ? `yt-${resolved.youtube.videoId}` : `net-${resolved.protocol}`;
+    const streamUrl = resolved.playableUrl ?? resolved.rawUrl;
+    const playbackInfo: PlaybackInfoResult = {
+      itemId, streamUrl, format: resolved.format,
+      playMethod: resolved.strategy === 'remux-gateway' ? 'RemuxGateway' : 'DirectStream',
+      audioTracks: ['en-US'], subtitleTracks: ['off', 'en-US'], skipSegments: [], trickplayCues: [], adBreaks: [],
+    };
+
+    onPlaybackInfo?.(playbackInfo);
+    playback.load({ id: itemId, title: label, kind: 'VIDEO', isLive: Boolean(options.isLive ?? resolved.isLive), streamUrl }, { playbackInfo });
+    store.dispatch('HISTORY/RECORD', { id: itemId, title: label });
+
+    telemetry.track('playback:network_start', { protocol: resolved.protocol, strategy: resolved.strategy, format: resolved.format });
+    announcer.announce(`Opening network stream ${label}`);
+    router.navigate(`/watch/${encodeURIComponent(itemId)}`);
+    return { resolved, blocked: false };
+  };
 }

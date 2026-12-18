@@ -12,6 +12,7 @@ import {
   verifyLiveDeployment,
 } from '@build-once-spa/deploy-cli';
 import { computeContrastRatio } from 'shared-browser-client-components';
+import { runChromeCdpSmoke } from '../scripts/chromeCdpSmoke.ts';
 import { createLocalEdgeServer } from './localEdgeServer.ts';
 import { buildSolidPng, comparePngBuffers } from './helpers/pngPixelDiff.ts';
 
@@ -193,6 +194,48 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
         }
       } else {
         t.diagnostic('Chrome binary unavailable; HTTP visual/route matrix verified.');
+      }
+    } finally {
+      await new Promise<void>((resolve) => { server.close(() => resolve()); });
+    }
+  });
+
+  it('[SPEC-LAY-001][SPEC-VIS-003] verifies live bidirectional resize (1280 -> 768 -> 390 -> 1280 -> 1440) and element-level box containment', async (t) => {
+    const chromePath = findSystemChromeExecutable();
+    if (!chromePath) {
+      t.diagnostic('Chrome binary unavailable; skipping live bidirectional resize containment check.');
+      return;
+    }
+
+    const distDir = path.join(REPO_ROOT, 'dist');
+    const server = createLocalEdgeServer({ stableRoot: distDir });
+    await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => resolve()); });
+    const address = server.address();
+    assert.ok(address && typeof address !== 'string', 'Expected TCP server address');
+
+    try {
+      const smoke = await runChromeCdpSmoke(`http://127.0.0.1:${address.port}/`, 900);
+      assert.deepEqual(smoke.consoleErrors, [], `Unexpected console errors: ${smoke.consoleErrors.join('; ')}`);
+      assert.deepEqual(smoke.pageExceptions, [], `Unexpected page exceptions: ${smoke.pageExceptions.join('; ')}`);
+      assert.deepEqual(smoke.failedAssets, [], `Unexpected failed assets: ${JSON.stringify(smoke.failedAssets)}`);
+      assert.equal(smoke.dom.appNonEmpty, true);
+      assert.equal(smoke.dom.hasSideNav, true);
+
+      assert.equal(smoke.layoutChecks.length, 5);
+      assert.deepEqual(
+        smoke.layoutChecks.map((c) => c.layoutMode),
+        ['desktop-standard', 'tablet-split', 'mobile-compact', 'desktop-standard', 'desktop-wide'],
+      );
+      assert.deepEqual(
+        smoke.layoutChecks.map((c) => c.sideNavLayout),
+        ['top-bar', 'drawer', 'drawer', 'top-bar', 'top-bar'],
+      );
+      for (const check of smoke.layoutChecks) {
+        assert.equal(
+          check.ok,
+          true,
+          `Box containment failed at ${check.width}x${check.height} (${check.layoutMode}): overflow=${check.horizontalOverflowPx}px violations=${JSON.stringify(check.violations)}`,
+        );
       }
     } finally {
       await new Promise<void>((resolve) => { server.close(() => resolve()); });

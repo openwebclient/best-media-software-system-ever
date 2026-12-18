@@ -1,4 +1,9 @@
-export { initRuntimeBasePath, type InitRuntimeBasePathOptions } from './initRuntimeBasePath.ts';
-export { initDeviceInfo, type InitDeviceInfoOptions } from './initDeviceInfo.ts';
+export {
+  initAppRouter,
+  initDeviceInfo,
+  initRuntimeBasePath,
+  type InitAppRouterOptions,
+  type InitDeviceInfoOptions,
+  type InitRuntimeBasePathOptions,
+} from './initDeviceInfo.ts';
 export { initStoreAndPlugins, type InitStoreAndPluginsOptions } from './initStoreAndPlugins.ts';
-export { initAppRouter, type InitAppRouterOptions } from './initAppRouter.ts';
