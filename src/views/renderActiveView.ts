@@ -1,10 +1,12 @@
-import type {
-  ErrorScreenInfo,
-  RouteState,
-  SbcErrorScreen,
-  SbcVideoPlayer,
+import {
+  teardownAmbientVideo,
+  type ErrorScreenInfo,
+  type RouteState,
+  type SbcErrorScreen,
+  type SbcVideoPlayer,
 } from 'shared-browser-client-components';
 import type { ComposerApp, ComposerState } from '../types.ts';
+import { mountEl } from './renderers/catalogViews.ts';
 import { VIEW_RENDERERS } from './renderers/index.ts';
 
 /** Mutable handle preserving the mounted `<sbc-video-player>` instance and active stream URL across re-renders. */
@@ -23,27 +25,13 @@ export interface RenderActiveViewArgs {
   playerContext: PlayerMountContext;
 }
 
-function stopMediaNodes(root: ParentNode | null | undefined): void {
-  root?.querySelectorAll?.('video, audio').forEach((node) => {
-    const media = node as HTMLMediaElement;
-    try {
-      media.pause?.();
-      media.removeAttribute?.('src');
-      if ('src' in media) media.src = '';
-      media.load?.();
-    } catch {
-      // Ignore teardown errors on synthetic DOM video mocks
-    }
-  });
-}
-
 /** Pauses and releases any mounted `<video>` / `<audio>` preview elements inside a view host container. */
 export function teardownHostVideos(viewHost: HTMLElement | null | undefined): void {
   if (!viewHost) return;
 
-  stopMediaNodes(viewHost);
+  teardownAmbientVideo(viewHost, 'video, audio');
   viewHost.querySelectorAll?.('sbc-hero').forEach((hero) => {
-    stopMediaNodes((hero as HTMLElement).shadowRoot);
+    teardownAmbientVideo((hero as HTMLElement).shadowRoot, 'video, audio');
   });
 }
 
@@ -57,7 +45,7 @@ export function teardownPlayerContext(
 
   const stoppable = el as SbcVideoPlayer & { stop?: () => void };
   stoppable.stop?.();
-  stopMediaNodes(el.shadowRoot);
+  teardownAmbientVideo(el.shadowRoot, 'video, audio');
 
   el.remove?.();
   void app.stopPlayback?.();
@@ -76,10 +64,9 @@ export function renderActiveView({
   if (view === 'player') {
     if (!playerContext.el || !viewHost.contains(playerContext.el)) {
       teardownHostVideos(viewHost);
-  viewHost.innerHTML = '';
-      playerContext.el = document.createElement('sbc-video-player') as SbcVideoPlayer;
+      viewHost.innerHTML = '';
+      playerContext.el = mountEl<SbcVideoPlayer>(viewHost, 'sbc-video-player');
       playerContext.loadedStreamUrl = null;
-      viewHost.appendChild(playerContext.el);
     }
 
     playerContext.el.playerState = app.playback.getState();
@@ -108,15 +95,10 @@ export function renderActiveView({
     teardownPlayerContext(playerContext, app);
   }
 
-  const mountedView = viewHost.getAttribute?.('data-mounted-view') ?? null;
-  if (mountedView === view && (view === 'search' || view === 'books' || view === 'live-tv')) {
+  if (viewHost.getAttribute?.('data-mounted-view') === view && (view === 'search' || view === 'books' || view === 'live-tv')) {
     if (view === 'search') {
-      const searchEl = viewHost.querySelector('sbc-search-view') as (HTMLElement & { query?: string; results?: unknown[] }) | null;
-      if (searchEl) {
-        const cat = state.catalog;
-        searchEl.results = Array.isArray(cat?.searchResults) ? cat.searchResults : [];
-        return;
-      }
+      const searchEl = viewHost.querySelector('sbc-search-view') as (HTMLElement & { results?: unknown[] }) | null;
+      if (searchEl) searchEl.results = Array.isArray(state.catalog?.searchResults) ? state.catalog.searchResults : [];
     }
     return;
   }
@@ -131,12 +113,12 @@ export function renderActiveView({
     return;
   }
 
-  const errEl = document.createElement('sbc-error-screen') as SbcErrorScreen;
-  errEl.errorInfo = (state.activeError as ErrorScreenInfo | null) || {
-    code: 'ERR_NOT_FOUND',
-    category: 'unknown',
-    message: `Route not found: ${route.path}`,
-    retryable: false,
-  };
-  viewHost.appendChild(errEl);
+  mountEl<SbcErrorScreen>(viewHost, 'sbc-error-screen', (errEl) => {
+    errEl.errorInfo = (state.activeError as ErrorScreenInfo | null) || {
+      code: 'ERR_NOT_FOUND',
+      category: 'unknown',
+      message: `Route not found: ${route.path}`,
+      retryable: false,
+    };
+  });
 }

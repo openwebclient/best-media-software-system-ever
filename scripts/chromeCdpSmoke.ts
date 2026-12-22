@@ -143,6 +143,6 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
   } finally {
     try { ws?.close(); } catch { /* ignore socket close error */ }
     child.kill('SIGKILL');
-    await fs.rm(userDataDir, { recursive: true, force: true });
+    await fs.rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => undefined);
   }
 }

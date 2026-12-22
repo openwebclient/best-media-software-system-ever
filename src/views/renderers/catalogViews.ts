@@ -1,6 +1,15 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
-import type {
-  CarouselCardItem, ContentDetailsItem, RouteState, SbcCarousel, SbcContentDetails, SbcHero, SbcRecyclerRail, SbcSearchView,
+import {
+  canPlayAmbientPreview,
+  detectRuntimeAmbientPreviewGate,
+  type CarouselCardItem,
+  type ContentDetailsItem,
+  type RouteState,
+  type SbcCarousel,
+  type SbcContentDetails,
+  type SbcHero,
+  type SbcRecyclerRail,
+  type SbcSearchView,
 } from 'shared-browser-client-components';
 import { selectCatalogState, selectSelectedItem, selectWatchHistory, selectWatchlist } from '../../selectors/index.ts';
 import type { ComposerApp, ComposerState } from '../../types.ts';
@@ -49,15 +58,19 @@ const optStr = (v: unknown): string | undefined => (typeof v === 'string' ? v : 
 
 /** Returns true only when muted hero preview video is safe for device, memory, bandwidth, and motion preferences. */
 export function canAutoplayHeroPreview(i: HeroPreviewGateInput): boolean {
-  return i.clientClass !== 'tv' && i.clientClass !== 'smart-tv' && i.clientClass !== 'console'
-    && !(i.prefersReducedMotion || i.lowMemoryMode || i.isAnOldDevice || i.saveData);
+  return i.clientClass !== 'console' && canPlayAmbientPreview({
+    clientClass: i.clientClass,
+    reducedMotion: i.prefersReducedMotion,
+    lowMemoryMode: (i.lowMemoryMode || i.isAnOldDevice) ? true : undefined,
+    saveData: i.saveData,
+  });
 }
 
 function isHeroPreviewAllowed(app: ComposerApp): boolean {
-  const nav = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } }) : null;
-  const reduced = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const lowMem = Boolean(app.deviceContext?.isAnOldDevice || app.featureFlags?.getAll?.()['lowMemoryMode'] || (typeof nav?.deviceMemory === 'number' && nav.deviceMemory <= 2));
-  return canAutoplayHeroPreview({ clientClass: app.deviceContext?.clientClass, isAnOldDevice: app.deviceContext?.isAnOldDevice, prefersReducedMotion: reduced, lowMemoryMode: lowMem, saveData: Boolean(nav?.connection?.saveData) });
+  const mem = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined;
+  const lowMem = Boolean(app.deviceContext?.isAnOldDevice || app.featureFlags?.getAll?.()['lowMemoryMode'] || (typeof mem === 'number' && mem <= 2));
+  const gate = detectRuntimeAmbientPreviewGate({ clientClass: app.deviceContext?.clientClass, lowMemoryMode: lowMem || undefined });
+  return app.deviceContext?.clientClass !== 'console' && canPlayAmbientPreview(gate);
 }
 
 function toCard(e: Record<string, unknown>): CarouselCardItem {

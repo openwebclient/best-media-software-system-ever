@@ -45,19 +45,20 @@ export function bindViewEvents(
     'sbc-player-action',
     async (d) => {
       const cmd = d.command;
-      const cur = app.playback.getState();
+      const pb = app.playback;
+      const cur = pb.getState();
 
       if (cmd === 'toggle-play') {
-        if (cur.status === 'playing') app.playback.pause();
-        else app.playback.play();
-      } else if (cmd === 'seek-back') app.playback.seek(cur.positionSec - 10);
-      else if (cmd === 'seek-forward') app.playback.seek(cur.positionSec + 10);
-      else if (cmd === 'seek' && typeof d.positionSec === 'number') app.playback.seek(d.positionSec);
-      else if (cmd === 'set-subtitle' && d.subtitleTrack) app.playback.setSubtitleTrack(d.subtitleTrack);
-      else if (cmd === 'set-audio' && d.audioTrack) app.playback.setAudioTrack(d.audioTrack);
-      else if (cmd === 'set-rate' && d.rate !== undefined) app.playback.setPlaybackRate(d.rate);
+        if (cur.status === 'playing') pb.pause();
+        else pb.play();
+      } else if (cmd === 'seek-back') pb.seek(cur.positionSec - 10);
+      else if (cmd === 'seek-forward') pb.seek(cur.positionSec + 10);
+      else if (cmd === 'seek' && typeof d.positionSec === 'number') pb.seek(d.positionSec);
+      else if (cmd === 'set-subtitle' && d.subtitleTrack) pb.setSubtitleTrack(d.subtitleTrack);
+      else if (cmd === 'set-audio' && d.audioTrack) pb.setAudioTrack(d.audioTrack);
+      else if (cmd === 'set-rate' && d.rate !== undefined) pb.setPlaybackRate(d.rate);
       else if (cmd === 'download' && cur.item) await queueOffline(cur.item);
-      else if (cmd === 'skip') app.playback.skipActiveSegment();
+      else if (cmd === 'skip') pb.skipActiveSegment();
       else if (cmd === 'play-next' && typeof cur.upNextItem?.['id'] === 'string') await app.playItem(cur.upNextItem['id']);
     },
     true,
