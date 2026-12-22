@@ -26,7 +26,6 @@ export function mountMediaViews(
   if (!rootContainer) throw new TypeError('mountMediaViews requires a root DOM container.');
 
   const docEl = rootContainer.ownerDocument?.documentElement ?? null;
-  sbc.applyTheme('midnight-cinema', undefined, docEl);
   const pres = sbc.applyDeviceTargetPresentation(app.deviceContext, docEl);
 
   rootContainer.innerHTML = renderMediaShellHtml(pres.safeAreaInsetPx);
@@ -46,7 +45,11 @@ export function mountMediaViews(
     strictBinding: typeof strictFlag === 'boolean' ? strictFlag : undefined, windowRef,
   });
 
-  const setTheme = (t: string): void => { docEl?.setAttribute?.('data-theme', t); themeBtn?.setAttribute?.('aria-pressed', String(t === 'light')); };
+  const setTheme = (t: string): void => {
+    docEl?.setAttribute?.('data-theme', t);
+    themeBtn?.setAttribute?.('aria-pressed', String(t === 'light'));
+    sbc.applyTheme(sbc.getActiveTheme().id, undefined, docEl);
+  };
   setTheme(docEl?.getAttribute?.('data-theme') || 'dark');
 
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
