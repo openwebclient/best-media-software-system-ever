@@ -37,9 +37,13 @@
 ### Sad Paths / Edge Cases
 1. Verify preview gating (`403` without token), SHA mismatch catch, and missing asset `404` handling.
 
-## Operational Readiness Checklist (Universal Operational Readiness Floor)
+## Operational Readiness Checklist
 
-- [ ] **1. Build, Typecheck & Automated Tests Green:** `npm run typecheck`, `npm run build:all-targets`, `npm run bench:tv` (`<= 35 KB` gzipped), and `npm test` pass with zero failures.
-- [ ] **2. Quality, Governance & Publish-Safety Gates Clean:** `npm run quality:check` and `audit_publish_safety.py --strict` pass with zero leaked secrets or policy violations.
-- [ ] **3. Live/Ephemeral Preview & Headless Browser Verification Clean:** Verified via headless browser probe (0 console/page/HTTP>=400 errors, hydrated DOM, 0px horizontal overflow across desktop & mobile, packaged TV manifests `config.xml`/`appinfo.json` + `version.json` valid).
-- [ ] **4. AI-Assisted Review, Verification & Rollback Ready (`RFC-004`):** Any AI-assisted code was reviewed line-by-line by the PR author, verified post-edit, contains zero fabricated claims or placeholder stubs, and has a clear rollback path.
+### Universal Floor
+- [ ] **Rollback / Revert Path:** Rollback: revert PR or roll back deployment/version cleanly without data loss
+- [ ] **Compatibility & SemVer:** Backward compatibility: additive evolution, SemVer/changeset, or planned sunset verified
+- [ ] **Monitoring & Post-Merge Verification:** Monitoring: post-merge CI, live verification, or smoke checks green after merge
+- [ ] **Deterministic Gates & Safety:** Safety: deterministic gates (`npm run typecheck`, `npm run quality:check`, `npm run build:all-targets`, `npm run bench:tv`, `npm test`), publish safety, post-edit verification, release notes, and AI-assisted review (`RFC-004`) completed
+
+### Context Extensions
+- [ ] **UI Surface:** UI Surface: zero console/page/HTTP>=400 errors, responsive 0px overflow, packaged TV manifests (`config.xml`, `appinfo.json`, `version.json`), and RFC-005 visual evidence verified
