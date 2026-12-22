@@ -47,6 +47,9 @@ export interface PlaybackAuthorizationResult {
   readonly signedManifestUrl?: string;
   readonly playbackToken?: string;
   readonly drmLicenseToken?: string;
+  /** Provider-agnostic signed CDN edge cookies for gated media segments. */
+  readonly edgeSignedCookies?: Readonly<Record<string, string>>;
+  /** @deprecated Prefer `edgeSignedCookies` (retained for backwards compatibility). */
   readonly cloudfrontCookies?: Readonly<Record<string, string>>;
   readonly gate?: BexUiGateState;
   readonly replayRevoked?: boolean;
