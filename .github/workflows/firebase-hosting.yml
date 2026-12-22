@@ -25,6 +25,7 @@ jobs:
       firebase-site-id: openwebclient-media
       dist-dir: dist
       build-command: npm run build
+      post-build-command: ':' # Bridge for @main until Build-Once-SPA-Platform root-fix PR merges
       channel-id: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
       deploy-cli: npx build-once-spa
       gov-cli: npx build-once-gov
