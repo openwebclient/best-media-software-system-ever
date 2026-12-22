@@ -2,49 +2,38 @@
 
 # Codebase Tour — `best-media-software-system-ever`
 
-**10-minute guided map for new engineers: staged app bootstrap, multi-backend DI, thin view composers, runtime-agnostic SSR, and 7-target release packaging.**
+**10-minute guided map across staged bootstrap, DI backend hydration (Jellyfin & OTT), zero-trust `BEX-*` leases, live channel/player wiring, and multi-target packaging.**
 
-[<kbd>&nbsp;Back to README&nbsp;</kbd>](./README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./docs/architecture.md) [<kbd>&nbsp;Directory Map&nbsp;</kbd>](./docs/directory-structure.md) [<kbd>&nbsp;Demo&nbsp;</kbd>](./DEMO.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Live App](https://img.shields.io/badge/Live-Media%20App%20↗-22c55e.svg)](https://openwebclient-media.web.app/)
+
+**Jump to:** &nbsp; [**← Root README**](./README.md) &nbsp;·&nbsp; [**📚 Docs Hub →**](./docs/README.md) &nbsp;·&nbsp; [**🏛️ Architecture →**](./docs/explanation/architecture.md) &nbsp;·&nbsp; [**🤖 AI Playbook →**](./docs/how-to/ai-assisted-development.md) &nbsp;·&nbsp; [**🎬 Demo →**](./DEMO.md)
 
 </div>
 
 ---
 
-## 1. The 60-Second Mental Model
+## Read These 6 Load-Bearing Source Areas in Order
 
-1. **Composition root (`createMediaApp`):** Stitches `shared-browser-client-components` + any DI backend (Jellyfin, Streaming OTT, or InMemory) + optional HTTP `SecurityPlaneClient` + `@build-once-spa/runtime-base-path` through 4 linear staged gates.
-2. **Thin declarative views:** `src/views/` mounts `<sbc-*>` Custom Elements, binds DOM events to controller actions (`src/controllers/`), and reads state exclusively through atomic `select*` selectors (`src/selectors/`).
-3. **One codebase -> 7 target releases + SSR:** Declarative JSON profiles in [`targets/`](./targets/) drive [`composeRelease.ts`](./src/release/composeRelease.ts) for `desktop-web`, `mobile-web`, `tizen` (`.wgt`), `webos` (`.ipk`), `vidaa`, `playstation`, and `xbox`, while [`src/ssr/`](./src/ssr/index.ts) serves SEO-indexed HTML and hydrates client state cleanly.
-
----
-
-## 2. Read These 5 Files in Order
-
-| Step | File | What to Look For |
-| :-: | :--- | :--- |
-| **1** | [`src/createMediaApp.ts`](./src/createMediaApp.ts) | Staged boot pipeline (`initRuntimeBasePath` -> `initDeviceInfo` -> `initStoreAndPlugins` -> `initAppRouter`) |
-| **2** | [`src/controllers/mediaActionsController.ts`](./src/controllers/mediaActionsController.ts) | Composes playback/catalog, account/privacy, and user/admin actions without DOM coupling |
-| **3** | [`src/views/mountMediaViews.ts`](./src/views/mountMediaViews.ts) | Shell DOM mount, spatial focus wiring, backend switcher, and symmetric teardown |
-| **4** | [`src/ssr/renderSsrRoute.ts`](./src/ssr/renderSsrRoute.ts) | OpenGraph/JSON-LD SSR rendering + XSS-safe `window.__OPENCLIENT_INITIAL_STATE__` hydration |
-| **5** | [`src/release/composeRelease.ts`](./src/release/composeRelease.ts) | Builds target-specific `dist/targets/<target>/` bundles, `sw.js`, and Tizen/webOS manifests |
+| Step | Area | Path | What to Look For |
+| :-: | :--- | :--- | :--- |
+| **1** | App Bootstrap | [`src/bootstrap/`](./src/bootstrap/) | Staged init pipeline, `bexGateMapper.ts`, `zeroTrustTypes.ts`, DI backend selection |
+| **2** | Live Streaming | [`src/live/`](./src/live/) | `liveChannelController.ts`, broadcast chat & live player orchestration |
+| **3** | Views & Routing | [`src/views/`](./src/views/) | PushState multi-page views consuming `@openwebclient/*` Custom Elements |
+| **4** | Target Packagers | [`targets/`](./targets/) | Web, Mobile, Samsung Tizen `.wgt`, LG webOS `.ipk`, SSR, and Jellyfin drop-in ZIP |
+| **5** | Build & Verify Scripts | [`scripts/`](./scripts/) | Multi-target assembly, `version.json` stamping, and drop-in verification |
+| **6** | Behavioral Tests | [`tests/`](./tests/) | Unit, zero-trust wire protocol, and headless Chromium E2E suites |
 
 ---
 
-## 3. Subsystem Deep-Dive Map
+## Where Do I Edit?
 
-| Layer | Start Here | Key Modules | Tests |
-| :--- | :--- | :--- | :--- |
-| **Staged Bootstrap (`initApp`)** | [`src/initApp/index.ts`](./src/initApp/index.ts) | [`initRuntimeBasePath.ts`](./src/initApp/initRuntimeBasePath.ts), [`initDeviceInfo.ts`](./src/initApp/initDeviceInfo.ts), [`initStoreAndPlugins.ts`](./src/initApp/initStoreAndPlugins.ts) | [`src/initApp/__tests__/`](./src/initApp/__tests__/) |
-| **Backend & Security DI** | [`src/bootstrap/index.ts`](./src/bootstrap/index.ts) | [`hydrateBackend.ts`](./src/bootstrap/hydrateBackend.ts), [`createJellyfinPushPlugin.ts`](./src/bootstrap/createJellyfinPushPlugin.ts), [`createSecurityPlaneClient.ts`](./src/bootstrap/createSecurityPlaneClient.ts) | [`src/bootstrap/__tests__/`](./src/bootstrap/__tests__/) |
-| **Domain Controllers** | [`src/controllers/index.ts`](./src/controllers/index.ts) | [`playbackAndCatalogActions.ts`](./src/controllers/playbackAndCatalogActions.ts), [`accountAndPrivacyActions.ts`](./src/controllers/accountAndPrivacyActions.ts), [`userAndAdminActions.ts`](./src/controllers/userAndAdminActions.ts) | [`src/controllers/__tests__/`](./src/controllers/__tests__/) |
-| **Views & Renderers** | [`src/views/index.ts`](./src/views/index.ts) | [`renderActiveView.ts`](./src/views/renderActiveView.ts), [`renderers/index.ts`](./src/views/renderers/index.ts), [`bindViewEvents.ts`](./src/views/bindViewEvents.ts) | [`src/views/__tests__/`](./src/views/__tests__/) |
-| **SSR & Edge Handler** | [`src/ssr/index.ts`](./src/ssr/index.ts) | [`createSsrHttpServer.ts`](./src/ssr/createSsrHttpServer.ts), [`ssrHtmlHelpers.ts`](./src/ssr/ssrHtmlHelpers.ts), [`hydrateInitialState.ts`](./src/ssr/hydrateInitialState.ts) | [`src/ssr/__tests__/`](./src/ssr/__tests__/) |
-| **E2E & Cross-Repo Integration** | [`tests/`](./tests/) | [`ssrChromiumHydration.test.ts`](./tests/ssrChromiumHydration.test.ts), [`securityPlaneIntegration.test.ts`](./tests/securityPlaneIntegration.test.ts), [`liveJellyfinIntegration.test.ts`](./tests/liveJellyfinIntegration.test.ts) | `npm run test:e2e` |
+- **Update zero-trust `BEX-*` gate mapping or session refresh:** Edit `src/bootstrap/` and verify against [`docs/reference/zero-trust-session-contract.md`](./docs/reference/zero-trust-session-contract.md).
+- **Add or refine a reusable UI component:** Author it upstream in `openwebclient` first, then wire it into `src/views/` here.
 
 ---
 
-## 4. Common Engineering Recipes ("Where Do I Edit?")
+## Where to Go Next
 
-- **Add a new route/screen:** Register the route in [`src/routes.ts`](./src/routes.ts), add a renderer under [`src/views/renderers/`](./src/views/renderers/index.ts), wire events in [`bindViewEvents.ts`](./src/views/bindViewEvents.ts), and add specs in [`mountAndRenderers.test.ts`](./src/views/__tests__/mountAndRenderers.test.ts).
-- **Add a new platform release target:** Add `targets/<target>.json`, update [`oemManifests.ts`](./src/release/oemManifests.ts) if OEM metadata is needed, and verify with `npm run build:all-targets`.
-- **Connect to `openclient-security-plane`:** Use [`createSecurityPlaneClient`](./src/bootstrap/createSecurityPlaneClient.ts) and see the live wire flow in [`tests/securityPlaneIntegration.test.ts`](./tests/securityPlaneIntegration.test.ts).
+- **Status:** You have the composer file map and dependency spine.
+- **Next Logical Steps:** [**🏛️ Composer Architecture →**](./docs/explanation/architecture.md) &nbsp;·&nbsp; [**🤖 AI Playbook →**](./docs/how-to/ai-assisted-development.md) &nbsp;·&nbsp; [**📚 Docs Hub →**](./docs/README.md)

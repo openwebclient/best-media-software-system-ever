@@ -4,7 +4,7 @@
 
 **Run OpenClient Media alongside Jellyfin `10.10+` with one Docker command—or replace Jellyfin's built-in web client in under 2 minutes with zero build tools via `openclient-jellyfin-web.zip`.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
 [![Jellyfin 10.10+](https://img.shields.io/badge/Jellyfin-10.10%2B-00a4dc.svg)](https://jellyfin.org/)
 
 **Jump to:** [**Option A: One-Command Docker →**](#option-a--30-second-one-command-docker-stack) · [**Option B: Drop-In ZIP →**](#option-b--zero-build-tools-drop-in-openclient-jellyfin-webzip) · [**Cold Walk-In Login →**](#cold-walk-in-login-password-quickconnect--multi-server) · [**Data Contracts →**](#configuration--data-contracts)
@@ -102,6 +102,6 @@ Resolved at boot by `resolveRuntimeBootConfig()` (`src/bootstrap/runtimeConfig.t
 
 ## Where to Go Next
 
-- [← Repository Hub (`README.md`)](../README.md)
-- [Local-to-Hosted Jellyfin Cloud Migration (`$0` Hybrid & AWS CDK) →](./jellyfin-local-to-hosted-migration.md)
-- [Install on LG webOS & Samsung Tizen Smart TVs →](./device-installation-guide.md)
+- [← Repository Hub (`README.md`)](../../README.md)
+- [Local-to-Hosted Jellyfin Cloud Migration (`$0` Hybrid & AWS CDK) →](../how-to/jellyfin-local-to-hosted-migration.md)
+- [Install on LG webOS & Samsung Tizen Smart TVs →](../how-to/device-installation-guide.md)

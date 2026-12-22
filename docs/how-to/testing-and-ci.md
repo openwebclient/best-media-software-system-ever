@@ -4,12 +4,12 @@
 
 **`best-media-software-system-ever` — Unit tests, multi-target builds, live edge Chromium E2E, WCAG contrast & 3-viewport visual captures**
 
-[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../../README.md)
 [![Tests: 68 + 4 E2E](https://img.shields.io/badge/Tests-68%20Unit%2FInt%20%2B%204%20E2E-22c55e.svg)](#verification-commands)
 [![Coverage Gate](https://img.shields.io/badge/Coverage-99.7%25%20L%20%7C%2082.2%25%20B%20%7C%2099.2%25%20F-10b981.svg)](#verification-commands)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-6366f1.svg)](#verification-commands)
 
-[<kbd>&nbsp;README&nbsp;</kbd>](../README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./architecture.md) [<kbd>&nbsp;Directory Structure&nbsp;</kbd>](./directory-structure.md) [<kbd>&nbsp;Contributing&nbsp;</kbd>](../CONTRIBUTING.md)
+[<kbd>&nbsp;README&nbsp;</kbd>](../../README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](../explanation/architecture.md) [<kbd>&nbsp;Directory Structure&nbsp;</kbd>](../reference/directory-structure.md) [<kbd>&nbsp;Contributing&nbsp;</kbd>](../../CONTRIBUTING.md)
 
 </div>
 

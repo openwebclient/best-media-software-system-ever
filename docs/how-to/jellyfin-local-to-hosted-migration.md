@@ -4,11 +4,11 @@
 
 **Step-by-step runbook to expose an existing local Jellyfin server over HTTPS (`$0/mo`) or migrate your entire local Jellyfin database, watch history, plugins, and media library to a completely hosted cloud server**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
 [![AWS CDK](https://img.shields.io/badge/AWS%20CDK-Zero%20NAT%20%7C%20Zero%20ALB-FF9900.svg)](../infra/jellyfinHostStack.ts)
 [![Cost](https://img.shields.io/badge/Hosting-$0%20Hybrid%20%7C%20Low--Cost%20Cloud-22c55e.svg)](#choosing-your-hosting-tier)
 
-[<kbd>&nbsp;README&nbsp;</kbd>](../README.md) [<kbd>&nbsp;Demo&nbsp;</kbd>](../DEMO.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./architecture.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](./testing-and-ci.md) [<kbd>&nbsp;Contributing&nbsp;</kbd>](../CONTRIBUTING.md)
+[<kbd>&nbsp;README&nbsp;</kbd>](../../README.md) [<kbd>&nbsp;Demo&nbsp;</kbd>](../../DEMO.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](../explanation/architecture.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](../how-to/testing-and-ci.md) [<kbd>&nbsp;Contributing&nbsp;</kbd>](../../CONTRIBUTING.md)
 
 </div>
 

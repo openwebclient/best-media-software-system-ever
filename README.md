@@ -9,12 +9,12 @@
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict%20Authoring%20%7C%20JS%20%2B%20TS%20Consumers-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Targets: 7 Platforms](https://img.shields.io/badge/Targets-7%20Platforms-0ea5e9.svg)](#supported-targets--packaging-modes)
 [![Web Components: 66](https://img.shields.io/badge/Web%20Components-66%20sbc--*-6366f1.svg)](#architecture-overview)
-[![Tests: 150 passing](https://img.shields.io/badge/Tests-150%20passing-22c55e.svg)](./docs/testing-and-ci.md)
-[![Coverage Gate](https://img.shields.io/badge/Coverage-98.6%25%20L%20%7C%2082.7%25%20B%20%7C%2094.9%25%20F-10b981.svg)](./docs/testing-and-ci.md)
+[![Tests: 150 passing](https://img.shields.io/badge/Tests-150%20passing-22c55e.svg)](./docs/how-to/testing-and-ci.md)
+[![Coverage Gate](https://img.shields.io/badge/Coverage-98.6%25%20L%20%7C%2082.7%25%20B%20%7C%2094.9%25%20F-10b981.svg)](./docs/how-to/testing-and-ci.md)
 [![Composer Budget: 34.86 KB Gzip](https://img.shields.io/badge/Composer%20Budget-34.86%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 [![RFC Gate: v2.17 (42 Rules)](https://img.shields.io/badge/RFC%20Gate-v2.17%20(42%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
 
-**Jump to:** &nbsp; [**🚀 Live App ↗**](https://openwebclient-media.web.app/) &nbsp;·&nbsp; [**🧭 6-Role Deep Dive →**](#6-role-stakeholder-deep-dive--cost-benefit-analysis) &nbsp;·&nbsp; [**🎛️ Try `Shift+D` & Cinema Player →**](#interactive-walkthrough-shiftd-layout-inspector--cinema-sbc-video-player) &nbsp;·&nbsp; [**🔐 Zero-Trust Auth & BEX-* Leases →**](./docs/zero-trust-session-contract.md) &nbsp;·&nbsp; [**🐳 30s Self-Host & Drop-In ZIP →**](./docs/jellyfin-self-host-quickstart.md) &nbsp;·&nbsp; [**🎌 Anime Playback Engine (JASSUB/Trickplay) →**](./docs/anime-playback-engine.md) &nbsp;·&nbsp; [**📺 Install on LG / Samsung TV →**](./docs/device-installation-guide.md) &nbsp;·&nbsp; [**🛡️ TV Device-Lab Hardening →**](./docs/device-lab-hardening.md) &nbsp;·&nbsp; [**🔴 Live Streaming (Twitch-Style) →**](./docs/live-streaming-broadcast-walkthrough.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin Guide →**](./docs/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
+**Jump to:** &nbsp; [**🚀 Live App ↗**](https://openwebclient-media.web.app/) &nbsp;·&nbsp; [**📚 Docs Hub →**](./docs/README.md) &nbsp;·&nbsp; [**🤖 AI Playbook →**](./docs/how-to/ai-assisted-development.md) &nbsp;·&nbsp; [**🧭 6-Role Deep Dive →**](#6-role-stakeholder-deep-dive--cost-benefit-analysis) &nbsp;·&nbsp; [**🎛️ Try `Shift+D` & Cinema Player →**](#interactive-walkthrough-shiftd-layout-inspector--cinema-sbc-video-player) &nbsp;·&nbsp; [**🔐 Zero-Trust Auth & BEX-* Leases →**](./docs/reference/zero-trust-session-contract.md) &nbsp;·&nbsp; [**🐳 30s Self-Host & Drop-In ZIP →**](./docs/tutorials/01-jellyfin-self-host-quickstart.md) &nbsp;·&nbsp; [**🎌 Anime Playback Engine (JASSUB/Trickplay) →**](./docs/explanation/anime-playback-engine.md) &nbsp;·&nbsp; [**📺 Install on LG / Samsung TV →**](./docs/how-to/device-installation-guide.md) &nbsp;·&nbsp; [**🛡️ TV Device-Lab Hardening →**](./docs/reference/device-lab-hardening.md) &nbsp;·&nbsp; [**🔴 Live Streaming (Twitch-Style) →**](./docs/tutorials/02-live-streaming-broadcast-walkthrough.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin Guide →**](./docs/how-to/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/explanation/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/reference/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/how-to/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
 
 </div>
 
@@ -139,7 +139,7 @@ flowchart LR
 - **Node.js** `>= 22.18.0` (native TypeScript type-stripping supported for `scripts/compose-release.ts` and tests)
 - **npm** `>= 10`
 - **Chromium / Google Chrome** *(optional)* — used automatically by live E2E browser smoke tests
-- **Docker** *(optional)* — for running a zero-config local Jellyfin `10.10` + OpenClient stack via `docker compose up -d` ([30-Second Self-Host Quickstart →](./docs/jellyfin-self-host-quickstart.md))
+- **Docker** *(optional)* — for running a zero-config local Jellyfin `10.10` + OpenClient stack via `docker compose up -d` ([30-Second Self-Host Quickstart →](./docs/tutorials/01-jellyfin-self-host-quickstart.md))
 
 ---
 
@@ -262,12 +262,12 @@ npm run build && npm run dev:edge
 ## Documentation
 
 - [Visual Walkthrough & Demo Guide (`DEMO.md`)](DEMO.md) — verified screenshots for Jellyfin DI, OTT DI, gated PR previews (`403` -> `302`), 7-target packaging & `registry:sync`
-- [Architecture Guide](docs/architecture.md) — staged init pipeline, 7 EventBus plugins, DI backend hydration, view/event wiring, and multi-target release composition
-- [Directory Structure](docs/directory-structure.md) — annotated map of `src/`, `targets/`, `infra/`, `scripts/`, and `tests/`
-- [Live Zero-Trust Auth, RFC 8628 QR & `BEX-*` Leases (`docs/zero-trust-session-contract.md`)](docs/zero-trust-session-contract.md) — `createZeroTrustSessionController` & `mapBexUiGate` Data Contracts, single-flight `401` refresh, replay revocation, and dual-mode live wire tests
-- [Smart TV Device-Lab Hardening (`docs/device-lab-hardening.md`)](docs/device-lab-hardening.md) — Tizen hardware media key registration, Tizen/webOS root-back exit confirmation guard, and W3C Page Visibility suspend/resume lifecycle contracts
-- [Testing & CI Guide](docs/testing-and-ci.md) — unit tests, multi-target build verification, live edge E2E Chromium checks, and RFC-001 quality gates
-- [Localization Guide](docs/localization.md) — locale switching, RTL layout propagation, and `en-US` source workflow
+- [Architecture Guide](docs/explanation/architecture.md) — staged init pipeline, 7 EventBus plugins, DI backend hydration, view/event wiring, and multi-target release composition
+- [Directory Structure](docs/reference/directory-structure.md) — annotated map of `src/`, `targets/`, `infra/`, `scripts/`, and `tests/`
+- [Live Zero-Trust Auth, RFC 8628 QR & `BEX-*` Leases (`docs/zero-trust-session-contract.md`)](docs/reference/zero-trust-session-contract.md) — `createZeroTrustSessionController` & `mapBexUiGate` Data Contracts, single-flight `401` refresh, replay revocation, and dual-mode live wire tests
+- [Smart TV Device-Lab Hardening (`docs/device-lab-hardening.md`)](docs/reference/device-lab-hardening.md) — Tizen hardware media key registration, Tizen/webOS root-back exit confirmation guard, and W3C Page Visibility suspend/resume lifecycle contracts
+- [Testing & CI Guide](docs/how-to/testing-and-ci.md) — unit tests, multi-target build verification, live edge E2E Chromium checks, and RFC-001 quality gates
+- [Localization Guide](docs/how-to/localization.md) — locale switching, RTL layout propagation, and `en-US` source workflow
 - [Contributing Guidelines](CONTRIBUTING.md) — strict TypeScript, RFC-001 modularity, selector discipline, and PR requirements
 - [Security Policy](SECURITY.md) — vulnerability reporting, PoC policy, and hosting security boundaries
 - [Code of Conduct](CODE_OF_CONDUCT.md) — community participation standards
