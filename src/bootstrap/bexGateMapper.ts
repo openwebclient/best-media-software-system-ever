@@ -119,7 +119,9 @@ export function mapPlayback(env: SecurityPlaneEnvelope): PlaybackAuthorizationRe
   if (env.code === 200) {
     const d = env.data ?? {};
     const opt = (k: string): string | undefined => readStr(d[k]) || undefined;
-    const rawCookies = d['cloudfrontCookies'];
+    const rawCookies = d['edgeSignedCookies'] ?? d['cloudfrontCookies'];
+    const parsedCookies =
+      typeof rawCookies === 'object' && rawCookies !== null ? (rawCookies as Record<string, string>) : undefined;
 
     return {
       authorized: true,
@@ -129,7 +131,8 @@ export function mapPlayback(env: SecurityPlaneEnvelope): PlaybackAuthorizationRe
       signedManifestUrl: opt('signedManifestUrl'),
       playbackToken: opt('playbackToken'),
       drmLicenseToken: opt('drmLicenseToken'),
-      cloudfrontCookies: typeof rawCookies === 'object' && rawCookies !== null ? (rawCookies as Record<string, string>) : undefined,
+      edgeSignedCookies: parsedCookies,
+      cloudfrontCookies: parsedCookies,
     };
   }
 

@@ -13,7 +13,7 @@ export function formatUptimeLabel(startedAtMs: number | null, nowMs: number): st
   return `${p(Math.floor(sec / 3600))}:${p(Math.floor((sec % 3600) / 60))}:${p(sec % 60)}`;
 }
 
-/** Validates an Amazon IVS / LL-HLS playback URL and appends a KMS-signed `?token=` cleanly. */
+/** Validates a Low-Latency HLS (LL-HLS) / live playback URL and appends a hardware-KMS-signed `?token=` cleanly. */
 export function buildIvsPlaybackUrl(options: IvsPlaybackTokenOptions): string {
   const raw = options.playbackUrl.trim();
   if (!raw) throw new Error('playbackUrl is required.');
