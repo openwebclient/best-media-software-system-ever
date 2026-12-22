@@ -55,7 +55,9 @@ export function mountDevToolsAndAutomation(
       backendId: app.backend.id, backendFlavor: app.backend.flavor ?? 'jellyfin',
       backendOptions: opts.onSelectBackend ? BACKEND_OPTIONS : undefined,
       capabilitySummary: opts.getCapabilitySummary?.(), route: route.path, basePath: app.router.basePath,
-      flags: app.featureFlags.getAll(), qos: { status: app.playback.getState().status, ...(opts.getTelemetrySnapshot?.() ?? {}) }, recentEvents,
+      flags: app.featureFlags.getAll(),
+      qos: { status: app.playback.getState().status, strictBinding: opts.displayMatrix?.getCurrent().strictBinding, ...(opts.getTelemetrySnapshot?.() ?? {}) },
+      recentEvents,
     };
   }
 

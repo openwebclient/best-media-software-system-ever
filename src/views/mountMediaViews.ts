@@ -7,6 +7,7 @@ import { bindContainerDisplayMatrix, type ResolvedDisplayLayout } from './displa
 import { createShellKeyHandler, pushNotification } from './eventBinder.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { renderActiveView, teardownHostVideos, teardownPlayerContext, type PlayerMountContext } from './renderActiveView.ts';
+import { mountMediaSurfaceChrome, renderMediaShellHtml } from './renderMediaShellHtml.ts';
 
 /** Shell mounting options for runtime backend/target switching and keyboard listener attachment. */
 export interface MountMediaViewsOptions {
@@ -28,7 +29,7 @@ export function mountMediaViews(
   sbc.applyTheme('midnight-cinema', undefined, docEl);
   const pres = sbc.applyDeviceTargetPresentation(app.deviceContext, docEl);
 
-  rootContainer.innerHTML = `<a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a><div class="bmsse-shell" style="padding:${pres.safeAreaInsetPx}px"><sbc-side-nav id="bmsse-nav"><div slot="actions" class="bmsse-nav-actions"><form id="bmsse-quick-search" class="bmsse-search-form" role="search"><input id="bmsse-quick-search-input" class="bmsse-search-input" type="search" placeholder="Search titles, live..." aria-label="Search catalog" /></form><span class="bmsse-sr-only"><sbc-app-version></sbc-app-version></span><sbc-devtools-overlay id="bmsse-devtools" compact></sbc-devtools-overlay></div></sbc-side-nav><button id="theme-toggle" type="button" aria-label="Toggle light and dark theme" aria-pressed="false"></button><main id="bmsse-main" class="bmsse-main" data-active-view="home"><sbc-notification-center id="bmsse-notifs"></sbc-notification-center><section id="bmsse-view"></section><sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player><pre id="diagnostics" class="bmsse-sr-only"></pre></main></div>`;
+  rootContainer.innerHTML = renderMediaShellHtml(pres.safeAreaInsetPx);
 
   const q = <T extends Element>(sel: string): T | null => rootContainer.querySelector(sel) as T | null;
   const shellEl = q<HTMLElement>('.bmsse-shell') ?? rootContainer, navEl = q<SbcSideNav>('#bmsse-nav');
@@ -70,6 +71,8 @@ export function mountMediaViews(
     onFlagToggle: (key, val) => { if (key === 'displayMatrix.strictBinding') displayMatrix.setStrictBinding(Boolean(val)); },
   });
 
+  const mediaGlossaryDict = mountMediaSurfaceChrome(rootContainer, app, () => devTools.toggle());
+
   function renderView(): void {
     const route = app.router.getCurrent(), state = app.store.getState(), view = route.matched?.view || 'home';
     if (docEl) { docEl.dir = state.settings?.textDirection || 'ltr'; docEl.lang = state.settings?.appLanguage || 'en-US'; }
@@ -80,6 +83,14 @@ export function mountMediaViews(
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
 
     renderActiveView({ app, view, route, state, viewHost, playerContext });
+    if (mediaGlossaryDict) {
+      sbc.bindGlossaryTooltips(viewHost, mediaGlossaryDict, {
+        autoAnnotate: true,
+        hoverOpenDelayMs: 220,
+        hoverCloseDelayMs: 140,
+      });
+    }
+
     opsSignals.recordRouteView(route.path);
     const mem = getMem();
     opsSignals.recordMemorySnapshot({ mountedComponents: mem.mountedCount, reclaimedRegions: mem.reclaimedCount });

@@ -15,18 +15,20 @@ export function bindEcosystemEvents(app: ComposerApp, rootContainer: EventTarget
   }, true);
 
   on<{ action?: string; groupId?: string }>('sbc-syncplay-action', async ({ action, groupId }) => {
-    if (action === 'create') { await app.syncPlay.createGroup('New Watch Party'); tr('syncplay:create'); }
-    else if (action === 'join' && groupId) { await app.syncPlay.joinGroup(groupId); tr('syncplay:join', { groupId }); }
-    else if (action === 'leave') { await app.syncPlay.leaveGroup(); tr('syncplay:leave'); }
-    else if (action === 'play' || action === 'pause') { await app.syncPlay.sendCommand(action); tr('syncplay:command', { command: action }); }
+    const sp = app.syncPlay;
+    if (action === 'create') { await sp.createGroup('New Watch Party'); tr('syncplay:create'); }
+    else if (action === 'join' && groupId) { await sp.joinGroup(groupId); tr('syncplay:join', { groupId }); }
+    else if (action === 'leave') { await sp.leaveGroup(); tr('syncplay:leave'); }
+    else if (action === 'play' || action === 'pause') { await sp.sendCommand(action); tr('syncplay:command', { command: action }); }
   }, true);
 
   on<{ command?: string }>('sbc-audio-action', ({ command }) => {
-    if (command === 'toggle-play') app.audioQueue.togglePlay();
-    else if (command === 'next') app.audioQueue.next();
-    else if (command === 'prev') app.audioQueue.prev();
-    else if (command === 'shuffle') app.audioQueue.toggleShuffle();
-    else if (command === 'repeat') app.audioQueue.cycleRepeat();
+    const aq = app.audioQueue;
+    if (command === 'toggle-play') aq.togglePlay();
+    else if (command === 'next') aq.next();
+    else if (command === 'prev') aq.prev();
+    else if (command === 'shuffle') aq.toggleShuffle();
+    else if (command === 'repeat') aq.cycleRepeat();
     tr('audio:command', { command });
   }, true);
 

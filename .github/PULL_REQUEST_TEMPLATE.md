@@ -37,10 +37,9 @@
 ### Sad Paths / Edge Cases
 1. Verify preview gating (`403` without token), SHA mismatch catch, and missing asset `404` handling.
 
-## Operational Readiness Checklist
+## Operational Readiness Checklist (Universal Operational Readiness Floor)
 
-- [ ] `npm run quality:check` passes (`@build-once-spa/deploy-cli`).
-- [ ] `npm run build:all-targets` and `npm test` pass with zero failures.
-- [ ] Live preview verified via `@build-once-spa/deploy-cli verify --browser` (0 console/page/network errors).
-- [ ] Packaged TV targets (`tizen` `config.xml`, `webos` `appinfo.json`) emit valid manifests alongside `version.json`.
-- [ ] **AI-Assisted Review & Verification (`RFC-004`):** Any AI-assisted code was reviewed line-by-line by the PR author, verified post-edit, and contains zero leaked secrets, fabricated claims, or placeholder stubs.
+- [ ] **1. Build, Typecheck & Automated Tests Green:** `npm run typecheck`, `npm run build:all-targets`, `npm run bench:tv` (`<= 35 KB` gzipped), and `npm test` pass with zero failures.
+- [ ] **2. Quality, Governance & Publish-Safety Gates Clean:** `npm run quality:check` and `audit_publish_safety.py --strict` pass with zero leaked secrets or policy violations.
+- [ ] **3. Live/Ephemeral Preview & Headless Browser Verification Clean:** Verified via headless browser probe (0 console/page/HTTP>=400 errors, hydrated DOM, 0px horizontal overflow across desktop & mobile, packaged TV manifests `config.xml`/`appinfo.json` + `version.json` valid).
+- [ ] **4. AI-Assisted Review, Verification & Rollback Ready (`RFC-004`):** Any AI-assisted code was reviewed line-by-line by the PR author, verified post-edit, contains zero fabricated claims or placeholder stubs, and has a clear rollback path.

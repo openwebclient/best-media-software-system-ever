@@ -52,12 +52,12 @@
   },
   "dependencies": {
     "@build-once-spa/runtime-base-path": "^0.1.0",
-    "shared-browser-client-components": "^0.1.15"
+    "shared-browser-client-components": "^0.1.17"
   },
   "devDependencies": {
     "@build-once-spa/cdk-spa-preview": "^0.1.1",
     "@build-once-spa/deploy-cli": "^0.1.4",
-    "@build-once-spa/governance": "^0.1.0",
+    "@build-once-spa/governance": "^0.1.7",
     "@build-once-spa/npm-publisher": "^0.1.0",
     "@build-once-spa/vite": "^0.1.1",
     "@types/node": "^22.10.2",
