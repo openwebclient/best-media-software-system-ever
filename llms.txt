@@ -1,0 +1,24 @@
+# Best Media Software System Ever (OpenClient Composer)
+
+> Multi-target OTT & self-hosted Jellyfin streaming client for Web, Mobile, Samsung Tizen (.wgt), LG webOS (.ipk), SSR, and Jellyfin drop-in ZIP from one strict-TS zero-framework core. Live App: https://openwebclient-media.web.app/
+
+## Start Here
+- [Documentation Hub (Diataxis)](docs/README.md): Central index of tutorials, how-to guides, contracts, and architecture guides.
+- [Agent Setup](docs/agent-setup.md): 1-block `build-once-gov` MCP wiring and multi-target invariants.
+- [Codebase Tour](CODEBASE_TOUR.md): 6 load-bearing source areas and editing recipes.
+- [Root README](README.md): Live app features, 6-role ROI, and multi-target overview.
+- [AGENTS.md](AGENTS.md): Always-loaded repo invariants.
+
+## Diataxis Guides
+- [Tutorial 01 — Jellyfin Self-Host Quickstart](docs/tutorials/01-jellyfin-self-host-quickstart.md): 30-second Docker Compose & drop-in ZIP setup.
+- [Tutorial 02 — Live Streaming Broadcast Walkthrough](docs/tutorials/02-live-streaming-broadcast-walkthrough.md): Twitch-style live channels and player walkthrough.
+- [AI-Assisted Development Playbook](docs/how-to/ai-assisted-development.md): Single-entrypoint (`agy`), `$0` OpenCode/Gemini offload, teardown, and composer guardrails.
+- [Device Installation Guide](docs/how-to/device-installation-guide.md): LG webOS `.ipk` and Samsung Tizen `.wgt` sideloading.
+- [Local-to-Hosted Jellyfin Migration](docs/how-to/jellyfin-local-to-hosted-migration.md): Migrating self-hosted Jellyfin to hosted HTTPS origins.
+- [Testing & CI Guide](docs/how-to/testing-and-ci.md): Multi-target builds, coverage gate, and live edge E2E.
+- [Localization Guide](docs/how-to/localization.md): Locale switching and RTL propagation.
+- [Zero-Trust Session & BEX-* Contract](docs/reference/zero-trust-session-contract.md): RFC 8628 QR, single-flight 401 refresh, and `edgeSignedCookies`.
+- [Smart TV Device-Lab Hardening](docs/reference/device-lab-hardening.md): Hardware media keys, root-back guards, and suspend/resume contracts.
+- [Directory Structure Reference](docs/reference/directory-structure.md): Annotated layout of `src/`, `targets/`, `scripts/`, and `tests/`.
+- [Composer Architecture](docs/explanation/architecture.md): Staged init, EventBus plugins, and DI backend hydration.
+- [Anime Playback Engine](docs/explanation/anime-playback-engine.md): JASSUB subtitles and trickplay architecture.

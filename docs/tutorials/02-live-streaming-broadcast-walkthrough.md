@@ -8,7 +8,7 @@
 [![Latency: 2–4s LL-HLS](https://img.shields.io/badge/Latency-2--4s%20LL--HLS%20%7C%20%3C500ms%20WHEP-22c55e.svg)](#architecture-overview)
 [![AWS IVS Cloud Scale](https://img.shields.io/badge/Cloud%20Scale-Amazon%20IVS%20%2B%20KMS%20ES256-f59e0b.svg)](#part-2-scaling-to-10000-concurrent-viewers-amazon-ivs--openclient-security-plane)
 
-**Jump to:** &nbsp; [**← Repo Home**](../README.md) &nbsp;·&nbsp; [**🏗️ Architecture & Cost →**](#architecture-overview) &nbsp;·&nbsp; [**🎥 Go Live in 5 Min (OBS + MediaMTX) →**](#part-1-go-live-in-5-minutes-self-hosted-0mo-with-obs--mediamtx) &nbsp;·&nbsp; [**☁️ Global Scale (Amazon IVS) →**](#part-2-scaling-to-10000-concurrent-viewers-amazon-ivs--openclient-security-plane) &nbsp;·&nbsp; [**💬 Real-Time Live Chat & Presence →**](#part-3-adding-twitch-style-live-chat--viewer-presence) &nbsp;·&nbsp; [**📋 Configuration & Data Contracts →**](#configuration--data-contracts-rfc-001-section-1010) &nbsp;·&nbsp; [**📺 Multi-Target TV Playback →**](#part-4-watching-your-live-stream-on-desktop-mobile--smart-tvs)
+**Jump to:** &nbsp; [**← Repo Home**](../../README.md) &nbsp;·&nbsp; [**🏗️ Architecture & Cost →**](#architecture-overview) &nbsp;·&nbsp; [**🎥 Go Live in 5 Min (OBS + MediaMTX) →**](#part-1-go-live-in-5-minutes-self-hosted-0mo-with-obs--mediamtx) &nbsp;·&nbsp; [**☁️ Global Scale (Amazon IVS) →**](#part-2-scaling-to-10000-concurrent-viewers-amazon-ivs--openclient-security-plane) &nbsp;·&nbsp; [**💬 Real-Time Live Chat & Presence →**](#part-3-adding-twitch-style-live-chat--viewer-presence) &nbsp;·&nbsp; [**📋 Configuration & Data Contracts →**](#configuration--data-contracts-rfc-001-section-1010) &nbsp;·&nbsp; [**📺 Multi-Target TV Playback →**](#part-4-watching-your-live-stream-on-desktop-mobile--smart-tvs)
 
 </div>
 
@@ -49,7 +49,7 @@ Verified against the official [Bluenviron MediaMTX documentation](https://github
 
 ### Step 1A — Start MediaMTX with One Command (CORS & LL-HLS Pre-Configured)
 
-This repository ships a ready-to-run [`docker-compose.livestream.yml`](../docker-compose.livestream.yml) paired with [`docker/mediamtx.yml`](../docker/mediamtx.yml) (`hlsVariant: lowLatency`, `hlsPartDuration: 200ms`, `hlsAllowOrigin: '*'`, RTMP `1935`, SRT `8890/udp`, WebRTC/WHEP `8889`, and LL-HLS `8888`):
+This repository ships a ready-to-run [`docker-compose.livestream.yml`](../../docker-compose.livestream.yml) paired with [`docker/mediamtx.yml`](../../docker/mediamtx.yml) (`hlsVariant: lowLatency`, `hlsPartDuration: 200ms`, `hlsAllowOrigin: '*'`, RTMP `1935`, SRT `8890/udp`, WebRTC/WHEP `8889`, and LL-HLS `8888`):
 
 ```bash
 docker compose -f docker-compose.livestream.yml up -d
@@ -105,15 +105,15 @@ When moving from a single-server stream to global low-latency broadcasts with pr
 
 ## Part 3: Adding Twitch-Style Live Chat & Viewer Presence
 
-Implemented in [`src/live/`](../src/live/index.ts) (exported from the package root and kept under the `35 KB` gzipped Smart TV shell budget):
+Implemented in [`src/live/`](../../src/live/index.ts) (exported from the package root and kept under the `35 KB` gzipped Smart TV shell budget):
 
-1. **Real-Time Live Chat & Viewer Presence Engine (`createLiveChatEngine` in [`src/live/liveChatEngine.ts`](../src/live/liveChatEngine.ts)):**
+1. **Real-Time Live Chat & Viewer Presence Engine (`createLiveChatEngine` in [`src/live/liveChatEngine.ts`](../../src/live/liveChatEngine.ts)):**
    - Hard **150-message bounded ring buffer** (`maxMessages`, default `150`, tracking `droppedCount`) so Smart TV heap never grows unbounded during a 6-hour stream.
    - Configurable slow-mode rate limit (`slowModeSec`, exempting `broadcaster` and `mod` roles), moderator `deleteMessage(id)` and `timeoutUser(userId, durationSec)` with automatic message purging and expiry pruning, `5s` viewer-presence heartbeat cadence, injectable WebSocket seam (`createSocket`), and deterministic `destroy()` teardown (`0` leaked listeners or unclosed sockets verified across 50 connect/destroy cycles).
-2. **Live Channel Header, Live-Edge Lag Recovery & Amazon IVS Adapter (`createLiveChannelController` & `buildIvsPlaybackUrl` in [`src/live/liveChannelController.ts`](../src/live/liveChannelController.ts)):**
+2. **Live Channel Header, Live-Edge Lag Recovery & Amazon IVS Adapter (`createLiveChannelController` & `buildIvsPlaybackUrl` in [`src/live/liveChannelController.ts`](../../src/live/liveChannelController.ts)):**
    - Tracks `isLive`, `viewerCount`, `startedAtMs` → `uptimeLabel` (`HH:MM:SS`), coupled `toggleFollow()` / `toggleNotifications()` actions, `computeLiveEdgeLagSec()` + `jumpToLiveEdge()` low-latency recovery, offline/raid handoff (`triggerRaid`), and validated `?token=` signing via `buildIvsPlaybackUrl`.
 3. **WebSocket Room Gateway (`openclient-security-plane` extension):**
-   - AWS API Gateway WebSocket API (`$connect`, `$disconnect`, `sendMessage`, `heartbeat`) backed by DynamoDB (`PK: CHANNEL#<id>`, `SK: CONN#<connId>` with `ttlEpoch` auto-pruning) authenticating `$connect` with the same KMS `ES256` JWT flow; verified locally via a zero-dependency RFC 6455 WebSocket + LL-HLS wire server in [`tests/liveStreamingChatIntegration.test.ts`](../tests/liveStreamingChatIntegration.test.ts).
+   - AWS API Gateway WebSocket API (`$connect`, `$disconnect`, `sendMessage`, `heartbeat`) backed by DynamoDB (`PK: CHANNEL#<id>`, `SK: CONN#<connId>` with `ttlEpoch` auto-pruning) authenticating `$connect` with the same KMS `ES256` JWT flow; verified locally via a zero-dependency RFC 6455 WebSocket + LL-HLS wire server in [`tests/liveStreamingChatIntegration.test.ts`](../../tests/liveStreamingChatIntegration.test.ts).
 
 ---
 
@@ -121,7 +121,7 @@ Implemented in [`src/live/`](../src/live/index.ts) (exported from the package ro
 
 ### 1. `docker-compose.livestream.yml` & `docker/mediamtx.yml` Ports and Environment Variables
 
-**Resolution Precedence:** Shell / Compose environment variables (`MTX_*` via `docker-compose.livestream.yml`) **>** [`docker/mediamtx.yml`](../docker/mediamtx.yml) **>** MediaMTX built-in defaults.
+**Resolution Precedence:** Shell / Compose environment variables (`MTX_*` via `docker-compose.livestream.yml`) **>** [`docker/mediamtx.yml`](../../docker/mediamtx.yml) **>** MediaMTX built-in defaults.
 
 | Variable | Type / Format | Default | Port / Protocol | Purpose & Merge Behavior |
 | :--- | :--- | :--- | :--- | :--- |
@@ -188,7 +188,7 @@ Implemented in [`src/live/`](../src/live/index.ts) (exported from the package ro
 ## Part 4: Watching Your Live Stream on Desktop, Mobile & Smart TVs
 
 - **Desktop & Mobile Web:** Side-by-side cinema layout (`16:9` player left, collapsible `340px` live chat panel right on desktop; stacked player-top + chat-bottom on mobile).
-- **LG webOS & Samsung Tizen Smart TVs:** Full-bleed `10-foot` cinema player with optional translucent right-edge chat overlay toggled via remote OK/Menu button — see the **[Target Device Installation Guide](./device-installation-guide.md)** to sideload directly onto your TV.
+- **LG webOS & Samsung Tizen Smart TVs:** Full-bleed `10-foot` cinema player with optional translucent right-edge chat overlay toggled via remote OK/Menu button — see the **[Target Device Installation Guide](../how-to/device-installation-guide.md)** to sideload directly onto your TV.
 
 ---
 
@@ -196,6 +196,6 @@ Implemented in [`src/live/`](../src/live/index.ts) (exported from the package ro
 
 You now have everything required to go live from OBS Studio into OpenClient Media today and scale to Twitch-grade global streams with live chat.
 
-- **← Previous:** [Target Device Installation Guide (LG webOS & Samsung Tizen)](./device-installation-guide.md)
-- **Next →** [Hosted Jellyfin Migration Guide](./jellyfin-local-to-hosted-migration.md)
-- **Repo Home:** [Best Media Software System Ever](../README.md)
+- **← Previous:** [Target Device Installation Guide (LG webOS & Samsung Tizen)](../how-to/device-installation-guide.md)
+- **Next →** [Hosted Jellyfin Migration Guide](../how-to/jellyfin-local-to-hosted-migration.md)
+- **Repo Home:** [Best Media Software System Ever](../../README.md)

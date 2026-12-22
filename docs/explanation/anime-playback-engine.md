@@ -4,7 +4,7 @@
 
 **60fps WASM `JASSUB` (`libass`) ASS/SSA dual-subtitle rendering with `±ms` offset & font fallback, Jellyfin-synced per-series track/speed memory, tiled JPEG Trickplay hover scrubbing, and one-shot `MediaSegments` intro/outro auto-skip.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
 [![Jellyfin 10.10+](https://img.shields.io/badge/Jellyfin-10.10%2B-00a4dc.svg)](https://jellyfin.org/)
 
 **Jump to:** [**JASSUB Subtitle Contract →**](#1-jassub-subtitle-engine-createjassubsubtitleengine) · [**Series Preferences Contract →**](#2-per-series-preferences-store-createseriespreferencesstore) · [**Trickplay & MediaSegments Contract →**](#3-tiled-jpeg-trickplay--mediasegments-skip)
@@ -81,6 +81,6 @@ Persists per-series audio language, primary/secondary subtitle tracks, `±ms` su
 
 ## Where to Go Next
 
-- [← Repository Hub (`README.md`)](../README.md)
-- [30-Second Self-Host & Drop-In ZIP Quickstart →](./jellyfin-self-host-quickstart.md)
-- [Live Streaming (Twitch-Style) Walkthrough →](./live-streaming-broadcast-walkthrough.md)
+- [← Repository Hub (`README.md`)](../../README.md)
+- [30-Second Self-Host & Drop-In ZIP Quickstart →](../tutorials/01-jellyfin-self-host-quickstart.md)
+- [Live Streaming (Twitch-Style) Walkthrough →](../tutorials/02-live-streaming-broadcast-walkthrough.md)

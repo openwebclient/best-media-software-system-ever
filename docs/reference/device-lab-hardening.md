@@ -4,7 +4,7 @@
 
 **Deterministic, dependency-injected composer guards preventing the top Samsung Tizen Seller Office, LG webOS Seller Lounge, Safari/iOS, and console device-lab rejection failures.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
 [![Standards: Tizen · webOS · W3C](https://img.shields.io/badge/Standards-Tizen%20%7C%20webOS%20%7C%20W3C-0ea5e9.svg)](#before-vs-after-oem-certification-impact)
 
 **Jump to:** [**Problems Solved & Before/After →**](#before-vs-after-oem-certification-impact) · [**Tizen Hardware Keys Contract →**](#1-tizen-hardware-media-keys-registertizenhardwarekeys) · [**Root-Back Exit Guard Contract →**](#2-root-back-exit-confirmation-guard-createtvexitconfirmationguard) · [**App Visibility Suspend/Resume Contract →**](#3-app-visibility-suspendresume-guard-bindappvisibilitylifecycle)
@@ -105,4 +105,4 @@ Binds W3C `visibilitychange` on `documentTarget` and `pagehide` on `windowTarget
 ## Where to Go Next
 
 - **Status:** You have the full OEM certification rationale, before-vs-after impact, and Data Contracts for all 3 Smart TV device-lab guards.
-- **Next Logical Steps:** [← Repository Hub (`README.md`)](../README.md) &nbsp;·&nbsp; [📺 Install on LG / Samsung TV →](./device-installation-guide.md) &nbsp;·&nbsp; [✅ Testing & CI Guide →](./testing-and-ci.md)
+- **Next Logical Steps:** [← Repository Hub (`README.md`)](../../README.md) &nbsp;·&nbsp; [📺 Install on LG / Samsung TV →](../how-to/device-installation-guide.md) &nbsp;·&nbsp; [✅ Testing & CI Guide →](../how-to/testing-and-ci.md)

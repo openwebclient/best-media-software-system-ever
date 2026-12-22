@@ -9,7 +9,7 @@
 [![Consoles & VIDAA](https://img.shields.io/badge/VIDAA%20%7C%20Xbox%20%7C%20PlayStation-Hosted%20HTTPS-6366f1.svg)](#3-hisense-vidaa-xbox--playstation)
 [![Mobile & Desktop PWA](https://img.shields.io/badge/Desktop%20%26%20Mobile-HTTPS%20%2F%20PWA-0ea5e9.svg)](#4-desktop--mobile-web-pwa-install)
 
-**Jump to:** &nbsp; [**← Repo Home**](../README.md) &nbsp;·&nbsp; [**🔨 Step 0: Build Packages →**](#step-0-build-the-packaged-tv-bundles) &nbsp;·&nbsp; [**📺 LG webOS →**](#1-lg-webos-tv-ipk-sideloading) &nbsp;·&nbsp; [**📺 Samsung Tizen →**](#2-samsung-tizen-tv-wgt-sideloading) &nbsp;·&nbsp; [**🎮 Consoles & VIDAA →**](#3-hisense-vidaa-xbox--playstation) &nbsp;·&nbsp; [**📱 Mobile PWA →**](#4-desktop--mobile-web-pwa-install) &nbsp;·&nbsp; [**🧪 Troubleshooting →**](#5-common-tv-sideloading-pitfalls)
+**Jump to:** &nbsp; [**← Repo Home**](../../README.md) &nbsp;·&nbsp; [**🔨 Step 0: Build Packages →**](#step-0-build-the-packaged-tv-bundles) &nbsp;·&nbsp; [**📺 LG webOS →**](#1-lg-webos-tv-ipk-sideloading) &nbsp;·&nbsp; [**📺 Samsung Tizen →**](#2-samsung-tizen-tv-wgt-sideloading) &nbsp;·&nbsp; [**🎮 Consoles & VIDAA →**](#3-hisense-vidaa-xbox--playstation) &nbsp;·&nbsp; [**📱 Mobile PWA →**](#4-desktop--mobile-web-pwa-install) &nbsp;·&nbsp; [**🧪 Troubleshooting →**](#5-common-tv-sideloading-pitfalls)
 
 </div>
 
@@ -197,6 +197,6 @@ OpenClient Media ships with an offline-capable service worker (`sw.js`) and resp
 
 You now have verified installation instructions for every supported Smart TV, console, desktop, and mobile target.
 
-- **← Previous:** [Best Media Software System Ever Home](../README.md)
-- **Next →** [Hosted Jellyfin Migration Guide](./jellyfin-local-to-hosted-migration.md)
-- **Visual Walkthrough:** [`DEMO.md`](../DEMO.md)
+- **← Previous:** [Best Media Software System Ever Home](../../README.md)
+- **Next →** [Hosted Jellyfin Migration Guide](../how-to/jellyfin-local-to-hosted-migration.md)
+- **Visual Walkthrough:** [`DEMO.md`](../../DEMO.md)

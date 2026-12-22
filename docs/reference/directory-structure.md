@@ -4,11 +4,11 @@
 
 **`best-media-software-system-ever` — Annotated map of `src/`, `targets/`, `infra/`, `scripts/` & `tests/`**
 
-[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
-[![Architecture](https://img.shields.io/badge/Docs-Architecture-6366f1.svg)](./architecture.md)
-[![RFC-001 Compliant](https://img.shields.io/badge/RFC--001-%3C%3D150%20LOC%20%7C%20Barrels-22c55e.svg)](../CONTRIBUTING.md)
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../../README.md)
+[![Architecture](https://img.shields.io/badge/Docs-Architecture-6366f1.svg)](../explanation/architecture.md)
+[![RFC-001 Compliant](https://img.shields.io/badge/RFC--001-%3C%3D150%20LOC%20%7C%20Barrels-22c55e.svg)](../../CONTRIBUTING.md)
 
-[<kbd>&nbsp;README&nbsp;</kbd>](../README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](./architecture.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](./testing-and-ci.md) [<kbd>&nbsp;Localization&nbsp;</kbd>](./localization.md)
+[<kbd>&nbsp;README&nbsp;</kbd>](../../README.md) [<kbd>&nbsp;Architecture&nbsp;</kbd>](../explanation/architecture.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](../how-to/testing-and-ci.md) [<kbd>&nbsp;Localization&nbsp;</kbd>](../how-to/localization.md)
 
 </div>
 

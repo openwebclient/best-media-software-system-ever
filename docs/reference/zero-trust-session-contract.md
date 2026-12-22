@@ -4,7 +4,7 @@
 
 **Server-authoritative OAuth 2.1 session lifecycle, single-flight `401` refresh rotation, replay-revocation defense, and `BEX-*` playback entitlement gates wired directly to `OpenClientSecurityPlane`.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../../LICENSE)
 [![Standards: RFC 8628 · OAuth 2.1 · OpenAPI 3.1](https://img.shields.io/badge/Standards-RFC%208628%20%7C%20OAuth%202.1%20%7C%20OpenAPI%203.1-0ea5e9.svg)](#before-vs-after-zero-trust-ott-impact)
 
 **Jump to:** [**Problems Solved & Before/After →**](#before-vs-after-zero-trust-ott-impact) · [**Architecture Flow →**](#live-zero-trust-protocol-flow) · [**Controller Data Contract →**](#1-createzerotrustsessioncontroller-data-contract) · [**`mapBexUiGate` Data Contract →**](#2-mapbexuigate-server-entitlement-gate-contract) · [**Dual-Mode Live Wire Verification →**](#3-dual-mode-live-wire-verification)
@@ -148,4 +148,4 @@ Exported from `src/bootstrap/zeroTrustSessionController.ts`, `src/bootstrap/inde
 ## Where to Go Next
 
 - **Status:** You have the complete zero-trust auth, RFC 8628 QR activation, single-flight refresh, and `BEX-*` stream lease Data Contracts.
-- **Next Logical Steps:** [← Repository Hub (`README.md`)](../README.md) &nbsp;·&nbsp; [🛡️ TV Device-Lab Hardening →](./device-lab-hardening.md) &nbsp;·&nbsp; [✅ Testing & CI Guide →](./testing-and-ci.md)
+- **Next Logical Steps:** [← Repository Hub (`README.md`)](../../README.md) &nbsp;·&nbsp; [🛡️ TV Device-Lab Hardening →](../reference/device-lab-hardening.md) &nbsp;·&nbsp; [✅ Testing & CI Guide →](../how-to/testing-and-ci.md)

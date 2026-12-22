@@ -4,11 +4,11 @@
 
 **`best-media-software-system-ever` — Staged boot pipeline, 7 EventBus plugins, DI backend hydration, symmetric event wiring & 7-target release composition**
 
-[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../README.md)
-[![Directory Structure](https://img.shields.io/badge/Docs-Directory%20Map-6366f1.svg)](./directory-structure.md)
-[![Testing & CI](https://img.shields.io/badge/Docs-Testing%20%26%20CI-22c55e.svg)](./testing-and-ci.md)
+[![Back to README](https://img.shields.io/badge/Docs-README-0ea5e9.svg)](../../README.md)
+[![Directory Structure](https://img.shields.io/badge/Docs-Directory%20Map-6366f1.svg)](../reference/directory-structure.md)
+[![Testing & CI](https://img.shields.io/badge/Docs-Testing%20%26%20CI-22c55e.svg)](../how-to/testing-and-ci.md)
 
-[<kbd>&nbsp;README&nbsp;</kbd>](../README.md) [<kbd>&nbsp;Directory Structure&nbsp;</kbd>](./directory-structure.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](./testing-and-ci.md) [<kbd>&nbsp;Localization&nbsp;</kbd>](./localization.md)
+[<kbd>&nbsp;README&nbsp;</kbd>](../../README.md) [<kbd>&nbsp;Directory Structure&nbsp;</kbd>](../reference/directory-structure.md) [<kbd>&nbsp;Testing & CI&nbsp;</kbd>](../how-to/testing-and-ci.md) [<kbd>&nbsp;Localization&nbsp;</kbd>](../how-to/localization.md)
 
 </div>
 

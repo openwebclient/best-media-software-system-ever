@@ -9,7 +9,7 @@
 [![Live App](https://img.shields.io/badge/Demo-GitHub%20Pages%20Composer-22c55e.svg)](https://openwebclient.github.io/best-media-software-system-ever/)
 [![AWS CDK](https://img.shields.io/badge/AWS%20CDK-SPA%20%2B%20Unified%20Host-FF9900.svg)](#4-aws-onboarding--cdk-deployment)
 
-**Jump to:** &nbsp; [**🧰 Full Stack Onboarding ↗**](https://github.com/bbcawodu/engineering-rfcs/blob/main/docs/TECH_STACK_ONBOARDING.md) &nbsp;·&nbsp; [**🧭 6-Role Contributor Matrix →**](#who-contributes--what-matters-6-role-stakeholder-guide) &nbsp;·&nbsp; [**🎛️ Try `Shift+D` & Cinema Player →**](#interactive-verification-shiftd-inspector--cinema-sbc-video-player) &nbsp;·&nbsp; [**📖 README →**](./README.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**🏛️ Architecture →**](./docs/architecture.md) &nbsp;·&nbsp; [**🧪 Testing & CI →**](./docs/testing-and-ci.md) &nbsp;·&nbsp; [**🔒 Security Policy →**](./SECURITY.md) &nbsp;·&nbsp; [**🤝 Code of Conduct →**](./CODE_OF_CONDUCT.md)
+**Jump to:** &nbsp; [**🧰 Full Stack Onboarding ↗**](https://github.com/bbcawodu/engineering-rfcs/blob/main/docs/TECH_STACK_ONBOARDING.md) &nbsp;·&nbsp; [**🧭 6-Role Contributor Matrix →**](#who-contributes--what-matters-6-role-stakeholder-guide) &nbsp;·&nbsp; [**🎛️ Try `Shift+D` & Cinema Player →**](#interactive-verification-shiftd-inspector--cinema-sbc-video-player) &nbsp;·&nbsp; [**📖 README →**](./README.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**🏛️ Architecture →**](./docs/explanation/architecture.md) &nbsp;·&nbsp; [**🧪 Testing & CI →**](./docs/how-to/testing-and-ci.md) &nbsp;·&nbsp; [**🔒 Security Policy →**](./SECURITY.md) &nbsp;·&nbsp; [**🤝 Code of Conduct →**](./CODE_OF_CONDUCT.md)
 
 </div>
 
@@ -213,4 +213,4 @@ AI assistants are welcome under [**RFC-004 — AI Usage, Agentic Governance & Ve
 ## Where to Go Next
 
 - **Status:** You now have local setup, 6-role verification standards, AWS CDK deployment, and `v2.17` (`42`-rule) RFC compliance requirements.
-- **Next Logical Steps:** [**📖 Back to README →**](./README.md) &nbsp;·&nbsp; [**🎬 Visual Demo & Boundary Proof (`DEMO.md`) →**](./DEMO.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🧪 Testing & CI Guide →**](./docs/testing-and-ci.md)
+- **Next Logical Steps:** [**📖 Back to README →**](./README.md) &nbsp;·&nbsp; [**🎬 Visual Demo & Boundary Proof (`DEMO.md`) →**](./DEMO.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🧪 Testing & CI Guide →**](./docs/how-to/testing-and-ci.md)
