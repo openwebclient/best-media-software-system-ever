@@ -1,0 +1,32 @@
+name: Deploy Live SPA to GCP Firebase Hosting (Spark + Keyless WIF)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+
+concurrency:
+  group: firebase-hosting-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deploy-firebase:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-firebase-hosting-deploy.yml@main
+    with:
+      gcp-project-id: openweb-static-hosting
+      firebase-site-id: openwebclient-media
+      dist-dir: dist
+      build-command: npm run build
+      channel-id: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
+      deploy-cli: npx build-once-spa
+      gov-cli: npx build-once-gov
+      verify-expect-selector: 'sbc-side-nav'
+    secrets: inherit
