@@ -29,4 +29,9 @@ jobs:
       deploy-cli: npx build-once-spa
       gov-cli: npx build-once-gov
       verify-expect-selector: 'sbc-side-nav'
-    secrets: inherit
+    secrets:
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
+      GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
