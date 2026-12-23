@@ -229,7 +229,7 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
       );
       assert.deepEqual(
         smoke.layoutChecks.map((c) => c.sideNavLayout),
-        ['top-bar', 'drawer', 'drawer', 'top-bar', 'top-bar'],
+        ['top-bar', 'drawer', 'bottom-bar', 'top-bar', 'top-bar'],
       );
       for (const check of smoke.layoutChecks) {
         assert.equal(
@@ -240,24 +240,23 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
       }
 
       const li = smoke.inspectorCheck;
-      assert.ok(li?.present, 'Expected #bmsse-layout-inspector to mount on Shift+D');
-      assert.equal(li.openedOnShiftD, true);
+      assert.ok(li?.present, 'Expected #bmsse-layout-inspector to be present');
+      assert.equal(li.openedFromLabMenu, true);
       assert.equal(li.presetCount, 7);
       assert.equal(li.strictUnlocked, true);
       assert.equal(li.tv720Mode, 'tv-10ft');
       assert.equal(li.tv720Chrome, 'collapsed-rail');
       assert.equal(li.rotatedMode, 'tv-compact');
-      assert.match(li.sweepText, /5\/5 stops/);
+      assert.match(li.sweepText, /11\/11 steps.*0 leaks/);
       assert.equal(li.strictRestored, true);
       assert.equal(li.closedOnEscape, true);
 
       const tc = smoke.themeCheck;
-      assert.ok(tc?.present, 'Expected #theme-toggle button in app header');
-      assert.ok(tc.width >= 36 && tc.height >= 36, `Expected >=36px touch target on #theme-toggle, got ${tc.width}x${tc.height}`);
+      assert.ok(tc?.present, 'Expected Lab utility menu trigger in <sbc-side-nav>');
+      assert.ok(tc.width >= 36 && tc.height >= 36, `Expected >=36px touch target on Lab menu button, got ${tc.width}x${tc.height}`);
       assert.ok(tc.initialTheme === 'dark' || tc.initialTheme === 'light', `Expected valid initial data-theme, got ${String(tc.initialTheme)}`);
       assert.equal(tc.toggledTheme, tc.initialTheme === 'dark' ? 'light' : 'dark');
       assert.equal(tc.persistedTheme, tc.toggledTheme);
-      assert.equal(tc.toggledPressed, String(tc.toggledTheme === 'light'));
       assert.notEqual(tc.toggledBg, tc.initialBg, 'Expected document.body backgroundColor to change when toggling theme');
       assert.equal(tc.restoredTheme, tc.initialTheme);
       assert.equal(tc.restoredBg, tc.initialBg);

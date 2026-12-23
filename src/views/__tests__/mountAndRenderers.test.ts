@@ -42,6 +42,8 @@ interface MockElement extends EventTarget {
   textContent: string;
   value: string;
   innerHTML: string;
+  open?: boolean;
+  utilityState?: { enabled?: boolean; themeMode?: string; inspectorOpen?: boolean; devToolsOpen?: boolean };
   _slots?: Record<string, MockElement | null>;
   loadedRequests?: unknown[];
   loadMedia?: (req: unknown) => Promise<void>;
@@ -187,7 +189,7 @@ function createMockMountHost(includeBackendSelect = true) {
   const viewSlot = createMockElement('section', doc);
   const audioSlot = createMockElement('sbc-audio-mini-player', doc);
   const diagSlot = createMockElement('pre', doc);
-  const themeBtnSlot = createMockElement('button', doc);
+  const inspectorSlot = createMockElement('sbc-layout-inspector', doc);
   const devtoolsSlot = includeBackendSelect ? createMockElement('sbc-devtools-overlay', doc) : null;
 
   const slots = {
@@ -196,7 +198,7 @@ function createMockMountHost(includeBackendSelect = true) {
     '#bmsse-view': viewSlot,
     '#bmsse-audio-bar': audioSlot,
     '#diagnostics': diagSlot,
-    '#theme-toggle': themeBtnSlot,
+    '#bmsse-layout-inspector': inspectorSlot,
     '#bmsse-devtools': devtoolsSlot,
   };
 
@@ -331,7 +333,7 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
       }
     });
 
-    it('[SPEC-VIS-004] should mount #theme-toggle, flip data-theme between dark and light, persist to localStorage, and clean up symmetrically', async () => {
+    it('[SPEC-VIS-004] should wire <sbc-side-nav> Lab utility menu (theme, inspector, devtools), flip data-theme, persist to localStorage, and clean up symmetrically', async () => {
       const { doc, root, slots, windowRef } = createMockMountHost(true);
       const stored = new Map<string, string>();
       const prevStorage = Reflect.get(globalThis, 'localStorage');
@@ -343,27 +345,27 @@ describe('DOM Mounting, DevTools/Automation Bridge, Active View Switching & All 
 
       try {
         const unmount = mountMediaViews(app, asHtmlElement(root), { windowRef });
-        assert.match(root.innerHTML, /id="theme-toggle"[^>]*type="button"[^>]*aria-label="Toggle light and dark theme"/);
+        assert.match(root.innerHTML, /id="bmsse-layout-inspector"[^>]*hide-trigger/);
         assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');
-        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'false');
+        assert.equal(slots['#bmsse-nav'].utilityState?.enabled, true);
+        assert.equal(slots['#bmsse-nav'].utilityState?.themeMode, 'dark');
 
-        await slots['#theme-toggle'].dispatch('click');
+        await root.dispatch('sbc-nav-utility', { action: 'toggle-theme' });
         assert.equal(doc.documentElement.getAttribute('data-theme'), 'light');
-        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'true');
         assert.equal(stored.get('openclient-theme'), 'light');
+        assert.equal(slots['#bmsse-nav'].utilityState?.themeMode, 'light');
 
-        await slots['#theme-toggle'].dispatch('click');
+        await root.dispatch('sbc-nav-utility', { action: 'toggle-theme' });
         assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark');
-        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'false');
         assert.equal(stored.get('openclient-theme'), 'dark');
 
-        unmount();
-        assert.equal(slots['#theme-toggle'].listeners.get('click')?.size ?? 0, 0);
+        await root.dispatch('sbc-nav-utility', { action: 'toggle-inspector' });
+        assert.equal(slots['#bmsse-layout-inspector'].open, true);
+        await root.dispatch('sbc-nav-utility', { action: 'toggle-devtools' });
+        assert.equal(slots['#bmsse-layout-inspector'].open, false);
 
-        doc.documentElement.setAttribute('data-theme', 'light');
-        const unmountLight = mountMediaViews(app, asHtmlElement(root), { windowRef });
-        assert.equal(slots['#theme-toggle'].getAttribute('aria-pressed'), 'true');
-        unmountLight();
+        unmount();
+        assert.equal(root.listeners.get('sbc-nav-utility')?.size ?? 0, 0);
 
         const indexHtml = await fs.readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../public/index.html'), 'utf8');
         const initScriptIdx = indexHtml.indexOf("localStorage.getItem('openclient-theme')");
