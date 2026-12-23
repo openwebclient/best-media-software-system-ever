@@ -89,7 +89,7 @@ export const ECOSYSTEM_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendere
     const s = selectSelectedItem(state) || selectCatalogState(state).hero;
     const id = String(route.params['id'] || s?.['id'] || 'item-1');
     mountEl<SbcTrailerPreview>(viewHost, 'sbc-trailer-preview', (e) => {
-      e.item = { itemId: id, title: String(s?.['title'] || 'Featured Preview'), posterUrl: String(s?.['backdropUrl'] || s?.['posterUrl'] || ''), trailerUrl: String(s?.['trailerUrl'] || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4') };
+      e.item = { itemId: id, title: String(s?.['title'] || 'Featured Preview'), posterUrl: String(s?.['backdropUrl'] || s?.['posterUrl'] || ''), trailerUrl: String(s?.['trailerUrl'] || 'https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4') };
     });
     mountEl<SbcCommunityPanel>(viewHost, 'sbc-community-panel', (e) => {
       e.itemId = id;

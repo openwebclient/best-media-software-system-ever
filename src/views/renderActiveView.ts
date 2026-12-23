@@ -43,17 +43,24 @@ export function teardownPlayerContext(
   const el = playerContext.el;
   if (!el) return;
 
+  const parent = el.parentElement ?? null;
+  playerContext.el = null;
+  playerContext.loadedStreamUrl = null;
+
   const stoppable = el as SbcVideoPlayer & { stop?: () => void };
   stoppable.stop?.();
   teardownAmbientVideo(el.shadowRoot, 'video, audio');
-
   el.remove?.();
+
+  if (parent) {
+    parent.innerHTML = '';
+    parent.removeAttribute?.('data-mounted-view');
+  }
+
   void app.stopPlayback?.();
-  playerContext.el = null;
-  playerContext.loadedStreamUrl = null;
 }
 
-/** Renders the active composer route view into viewHost while preserving mounted player instances across store ticks. */
+/** Renders the active composer route view into viewHost; returns true when new view DOM was mounted. */
 export function renderActiveView({
   app,
   view,
@@ -61,14 +68,17 @@ export function renderActiveView({
   state,
   viewHost,
   playerContext,
-}: RenderActiveViewArgs): void {
+}: RenderActiveViewArgs): boolean {
   if (view === 'player') {
     const pbInfo = app.getLastPlaybackInfo?.();
     const pbState = app.playback.getState();
+    let mountedNew = false;
 
     if (!playerContext.el || !viewHost.contains(playerContext.el)) {
       teardownHostVideos(viewHost);
       viewHost.innerHTML = '';
+      viewHost.setAttribute?.('data-mounted-view', 'player');
+      mountedNew = true;
 
       const heading = pbState.item?.title || 'Adaptive Video Player';
       const sub = pbState.item
@@ -82,12 +92,21 @@ export function renderActiveView({
 
     const prev = playerContext.el.playerState;
     const sameStream = Boolean(playerContext.loadedStreamUrl && (!pbInfo?.streamUrl || playerContext.loadedStreamUrl === pbInfo.streamUrl));
+    const resolvedSubTracks =
+      sameStream && Array.isArray(prev?.subtitleTracks) && prev.subtitleTracks.length >= 1
+        ? prev.subtitleTracks
+        : pbState.subtitleTracks;
+    const resolvedSubTrack =
+      sameStream && Array.isArray(prev?.subtitleTracks) && !resolvedSubTracks.includes(pbState.subtitleTrack)
+        ? (prev.subtitleTrack || 'off')
+        : pbState.subtitleTrack;
 
     playerContext.el.playerState = {
       ...pbState,
       durationSec: sameStream && prev?.durationSec && prev.durationSec > 0 && !pbState.isLive ? prev.durationSec : pbState.durationSec,
       audioTracks: sameStream && prev?.audioTracks?.length ? prev.audioTracks : pbState.audioTracks,
-      subtitleTracks: sameStream && prev?.subtitleTracks && prev.subtitleTracks.length > 1 ? prev.subtitleTracks : pbState.subtitleTracks,
+      subtitleTracks: resolvedSubTracks,
+      subtitleTrack: resolvedSubTrack,
       ...(typeof state.settings?.['autoplayNext'] === 'boolean'
         ? { autoplayNext: Boolean(state.settings['autoplayNext']) }
         : typeof prev?.autoplayNext === 'boolean'
@@ -112,19 +131,21 @@ export function renderActiveView({
       });
     }
 
-    return;
+    return mountedNew;
   }
 
   if (playerContext.el) {
     teardownPlayerContext(playerContext, app);
   }
 
-  if (viewHost.getAttribute?.('data-mounted-view') === view && (view === 'search' || view === 'books' || view === 'live-tv')) {
+  const reusableTag =
+    view === 'search' ? 'sbc-search-view' : view === 'books' ? 'sbc-book-reader' : view === 'live-tv' ? 'sbc-live-tv-guide' : null;
+  if (reusableTag && viewHost.getAttribute?.('data-mounted-view') === view && viewHost.querySelector?.(reusableTag)) {
     if (view === 'search') {
       const searchEl = viewHost.querySelector('sbc-search-view') as (HTMLElement & { results?: unknown[] }) | null;
       if (searchEl) searchEl.results = Array.isArray(state.catalog?.searchResults) ? state.catalog.searchResults : [];
     }
-    return;
+    return false;
   }
 
   teardownHostVideos(viewHost);
@@ -134,7 +155,7 @@ export function renderActiveView({
   const renderer = VIEW_RENDERERS[view as keyof typeof VIEW_RENDERERS];
   if (renderer) {
     renderer({ app, view, route, state, viewHost });
-    return;
+    return true;
   }
 
   mountEl<SbcErrorScreen>(viewHost, 'sbc-error-screen', (errEl) => {
@@ -145,4 +166,5 @@ export function renderActiveView({
       retryable: false,
     };
   });
+  return true;
 }

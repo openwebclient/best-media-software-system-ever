@@ -47,15 +47,17 @@ export function createPlayNetworkUrlAction({ store, router, telemetry, announcer
     const label = options.title?.trim() || (resolved.youtube ? `YouTube (${resolved.youtube.videoId})` : resolved.rawUrl);
     const itemId = resolved.youtube ? `yt-${resolved.youtube.videoId}` : `net-${resolved.protocol}`;
     const streamUrl = resolved.playableUrl ?? resolved.rawUrl;
+    const isLive = Boolean(options.isLive ?? resolved.isLive);
+    const synopsis = isLive ? 'Live HLS broadcast stream.' : resolved.rawUrl;
     const playbackInfo: PlaybackInfoResult = {
       itemId, streamUrl, format: resolved.format,
       playMethod: resolved.strategy === 'remux-gateway' ? 'RemuxGateway' : 'DirectStream',
-      audioTracks: ['en-US'], subtitleTracks: ['off', 'en-US'], skipSegments: [], trickplayCues: [], adBreaks: [],
+      audioTracks: ['Default'], subtitleTracks: ['off'], skipSegments: [], trickplayCues: [], adBreaks: [],
     };
 
     onPlaybackInfo?.(playbackInfo);
-    playback.load({ id: itemId, title: label, kind: 'VIDEO', isLive: Boolean(options.isLive ?? resolved.isLive), streamUrl }, { playbackInfo });
-    store.dispatch('HISTORY/RECORD', { id: itemId, title: label });
+    playback.load({ id: itemId, title: label, kind: isLive ? 'LIVE' : 'VIDEO', isLive, streamUrl, synopsis }, { playbackInfo });
+    store.dispatch('HISTORY/RECORD', { id: itemId, title: label, kind: isLive ? 'LIVE' : 'VIDEO', isLive, streamUrl, synopsis });
 
     telemetry.track('playback:network_start', { protocol: resolved.protocol, strategy: resolved.strategy, format: resolved.format });
     announcer.announce(`Opening network stream ${label}`);

@@ -13,7 +13,7 @@ const GENRE_FILTERS: ReadonlyArray<readonly [string, string]> = Object.freeze([
   ['music', 'Concerts & Music'], ['sports', 'Sports Arena'],
 ]);
 const SCALE_OPTIONS: ReadonlyArray<readonly [number, string]> = Object.freeze([
-  [108, 'Demo · 108 Titles'], [250, 'Load Test · 250 Titles'], [500, 'Stress · 500 Titles'],
+  [0, 'Curated · Real Catalog'], [108, 'Load Test · 108 Clones'], [250, 'Load Test · 250 Clones'], [500, 'Stress · 500 Clones'],
 ]);
 
 /** Converts a read-only object array into plain record entries without unsafe type casts. */
@@ -59,7 +59,7 @@ export function renderBrowseCatalogView({ state, viewHost }: ViewRendererContext
 
   const baseItems = collectSeedCatalog(state);
   let activeCategory = 'all';
-  let activeScale = 108;
+  let activeScale = 0;
 
   const genreRow = mountEl<HTMLDivElement>(viewHost, 'div', (row) => {
     row.className = 'bmsse-filter-row';
@@ -75,7 +75,7 @@ export function renderBrowseCatalogView({ state, viewHost }: ViewRendererContext
     row.setAttribute?.('role', 'radiogroup');
     row.setAttribute?.('aria-label', 'Catalog load-test scale');
     row.innerHTML = SCALE_OPTIONS.map(([n, lbl]) =>
-      `<button type="button" class="bmsse-filter-pill${n === 108 ? ' active' : ''}" data-scale="${n}" data-focusable="true">${lbl}</button>`,
+      `<button type="button" class="bmsse-filter-pill${n === 0 ? ' active' : ''}" data-scale="${n}" data-focusable="true">${lbl}</button>`,
     ).join('');
   });
 
@@ -107,7 +107,7 @@ export function renderBrowseCatalogView({ state, viewHost }: ViewRendererContext
   scaleRow.addEventListener?.('click', (e: Event) => {
     const btn = (e.target as HTMLElement | null)?.closest?.<HTMLButtonElement>('button[data-scale]');
     const next = Number(btn?.dataset?.['scale']);
-    if (Number.isFinite(next) && next > 0) { activeScale = next; syncRail(); }
+    if (Number.isFinite(next) && next >= 0) { activeScale = next; syncRail(); }
   });
 
   syncRail();
