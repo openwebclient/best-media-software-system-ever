@@ -3,6 +3,7 @@ import {
   bindContainerDisplayMatrix as sbcBindDisplayMatrix,
   resolveDisplayLayout as sbcResolveDisplayLayout,
   scaleToContainerWidth as sbcScaleToWidth,
+  type ContainerDisplayMatrixController,
   type DeviceContext,
   type ResolvedDisplayLayout as SbcResolvedLayout,
 } from 'shared-browser-client-components';
@@ -18,7 +19,7 @@ export type DisplayOverrideSource = 'api' | 'query' | 'none';
 export interface DisplayMatrixRow {
   readonly mode: DisplayLayoutMode;
   readonly navChrome: DisplayNavChrome;
-  readonly sideNavLayout: 'rail' | 'drawer' | 'top-bar';
+  readonly sideNavLayout: 'rail' | 'drawer' | 'top-bar' | 'bottom-bar';
   readonly gridColumns: number;
   readonly density: DisplayDensity;
   readonly minHitTargetPx: number;
@@ -63,6 +64,7 @@ export interface DisplayMatrixOptions extends DisplayResolveOptions {
 
 /** Live controller for toggling strict binding, explicit mode/device/0..1 overrides, sweeps, and zero-leak cleanup. */
 export interface DisplayMatrixController {
+  readonly rawController: ContainerDisplayMatrixController;
   getCurrent(): ResolvedDisplayLayout;
   setStrictBinding(enabled: boolean): ResolvedDisplayLayout;
   setOverrideMode(mode: DisplayLayoutMode | null): ResolvedDisplayLayout;
@@ -75,7 +77,8 @@ export interface DisplayMatrixController {
 
 const toRow = (mode: DisplayLayoutMode): DisplayMatrixRow => {
   const r = SBC_MATRIX[mode];
-  return { mode, navChrome: r.navChrome, sideNavLayout: r.navChrome === 'collapsed-rail' ? 'rail' : r.navChrome === 'top-bar' ? 'top-bar' : 'drawer', gridColumns: r.gridColumns, density: r.density, minHitTargetPx: r.minHitTargetPx };
+  const sideNavLayout = r.navChrome === 'collapsed-rail' ? 'rail' : r.navChrome === 'bottom-bar' ? 'bottom-bar' : r.navChrome === 'top-bar' ? 'top-bar' : 'drawer';
+  return { mode, navChrome: r.navChrome, sideNavLayout, gridColumns: r.gridColumns, density: r.density, minHitTargetPx: r.minHitTargetPx };
 };
 
 const MODES: readonly DisplayLayoutMode[] = ['tv-10ft', 'tv-compact', 'mobile-compact', 'tablet-split', 'desktop-standard', 'desktop-wide'];
@@ -173,6 +176,7 @@ export function bindContainerDisplayMatrix(
   win?.addEventListener?.('resize', onResize);
 
   return {
+    rawController: inner,
     getCurrent: () => cur,
     refresh: () => sync(inner.refresh()),
     setStrictBinding: (b) => { if (b) { simDev = null; lastScale = null; } return sync(inner.setStrictBinding(b)); },

@@ -46,8 +46,8 @@
     {
       "id": "SPEC-LAY-002",
       "category": "layout",
-      "surface": "shift-d-layout-inspector",
-      "promise": "Shift+D progressive-disclosure Layout & Device Inspector provides Strict Binding toggle, 7 DeviceContext presets including TV 720p D-Pad, exact WxH + Rotate + 0..1 scrub bar, and 1-click 0->1 Sweep without leaking listeners or bloating the <=35KB TV shell.",
+      "surface": "shared-layout-inspector",
+      "promise": "Shared <sbc-layout-inspector> (opened from <sbc-side-nav> Lab utility menu) provides Strict Binding toggle, 7 DeviceContext presets including tv-720p D-Pad, exact WxH + Rotate + 0..1 scrub bar, continuous 0->1 containment sweep, and Escape dismissal without leaking listeners or bloating the <=35KB TV shell.",
       "testFile": "src/views/__tests__/displayMatrix.test.ts",
       "testTag": "[SPEC-LAY-002]"
     },
@@ -63,7 +63,7 @@
       "id": "SPEC-VIS-004",
       "category": "visual",
       "surface": "switchable-display-themes",
-      "promise": "Pre-JS Zero-FOUC script initializes data-theme before inline styles paint, and #theme-toggle (>=36px monochrome SVG) switches Dark <-> Light with localStorage persistence, dark-framed video player contrast, and 0px desktop/mobile overflow while staying <=35.00KB TV shell gzip.",
+      "promise": "Pre-JS Zero-FOUC script initializes data-theme before inline styles paint, and <sbc-side-nav> Lab utility menu (>=36px hit target, sbc-nav-utility toggle-theme) switches Dark <-> Light with localStorage persistence, dark-framed video player/hero contrast, and 0px desktop/mobile overflow while staying <=35.00KB TV shell gzip.",
       "testFile": "tests/e2eVisual.test.ts",
       "testTag": "[SPEC-VIS-004]"
     }

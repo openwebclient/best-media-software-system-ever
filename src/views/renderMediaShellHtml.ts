@@ -16,38 +16,41 @@ export interface MediaSurfaceData {
   readonly glossary?: GlossaryDictionary;
 }
 
+/** Interactive callbacks triggered by the Guided Tour walkthrough steps. */
+export interface MediaSurfaceChromeCallbacks {
+  readonly openInspector: () => void;
+  readonly expandPersona: () => void;
+}
+
 /**
- * Renders the multi-line semantic HTML shell for OpenClient Media with dedicated
- * static flow slots for the 6-role Stakeholder Deep Dive, Guided Tour, view host,
- * and bottom collapsible Glossary.
+ * Renders the multi-line semantic HTML shell for OpenClient Media with consolidated
+ * `<sbc-side-nav>` chrome, dedicated Stakeholder Deep Dive / Guided Tour / Glossary slots,
+ * and a progressive-disclosure `<sbc-layout-inspector>` + `<sbc-devtools-overlay>` dock.
  */
 export function renderMediaShellHtml(safeAreaInsetPx: number): string {
   return `
 <a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a>
 <div class="bmsse-shell" style="padding:${safeAreaInsetPx}px">
-  <sbc-side-nav id="bmsse-nav">
-    <div slot="actions" class="bmsse-nav-actions">
-      <form id="bmsse-quick-search" class="bmsse-search-form" role="search">
-        <input id="bmsse-quick-search-input" class="bmsse-search-input" type="search" placeholder="Search titles, live..." aria-label="Search catalog" />
-      </form>
-      <span class="bmsse-sr-only"><sbc-app-version></sbc-app-version></span>
-      <sbc-devtools-overlay id="bmsse-devtools" compact></sbc-devtools-overlay>
-    </div>
-  </sbc-side-nav>
-  <button id="theme-toggle" type="button" aria-label="Toggle light and dark theme" aria-pressed="false"></button>
+  <sbc-side-nav id="bmsse-nav" layout="top-bar"></sbc-side-nav>
   <main id="bmsse-main" class="bmsse-main" data-active-view="home">
+    <div class="bmsse-persona-slot">
+      <sbc-persona-lens id="bmsse-persona-lens" aria-label="Role-Perspective Deep Dive"></sbc-persona-lens>
+    </div>
     <sbc-notification-center id="bmsse-notifs"></sbc-notification-center>
-    <div class="bmsse-surface-top">
-      <sbc-persona-lens id="bmsse-persona-lens"></sbc-persona-lens>
-      <sbc-guided-tour id="bmsse-guided-tour"></sbc-guided-tour>
+    <div id="bmsse-tour-slot" class="bmsse-tour-slot">
+      <sbc-guided-tour id="bmsse-guided-tour" aria-label="Interactive Guided Walkthrough"></sbc-guided-tour>
     </div>
     <section id="bmsse-view"></section>
-    <div class="bmsse-surface-bottom">
+    <footer class="bmsse-surface-bottom">
       <sbc-glossary-panel id="bmsse-glossary" heading="Streaming &amp; Smart TV Glossary"></sbc-glossary-panel>
-    </div>
+    </footer>
     <sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player>
     <pre id="diagnostics" class="bmsse-sr-only"></pre>
   </main>
+</div>
+<div class="bmsse-devtools-dock">
+  <sbc-layout-inspector id="bmsse-layout-inspector" hide-trigger></sbc-layout-inspector>
+  <sbc-devtools-overlay id="bmsse-devtools" compact hide-trigger></sbc-devtools-overlay>
 </div>`.trim();
 }
 
@@ -55,7 +58,7 @@ export function renderMediaShellHtml(safeAreaInsetPx: number): string {
 export function mountMediaSurfaceChrome(
   root: HTMLElement,
   app: ComposerApp,
-  toggleDevTools: () => void,
+  callbacks: MediaSurfaceChromeCallbacks,
 ): GlossaryDictionary | null {
   const raw = root.ownerDocument?.getElementById?.('bmsse-surface-data')?.textContent?.trim();
   if (!raw) return null;
@@ -75,7 +78,8 @@ export function mountMediaSurfaceChrome(
     tour.storageKey = 'bmsse-guided-tour-v1';
     tour.steps = data.tourSteps;
     tour.onStepAction = (id: string) => {
-      if (id === 'inspector') toggleDevTools();
+      if (id === 'inspector') callbacks.openInspector();
+      else if (id === 'role') callbacks.expandPersona();
       else app.router.navigate(id === 'search' ? '/search' : '/browse');
       tour.completeStep(id);
     };

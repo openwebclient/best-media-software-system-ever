@@ -18,10 +18,10 @@ export interface ViewportContainmentCheck {
   readonly ok: boolean;
 }
 
-/** Live Shift+D 4-control Layout & Device Inspector verification snapshot from headless Chromium. */
+/** Live shared `<sbc-layout-inspector>` verification snapshot from headless Chromium. */
 export interface LayoutInspectorCheck {
   readonly present: boolean;
-  readonly openedOnShiftD: boolean;
+  readonly openedFromLabMenu: boolean;
   readonly presetCount: number;
   readonly strictUnlocked: boolean;
   readonly tv720Mode: string | null;
@@ -32,63 +32,76 @@ export interface LayoutInspectorCheck {
   readonly closedOnEscape: boolean;
 }
 
-/** Live `#theme-toggle` Dark <-> Light switch, persistence, background color, and overflow verification snapshot. */
+/** Live `<sbc-side-nav>` Lab utility Dark <-> Light switch, persistence, bg color, and overflow snapshot. */
 export interface ThemeToggleCheck {
   readonly present: boolean; readonly width: number; readonly height: number;
   readonly initialTheme: string | null; readonly toggledTheme: string | null; readonly restoredTheme: string | null;
   readonly initialBg: string; readonly toggledBg: string; readonly restoredBg: string;
-  readonly persistedTheme: string | null; readonly toggledPressed: string | null;
+  readonly persistedTheme: string | null;
   readonly desktopLightOverflowPx: number; readonly mobileLightOverflowPx: number;
 }
 
-/** Browser-evaluated script flipping `#theme-toggle` and reading theme attribute, storage, aria-pressed, and body bg. */
+/** Browser-evaluated script flipping theme via `<sbc-side-nav>` Lab menu and reading theme, storage, and body bg. */
 export const THEME_TOGGLE_EVAL_EXPRESSION = `(() => {
-  const btn = document.getElementById('theme-toggle');
-  if (!btn) return JSON.stringify({ present: false });
-  const r = btn.getBoundingClientRect();
-  const get = () => ({ theme: document.documentElement.getAttribute('data-theme'), bg: window.getComputedStyle(document.body).backgroundColor, pressed: btn.getAttribute('aria-pressed'), stored: localStorage.getItem('openclient-theme'), overflow: Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth)) });
+  const nav = document.querySelector('sbc-side-nav');
+  const toggle = nav?.shadowRoot?.querySelector('nav [data-utility-toggle]') || nav?.shadowRoot?.querySelector('[data-utility-toggle]');
+  if (!toggle) return JSON.stringify({ present: false });
+  const r = toggle.getBoundingClientRect();
+  const get = () => ({ theme: document.documentElement.getAttribute('data-theme'), bg: window.getComputedStyle(document.body).backgroundColor, stored: localStorage.getItem('openclient-theme'), overflow: Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth)) });
   const a = get();
-  btn.click();
+  toggle.click();
+  const item = nav?.shadowRoot?.querySelector('nav [data-utility-action="toggle-theme"]') || nav?.shadowRoot?.querySelector('[data-utility-action="toggle-theme"]');
+  item?.click();
   const b = get();
-  return JSON.stringify({ present: true, width: Math.round(r.width), height: Math.round(r.height), initialTheme: a.theme, initialBg: a.bg, toggledTheme: b.theme, toggledBg: b.bg, toggledPressed: b.pressed, persistedTheme: b.stored, desktopLightOverflowPx: b.overflow });
+  return JSON.stringify({ present: true, width: Math.round(r.width), height: Math.round(r.height), initialTheme: a.theme, initialBg: a.bg, toggledTheme: b.theme, toggledBg: b.bg, persistedTheme: b.stored, desktopLightOverflowPx: b.overflow });
 })()`;
 
 /** Browser-evaluated script verifying mobile overflow after theme toggle and restoring the initial theme. */
 export const THEME_RESTORE_EVAL_EXPRESSION = `(() => {
   const o = Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth));
-  document.getElementById('theme-toggle')?.click();
+  const nav = document.querySelector('sbc-side-nav');
+  const toggle = nav?.shadowRoot?.querySelector('.mobile-bar [data-utility-toggle]') || nav?.shadowRoot?.querySelector('[data-utility-toggle]');
+  toggle?.click();
+  const item = nav?.shadowRoot?.querySelector('.mobile-bar [data-utility-action="toggle-theme"]') || nav?.shadowRoot?.querySelector('[data-utility-action="toggle-theme"]');
+  item?.click();
   return JSON.stringify({ mobileLightOverflowPx: o, restoredTheme: document.documentElement.getAttribute('data-theme'), restoredBg: window.getComputedStyle(document.body).backgroundColor });
 })()`;
 
-/** Browser-evaluated script verifying the live Shift+D 4-control Layout & Device Inspector end-to-end. */
+/** Browser-evaluated script verifying the shared `<sbc-layout-inspector>` end-to-end via the Lab utility menu. */
 export const LAYOUT_INSPECTOR_EVAL_EXPRESSION = `(() => {
   const shell = document.querySelector('.bmsse-shell') || document.documentElement;
-  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'D', shiftKey: true, bubbles: true }));
-  const panel = document.getElementById('bmsse-layout-inspector');
-  if (!panel) return JSON.stringify({ present: false, openedOnShiftD: false, presetCount: 0, strictUnlocked: false, tv720Mode: null, tv720Chrome: null, rotatedMode: null, sweepText: '', strictRestored: false, closedOnEscape: false });
+  const nav = document.querySelector('sbc-side-nav');
+  const inspector = document.getElementById('bmsse-layout-inspector');
+  if (!inspector) return JSON.stringify({ present: false, openedFromLabMenu: false, presetCount: 0, strictUnlocked: false, tv720Mode: null, tv720Chrome: null, rotatedMode: null, sweepText: '', strictRestored: false, closedOnEscape: false });
 
-  const openedOnShiftD = !panel.hidden;
-  const presetCount = panel.querySelectorAll('[data-li-preset]').length;
-  panel.querySelector('[data-li-strict]')?.click();
+  const toggle = nav?.shadowRoot?.querySelector('nav [data-utility-toggle]') || nav?.shadowRoot?.querySelector('[data-utility-toggle]');
+  toggle?.click();
+  const openBtn = nav?.shadowRoot?.querySelector('nav [data-utility-action="toggle-inspector"]') || nav?.shadowRoot?.querySelector('[data-utility-action="toggle-inspector"]');
+  openBtn?.click();
+
+  const openedFromLabMenu = Boolean(inspector.open);
+  const presetCount = inspector.shadowRoot?.querySelectorAll('button[data-preset]').length ?? 0;
+
+  inspector.setStrictBinding(false);
   const strictUnlocked = shell.getAttribute('data-layout-strict') === 'false';
 
-  panel.querySelector('[data-li-preset="tv-720"]')?.click();
+  inspector.applyPreset('tv-720p');
   const tv720Mode = shell.getAttribute('data-layout-mode');
   const tv720Chrome = shell.getAttribute('data-nav-chrome');
 
-  panel.querySelector('[data-li-rotate]')?.click();
+  inspector.rotateDimensions();
   const rotatedMode = shell.getAttribute('data-layout-mode');
 
-  panel.querySelector('[data-li-sweep]')?.click();
-  const sweepText = (panel.querySelector('[data-li-sweep-out]')?.textContent || '').trim();
+  const report = inspector.runSweep();
+  const sweepText = report ? (report.steps.length + '/' + report.steps.length + ' steps · ' + report.totalLeaks + ' leaks') : '';
 
-  panel.querySelector('[data-li-strict]')?.click();
+  inspector.setStrictBinding(true);
   const strictRestored = shell.getAttribute('data-layout-strict') === 'true';
 
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-  const closedOnEscape = Boolean(panel.hidden);
+  const closedOnEscape = !inspector.open;
 
-  return JSON.stringify({ present: true, openedOnShiftD, presetCount, strictUnlocked, tv720Mode, tv720Chrome, rotatedMode, sweepText, strictRestored, closedOnEscape });
+  return JSON.stringify({ present: true, openedFromLabMenu, presetCount, strictUnlocked, tv720Mode, tv720Chrome, rotatedMode, sweepText, strictRestored, closedOnEscape });
 })()`;
 
 /** Browser-evaluated script returning viewport overflow, Display Matrix state, and Shadow-DOM box containment. */

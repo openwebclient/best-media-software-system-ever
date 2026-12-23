@@ -101,7 +101,7 @@ describe('[SPEC-LAY-001] Deterministic Container-Aware Display Matrix', () => {
       const resizeViaRo = (w: number, h: number) => { dom.setSize(w, h); roCallback?.([{ contentRect: { width: w, height: h } }]); };
       resizeViaRo(390, 844);
       assert.equal(ctrl.getCurrent().navChrome, 'bottom-bar');
-      assert.equal(ctrl.getCurrent().sideNavLayout, 'drawer');
+      assert.equal(ctrl.getCurrent().sideNavLayout, 'bottom-bar');
       resizeViaRo(768, 1024);
       assert.equal(ctrl.getCurrent().navChrome, 'top-bar-drawer');
       resizeViaRo(1440, 900);

@@ -13,6 +13,8 @@ export interface ShellKeyHandlerDeps {
   navEl: SbcSideNav | null;
   devTools: { toggle(): void; isOpen(): boolean; close(): void };
   spatialNav: { move(dir: 'up' | 'down' | 'left' | 'right'): unknown };
+  layoutInspectorEl?: { open: boolean } | null;
+  onSearchShortcut?: (() => void) | null;
 }
 
 const DIR_ACTIONS = new Set(['up', 'down', 'left', 'right']);
@@ -45,7 +47,7 @@ export function createEventBinder(rootContainer: EventTarget, renderView?: () =>
 }
 
 /** Creates the Shadow-DOM-safe keyboard and Smart TV LRUD navigation event handler for the shell. */
-export function createShellKeyHandler({ app, navEl, devTools, spatialNav }: ShellKeyHandlerDeps): EventListener {
+export function createShellKeyHandler({ app, navEl, devTools, spatialNav, layoutInspectorEl, onSearchShortcut }: ShellKeyHandlerDeps): EventListener {
   return (event) => {
     const kb = event as KeyboardEvent;
     if (kb.defaultPrevented) return;
@@ -56,18 +58,21 @@ export function createShellKeyHandler({ app, navEl, devTools, spatialNav }: Shel
     if (kb.key === '/' && !kb.metaKey && !kb.ctrlKey && !kb.altKey && !isTyping) {
       kb.preventDefault?.();
       if (app.router.getCurrent().path !== '/search') app.router.navigate('/search');
+      onSearchShortcut?.();
       return;
     }
 
     if ((kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) && !isTyping) {
       kb.preventDefault?.();
+      if (layoutInspectorEl?.open) layoutInspectorEl.open = false;
       devTools.toggle();
       return;
     }
 
-    if (kb.key === 'Escape' && (navEl?.menuOpen || devTools.isOpen())) {
+    if (kb.key === 'Escape' && (layoutInspectorEl?.open || navEl?.menuOpen || devTools.isOpen())) {
       kb.preventDefault?.();
-      if (navEl?.menuOpen) navEl.closeMenu();
+      if (layoutInspectorEl?.open) layoutInspectorEl.open = false;
+      else if (navEl?.menuOpen) navEl.closeMenu();
       else devTools.close();
       return;
     }
