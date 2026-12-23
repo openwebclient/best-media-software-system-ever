@@ -1,6 +1,7 @@
 import * as sbc from 'shared-browser-client-components';
 import type { SbcAudioMiniPlayer, SbcDevToolsOverlay, SbcNotificationCenter, SbcSideNav } from 'shared-browser-client-components';
 import { buildNavItems } from '../routes.ts';
+import { selectActiveProfile } from '../selectors/index.ts';
 import type { ComposerApp } from '../types.ts';
 import { bindViewEvents } from './bindViewEvents.ts';
 import { bindContainerDisplayMatrix, type ResolvedDisplayLayout } from './displayMatrix.ts';
@@ -18,6 +19,7 @@ export interface MountMediaViewsOptions {
 
 const APP_ID = 'best-media-software-system-ever';
 
+/** Mounts the zero-framework OpenClient Media shell, Display Matrix, spatial/pointer modality bindings, and route render loop. */
 export function mountMediaViews(
   app: ComposerApp,
   rootContainer: HTMLElement | null | undefined,
@@ -55,6 +57,9 @@ export function mountMediaViews(
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
   const spatialNav = sbc.createSpatialDomNavigator({ rootContainer, eventBus: app.eventBus });
+  const unbindModality = typeof rootContainer.ownerDocument?.addEventListener === 'function'
+    ? sbc.bindInputModalityDom({ targetDocument: rootContainer.ownerDocument, inputManager: app.inputManager, eventBus: app.eventBus })
+    : null;
   const getMem = () => ({ ...sbc.getComponentMemoryStats(), ...sbc.getDefaultViewportReclaimer().getStats() });
 
   const sig = rootContainer.ownerDocument?.querySelector?.('meta[name="ops-signals-url"]')?.getAttribute('content')?.trim();
@@ -79,7 +84,12 @@ export function mountMediaViews(
   function renderView(): void {
     const route = app.router.getCurrent(), state = app.store.getState(), view = route.matched?.view || 'home';
     if (docEl) { docEl.dir = state.settings?.textDirection || 'ltr'; docEl.lang = state.settings?.appLanguage || 'en-US'; }
-    if (navEl) { syncLayout(displayMatrix.getCurrent()); navEl.activePath = route.path; }
+    if (navEl) {
+      syncLayout(displayMatrix.getCurrent());
+      navEl.activePath = route.path.startsWith('/items/') || route.path.startsWith('/watch/') ? '/browse' : route.path;
+      const prof = selectActiveProfile(state), label = String(prof?.['name'] || 'Guest');
+      navEl.profile = { label, initials: label.slice(0, 2).toUpperCase(), path: '/profiles' };
+    }
 
     mainEl?.setAttribute?.('data-active-view', view);
     if (notifsEl) notifsEl.notifications = state.notifications;
@@ -123,6 +133,7 @@ export function mountMediaViews(
     displayMatrix.cleanup();
     devTools.teardown();
 
+    unbindModality?.();
     unbindEvents();
     unsubRouter();
     unsubStore();

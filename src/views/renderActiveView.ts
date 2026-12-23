@@ -53,6 +53,7 @@ export function teardownPlayerContext(
   playerContext.loadedStreamUrl = null;
 }
 
+/** Renders the active composer route view into viewHost while preserving mounted player instances across store ticks. */
 export function renderActiveView({
   app,
   view,
@@ -69,8 +70,23 @@ export function renderActiveView({
       playerContext.loadedStreamUrl = null;
     }
 
-    playerContext.el.playerState = app.playback.getState();
     const pbInfo = app.getLastPlaybackInfo?.();
+    const pbState = app.playback.getState();
+    const prev = playerContext.el.playerState;
+    const sameStream = Boolean(playerContext.loadedStreamUrl && (!pbInfo?.streamUrl || playerContext.loadedStreamUrl === pbInfo.streamUrl));
+
+    playerContext.el.playerState = {
+      ...pbState,
+      durationSec: sameStream && prev?.durationSec && prev.durationSec > 0 && !pbState.isLive ? prev.durationSec : pbState.durationSec,
+      audioTracks: sameStream && prev?.audioTracks?.length ? prev.audioTracks : pbState.audioTracks,
+      subtitleTracks: sameStream && prev?.subtitleTracks && prev.subtitleTracks.length > 1 ? prev.subtitleTracks : pbState.subtitleTracks,
+      ...(typeof state.settings?.['autoplayNext'] === 'boolean'
+        ? { autoplayNext: Boolean(state.settings['autoplayNext']) }
+        : typeof prev?.autoplayNext === 'boolean'
+          ? { autoplayNext: prev.autoplayNext }
+          : {}),
+    };
+
     if (pbInfo?.streamUrl && playerContext.loadedStreamUrl !== pbInfo.streamUrl) {
       playerContext.loadedStreamUrl = pbInfo.streamUrl;
       void playerContext.el.loadMedia({

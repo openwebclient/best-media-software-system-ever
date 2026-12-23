@@ -11,8 +11,9 @@ import {
   type SbcRecyclerRail,
   type SbcSearchView,
 } from 'shared-browser-client-components';
-import { selectCatalogState, selectSelectedItem, selectWatchHistory, selectWatchlist } from '../../selectors/index.ts';
+import { selectCatalogState, selectIsItemInWatchlist, selectSelectedItem, selectWatchHistory, selectWatchlist } from '../../selectors/index.ts';
 import type { ComposerApp, ComposerState } from '../../types.ts';
+import { buildComposerDetailsItem } from './detailsPayload.ts';
 
 const SEED_ART: Readonly<Record<string, string>> = Object.freeze({
   'feature-001': 'sintel', 'series-002': 'fleischer', 'music-003': 'concert', 'doc-004': 'boxing', 'doc-005': 'boxing',
@@ -87,16 +88,17 @@ function renderHomeOrBrowse({ app, view, state, viewHost }: ViewRendererContext)
 
   if (isHome && catalog.hero) {
     const h = catalog.hero, id = String(h['id'] ?? ''), art = resolveCatalogArtworkUrl(id, h['backdropUrl'] ?? h['posterUrl']);
-    const allow = isHeroPreviewAllowed(app);
+    const allow = isHeroPreviewAllowed(app), inList = selectIsItemInWatchlist(state, id);
     mountEl<SbcHero>(viewHost, 'sbc-hero', (hero) => {
       hero.setAttribute('full-bleed', '');
       hero.setAttribute('data-preview-gated', allow ? 'enabled' : 'suppressed');
       hero.autoplayPreview = allow;
+      hero.inWatchlist = inList;
       hero.item = {
         id, title: String(h['title'] ?? ''), kind: optStr(h['kind']), rating: optStr(h['rating']),
         synopsis: optStr(h['synopsis']), year: typeof h['year'] === 'number' ? h['year'] : null,
         durationLabel: optStr(h['durationLabel']), backdropUrl: art, posterUrl: art,
-        previewUrl: allow ? optStr(h['previewUrl']) : undefined,
+        previewUrl: allow ? optStr(h['previewUrl']) : undefined, inWatchlist: inList,
       };
     });
   }
@@ -116,12 +118,21 @@ export const CATALOG_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererC
     const libs = state.libraries || [];
     renderCarousel(viewHost, `Media Libraries (${libs.length})`, libs.map((l) => ({ id: l.id, title: l.name, kind: l.kind, rating: 'LIB', durationLabel: '' })));
   },
-  details: ({ state, viewHost }) => {
-    const raw = (selectSelectedItem(state) || selectCatalogState(state).hero) as ContentDetailsItem | null;
+  details: ({ route, state, viewHost }) => {
+    const cat = selectCatalogState(state);
+    const sel = selectSelectedItem(state) as ContentDetailsItem | null;
+    const rid = route?.params?.['id'];
+    const byId = rid && sel?.id !== rid
+      ? (cat.rails.flatMap((r) => (Array.isArray(r['items']) ? (r['items'] as ContentDetailsItem[]) : [])).find((x) => x?.id === rid) ?? null)
+      : null;
+    const raw = byId || sel || (cat.hero as ContentDetailsItem | null);
+
     mountEl<SbcContentDetails>(viewHost, 'sbc-content-details', (el) => {
       if (!raw) { el.item = null; return; }
-      const art = resolveCatalogArtworkUrl(String(raw.id ?? ''), raw.backdropUrl ?? raw.posterUrl);
-      el.item = art ? { ...raw, posterUrl: art, backdropUrl: art } : raw;
+      const id = String(raw.id ?? ''), inList = selectIsItemInWatchlist(state, id);
+      const art = resolveCatalogArtworkUrl(id, raw.backdropUrl ?? raw.posterUrl);
+      el.inWatchlist = inList;
+      el.item = buildComposerDetailsItem(raw, inList, art);
     });
   },
   search: ({ app, state, viewHost }) => {

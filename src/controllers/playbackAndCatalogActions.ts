@@ -31,9 +31,13 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
 
-    let seasons: Array<{ id: string; title: string }> = [];
-    let episodes: Array<Record<string, unknown>> = Array.isArray(item.episodes) ? (item.episodes as Array<Record<string, unknown>>) : [];
-    let activeSeasonId: string | null = null;
+    let seasons: Array<{ id: string; title: string }> = Array.isArray(item.seasons)
+      ? (item.seasons as Array<{ id: string; title: string }>)
+      : [];
+    let episodes: Array<Record<string, unknown>> = Array.isArray(item.episodes)
+      ? (item.episodes as Array<Record<string, unknown>>)
+      : [];
+    let activeSeasonId: string | null = seasons[0]?.id ?? null;
 
     try {
       const fetched = await backend.catalog.getSeasons?.(item.id);
