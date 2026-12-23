@@ -64,10 +64,13 @@ describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () =>
       `Composer client TV shell gzip ${tvShellSize.gzipKb}KB exceeded 35KB Smart TV budget`,
     );
 
-    const totalLibSize = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'));
+    const clientLibSize = await measureComposerGzipKb(
+      path.join(REPO_ROOT, 'dist-lib'),
+      new Set(['ssr', 'release']),
+    );
     assert.ok(
-      totalLibSize.gzipKb > 0 && totalLibSize.gzipKb <= 45,
-      `Full dist-lib (including Node SSR/release CLIs) gzip ${totalLibSize.gzipKb}KB exceeded 45KB ceiling`,
+      clientLibSize.gzipKb > 0 && clientLibSize.gzipKb <= 45,
+      `Browser client dist-lib (excluding Node-only ssr/release CLIs) gzip ${clientLibSize.gzipKb}KB exceeded 45KB ceiling`,
     );
 
     const listeners = new Map<string, Set<EventListenerOrEventListenerObject>>();

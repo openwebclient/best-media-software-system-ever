@@ -14,3 +14,4 @@ export const selectActiveProfile = (s?: Partial<ComposerState> | null): (Profile
   return ((p.items.find((x) => x['id'] === p.activeProfileId) as (ProfileRecord & { isKids?: boolean }) | undefined) ?? null);
 };
 export const selectLiveTvState = (s?: Partial<ComposerState> | null): LiveTvSlice => s?.liveTv ?? { channels: [], programs: [], timers: [] };
+export const selectLibraries = (s?: Partial<ComposerState> | null) => (Array.isArray(s?.libraries) ? s.libraries : []);

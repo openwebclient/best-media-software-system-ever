@@ -165,7 +165,7 @@ describe('Views, Renderers & Symmetric Event Wiring', () => {
 
     assert.equal(stopCalls, 1);
     assert.equal(playerContext.el, null);
-    assert.equal(appended[0]?.tagName, 'SBC-CAROUSEL');
+    assert.ok(appended.some((el) => el.tagName === 'SBC-CAROUSEL'));
     assert.ok(origStop);
   });
 

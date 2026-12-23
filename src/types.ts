@@ -93,6 +93,7 @@ export interface ComposerApp extends MediaServicesBundle {
   getBootStages(): Array<Record<string, unknown>>;
   getLastPlaybackInfo(): PlaybackInfoResult | null;
   openItemDetails(itemId: string): Promise<unknown>;
+  openLibraryDetails(libraryId: string): Promise<unknown>;
   playItem(itemId: string, opts?: { upNextItem?: Record<string, unknown> | null }): Promise<unknown>;
   playEpisode(item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, episode: MediaEpisode | null | undefined): Promise<unknown>;
   playNetworkUrl(rawUrl: string, opts?: { streamGatewayUrl?: string | null; autoplay?: boolean; title?: string; isLive?: boolean }): Promise<unknown>;

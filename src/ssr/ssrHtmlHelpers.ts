@@ -75,6 +75,27 @@ export function buildItemSeoAndBody(
   };
 }
 
+/** Builds SSR status, SEO metadata, and semantic HTML body for a `/libraries/:id` route. */
+export function buildLibrarySsrSeoAndBody(
+  libId: string,
+  matchedName: string | null,
+  siteName: string,
+  canonicalUrl: string,
+): { status: number; seo: SeoMetadataInput; bodyHtml: string } {
+  if (!matchedName) {
+    return {
+      status: 404,
+      seo: { title: `Not Found · ${siteName}`, description: `Library ${libId} was not found.`, canonicalUrl, ogType: 'website' },
+      bodyHtml: `<main class="bmsse-ssr-shell"><h1>Not Found</h1><p>Library ${escapeSsrText(libId)} was not found.</p></main>`,
+    };
+  }
+  return {
+    status: 200,
+    seo: { title: `${matchedName} · ${siteName}`, description: `Browse ${matchedName} collection on ${siteName}`, canonicalUrl, ogType: 'website' },
+    bodyHtml: `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(matchedName)}</h1></main>`,
+  };
+}
+
 export function injectBrowserImportMap(html: string): string {
   const snippet = [
     '  <link rel="icon" href="data:," />',

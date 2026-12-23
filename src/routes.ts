@@ -10,6 +10,7 @@ const DIRECT_VIEWS = [
 /** Canonical route table mapping URL patterns to zero-framework view renderer identifiers. */
 export const APP_ROUTES: ReadonlyArray<RouteDefinition> = Object.freeze([
   { path: '/', view: 'home' },
+  { path: '/libraries/:id', view: 'library-details' },
   { path: '/items/:id', view: 'details' },
   { path: '/watch/:id', view: 'player' },
   { path: '/community/:id', view: 'community' },
@@ -30,21 +31,16 @@ export function buildNavItems(
 ): SideNavItem[] {
   const entries: ReadonlyArray<readonly [boolean, string, string]> = [
     [true, '/', i18n.t('nav.home')],
-    [caps.multiLibrary, '/libraries', i18n.t('nav.libraries')],
     [true, '/browse', i18n.t('nav.browse')],
-    [true, '/books', 'Comics & Manga'],
-    [true, '/source', 'Open Media'],
-    [true, '/servers', 'Connect Server'],
+    [caps.multiLibrary, '/libraries', i18n.t('nav.libraries')],
     [caps.liveTvEpg, '/live-tv', i18n.t('nav.liveTv')],
-    [true, '/search', i18n.t('nav.search')],
+    [true, '/books', 'Comics & Manga'],
     [true, '/watchlist', i18n.t('nav.watchlist')],
-    [caps.syncPlay, '/syncplay', i18n.t('nav.syncplay')],
-    [caps.offlineDownloads, '/downloads', i18n.t('nav.downloads')],
-    [caps.remoteCast, '/cast', i18n.t('nav.cast')],
-    [caps.multiProfile, '/profiles', i18n.t('nav.profiles')],
+    [true, '/source', 'Open Media'],
+    [true, '/search', i18n.t('nav.search')],
+    [true, '/settings', i18n.t('nav.settings')],
     [true, '/auth', 'Sign In'],
     [!caps.serverAdmin, '/plans', i18n.t('nav.plans')],
-    [true, '/settings', i18n.t('nav.settings')],
     [caps.serverAdmin, '/admin', i18n.t('nav.admin')],
   ];
 

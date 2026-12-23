@@ -6,8 +6,8 @@ import {
   type SbcVideoPlayer,
 } from 'shared-browser-client-components';
 import type { ComposerApp, ComposerState } from '../types.ts';
-import { mountEl } from './renderers/catalogViews.ts';
 import { VIEW_RENDERERS } from './renderers/index.ts';
+import { mountEl, renderPanelHeader } from './renderers/rendererPrimitives.ts';
 
 /** Mutable handle preserving the mounted `<sbc-video-player>` instance and active stream URL across re-renders. */
 export interface PlayerMountContext {
@@ -63,15 +63,23 @@ export function renderActiveView({
   playerContext,
 }: RenderActiveViewArgs): void {
   if (view === 'player') {
+    const pbInfo = app.getLastPlaybackInfo?.();
+    const pbState = app.playback.getState();
+
     if (!playerContext.el || !viewHost.contains(playerContext.el)) {
       teardownHostVideos(viewHost);
       viewHost.innerHTML = '';
+
+      const heading = pbState.item?.title || 'Adaptive Video Player';
+      const sub = pbState.item
+        ? `${pbState.item.kind || 'MEDIA'} · ${(pbInfo?.format || 'ABR').toUpperCase()} — ${pbState.item.synopsis || 'Adaptive streaming with WebVTT captions.'}`
+        : 'Adaptive HLS/DASH playback with WebVTT captions and automatic teardown on exit.';
+      renderPanelHeader(viewHost, heading, sub);
+
       playerContext.el = mountEl<SbcVideoPlayer>(viewHost, 'sbc-video-player');
       playerContext.loadedStreamUrl = null;
     }
 
-    const pbInfo = app.getLastPlaybackInfo?.();
-    const pbState = app.playback.getState();
     const prev = playerContext.el.playerState;
     const sameStream = Boolean(playerContext.loadedStreamUrl && (!pbInfo?.streamUrl || playerContext.loadedStreamUrl === pbInfo.streamUrl));
 

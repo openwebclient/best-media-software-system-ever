@@ -2,9 +2,9 @@ import type {
   AccessibilityAnnouncer, ClientRouter, DeviceContext, MediaEpisode, PlaybackEngine, PlaybackInfoResult,
   ReactiveStore, TelemetryPipeline, createAdBreakManager, createAudioQueue, createDrmController,
 } from 'shared-browser-client-components';
-import { selectActiveProfile, selectCatalogState } from '../selectors/index.ts';
+import { selectActiveProfile, selectCatalogState, selectLibraries } from '../selectors/index.ts';
 import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
-import { createPlayNetworkUrlAction, isMatureRatingBlocked, startInitialAdPod } from './playbackPolicyHelpers.ts';
+import { createPlayNetworkUrlAction, isMatureRatingBlocked, resolveLibraryCollectionItems, startInitialAdPod } from './playbackPolicyHelpers.ts';
 
 /** Dependencies required to execute catalog navigation, search, DRM/ad-aware playback, and stop actions. */
 export interface PlaybackAndCatalogDeps {
@@ -54,6 +54,16 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
     patchCatalog({ selectedItem: { ...item, seasons, activeSeasonId, episodes } });
     telemetry.track('catalog:view_details', { itemId: item.id, backendId: backend.id });
     return router.navigate(`/items/${item.id}`);
+  }
+
+  async function openLibraryDetails(libraryId: string) {
+    const st = store.getState();
+    const lib = selectLibraries(st).find((l) => l.id === libraryId) ?? { id: libraryId, name: libraryId, kind: 'mixed' };
+    const items = await resolveLibraryCollectionItems(backend, st, lib);
+
+    patchCatalog({ selectedItem: { id: lib.id, title: lib.name, kind: lib.kind, contentKind: 'collection', collectionItems: items } });
+    telemetry.track('catalog:view_library', { libraryId: lib.id, count: items.length, backendId: backend.id });
+    return router.navigate(`/libraries/${encodeURIComponent(lib.id)}`);
   }
 
   async function playItem(itemId: string, { upNextItem = null }: { upNextItem?: Record<string, unknown> | null } = {}) {
@@ -117,7 +127,7 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
 
   return {
     getLastPlaybackInfo: () => lastPlaybackInfo,
-    openItemDetails, playItem, playEpisode, stopPlayback, searchCatalog,
+    openItemDetails, openLibraryDetails, playItem, playEpisode, stopPlayback, searchCatalog,
     playNetworkUrl: createPlayNetworkUrlAction({ store, router, telemetry, announcer, playback, onPlaybackInfo: (info) => { lastPlaybackInfo = info; } }),
   };
 }

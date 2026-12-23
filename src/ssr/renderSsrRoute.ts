@@ -11,6 +11,7 @@ import type { SsrInitialStatePayload } from './hydrateInitialState.ts';
 import {
   STATIC_ROUTE_TITLES,
   buildItemSeoAndBody,
+  buildLibrarySsrSeoAndBody,
   escapeSsrText,
   injectBrowserImportMap,
   isKnownStaticSsrRoute,
@@ -74,6 +75,8 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
   let rails: HomeFeedResult['rails'] = [];
 
   const itemMatch = /^\/(items|watch)\/([^/]+)$/.exec(routePath);
+  const libMatch = /^\/libraries\/([^/]+)$/.exec(routePath);
+
   if (itemMatch) {
     const mode = itemMatch[1] === 'watch' ? 'watch' : 'details';
     const itemId = decodeURIComponent(itemMatch[2] || '');
@@ -85,6 +88,11 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
     } else {
       ({ seo, bodyHtml } = buildItemSeoAndBody(selectedItem, mode, siteName, canonicalUrl, normalizedOrigin));
     }
+  } else if (libMatch) {
+    const libId = decodeURIComponent(libMatch[1] || '');
+    const [libs, homeFeed] = await Promise.all([backend.catalog.getLibraries(), backend.catalog.getHomeFeed()]);
+    libraries = libs; hero = homeFeed.hero ?? null; rails = homeFeed.rails ?? [];
+    ({ status, seo, bodyHtml } = buildLibrarySsrSeoAndBody(libId, libs.find((l) => l.id === libId)?.name ?? null, siteName, canonicalUrl));
   } else if (routePath === '/' || isKnownStaticSsrRoute(routePath)) {
     const [libs, homeFeed] = await Promise.all([
       backend.catalog.getLibraries(),
@@ -113,23 +121,8 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
     bodyHtml = `<main class="bmsse-ssr-shell"><h1>Page Not Found</h1><p>${escapeSsrText(routePath)}</p></main>`;
   }
 
-  const initialState: SsrInitialStatePayload = {
-    routePath,
-    backendMode,
-    targetConfig,
-    libraries,
-    catalog: { hero, rails, selectedItem },
-  };
-  const rendered = renderSsrDocument({
-    basePath,
-    lang,
-    dir,
-    seo,
-    bodyHtml,
-    initialState: { ...initialState },
-    themeCss,
-    scriptSrc,
-  });
+  const initialState: SsrInitialStatePayload = { routePath, backendMode, targetConfig, libraries, catalog: { hero, rails, selectedItem } };
+  const rendered = renderSsrDocument({ basePath, lang, dir, seo, bodyHtml, initialState: { ...initialState }, themeCss, scriptSrc });
   const html = includeBrowserImportMap ? injectBrowserImportMap(rendered) : rendered;
 
   return {
