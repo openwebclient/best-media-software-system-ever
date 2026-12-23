@@ -1,4 +1,5 @@
 import type { MediaEpisode, SubtitleStyleOptions } from 'shared-browser-client-components';
+import { selectLibraries } from '../selectors/index.ts';
 import type { ComposerApp } from '../types.ts';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
 import { createEventBinder, pushNotification } from './eventBinder.ts';
@@ -21,7 +22,12 @@ export function bindViewEvents(
     else if (d.action === 'watchlist') void app.toggleWatchlist(d.item);
   });
 
-  on<{ id?: string }>('sbc-select-item', (d) => { if (d.id) void app.openItemDetails(d.id); });
+  on<{ id?: string; item?: { id?: string; rating?: string } }>('sbc-select-item', (d) => {
+    if (!d?.id) return;
+    const isLib = d.item?.rating === 'LIB' || selectLibraries(app.store.getState()).some((l) => l.id === d.id);
+    if (isLib) void app.openLibraryDetails(d.id);
+    else void app.openItemDetails(d.id);
+  });
 
   const queueOffline = async (item: { id: string; title?: string }): Promise<void> => {
     await app.downloads.queueDownload({ id: item.id, title: item.title || item.id });
@@ -29,9 +35,9 @@ export function bindViewEvents(
     pushNotification(app, `Saved offline: ${item.title ?? ''}`);
   };
 
-  on<{ action?: string; item?: { id: string; title: string } }>('sbc-details-action', async (d) => {
+  on<{ action?: string; item?: { id: string; title: string; collectionItems?: Array<{ id: string }> } }>('sbc-details-action', async (d) => {
     if (!d.item) return;
-    if (d.action === 'play') await app.playItem(d.item.id);
+    if (d.action === 'play') await app.playItem(d.item.collectionItems?.[0]?.id || d.item.id);
     else if (d.action === 'watchlist') await app.toggleWatchlist(d.item);
     else if (d.action === 'download') {
       await queueOffline(d.item);

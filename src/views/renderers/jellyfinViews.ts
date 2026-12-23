@@ -3,7 +3,7 @@ import {
   type SbcPhotoViewer, type SbcServerAdminConsole, type SbcServerSwitcher, type SbcSetupWizard,
 } from 'shared-browser-client-components';
 import { selectCatalogState, selectSelectedItem } from '../../selectors/index.ts';
-import { mountEl, resolveCatalogArtworkUrl, type ViewRendererContext } from './catalogViews.ts';
+import { mountEl, renderPanelHeader, resolveCatalogArtworkUrl, type ViewRendererContext } from './rendererPrimitives.ts';
 
 /** Renders the photo gallery viewer populated with real studio key-frame stills. */
 export function renderPhotosView({ viewHost }: ViewRendererContext): void {
@@ -28,6 +28,7 @@ export const JELLYFIN_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRenderer
     });
   },
   books: ({ viewHost }) => {
+    renderPanelHeader(viewHost, 'Open-Source Comics &amp; Manga Reader', 'Switch between Right-to-Left (RTL) Shonen &amp; Boxing Manga and Left-to-Right (LTR) Golden Age Action Comics.');
     const picker = mountEl(viewHost, 'div', (d) => { d.className = 'bmsse-comic-picker'; });
     const reader = mountEl<SbcBookReader>(viewHost, 'sbc-book-reader');
 

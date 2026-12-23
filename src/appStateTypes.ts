@@ -51,6 +51,7 @@ export interface ComposedBackendAdapter {
   };
   catalog: {
     getLibraries(): Promise<LibraryRecord[]>; getHomeFeed(): Promise<HomeFeedResult>;
+    browse?(opts?: { libraryId?: string; genre?: string; sort?: string; page?: number; pageSize?: number }): Promise<{ items: MediaItem[]; total: number }>;
     getItemDetails(itemId: string): Promise<MediaItem | null>; getSeasons?(seriesId: string): Promise<unknown[]>;
     getEpisodes?(seriesId: string, seasonId?: string): Promise<Array<MediaItem | MediaEpisode>>; search(query: string): Promise<MediaItem[]>;
   };

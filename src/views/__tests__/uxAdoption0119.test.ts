@@ -67,23 +67,134 @@ describe('0.1.19 UX Adoption: details kinds, watchlist sync, modality, and playe
   });
 
   it('builds dedicated movie, series, live, and collection details payloads with breadcrumbs', () => {
-    const movie = buildComposerDetailsItem({ id: 'feature-001', title: 'Sintel', kind: 'MOVIE' }, false, './art.jpg');
-    assert.equal(movie.contentKind, 'movie');
-    assert.equal(movie.inWatchlist, false);
-    assert.equal(movie.posterUrl, './art.jpg');
-    assert.equal(movie.breadcrumbs?.length, 3);
-    assert.equal(movie.breadcrumbs?.[1]?.path, '/browse');
+    const animeFilm = buildComposerDetailsItem({ id: 'feature-001', title: 'Sintel', kind: 'ANIME', libraryId: 'lib-movies' }, false, './art.jpg');
+    assert.equal(animeFilm.contentKind, 'movie');
+    assert.equal(animeFilm.inWatchlist, false);
+    assert.equal(animeFilm.posterUrl, './art.jpg');
+    assert.equal(animeFilm.breadcrumbs?.length, 3);
+    assert.equal(animeFilm.breadcrumbs?.[1]?.path, '/libraries/lib-movies');
 
-    const series = buildComposerDetailsItem({ id: 'series-002', title: 'Fleischer Classics', kind: 'SERIES' }, true);
+    const series = buildComposerDetailsItem({ id: 'series-002', title: 'Fleischer Classics', kind: 'SERIES', libraryId: 'lib-shows' }, true);
     assert.equal(series.contentKind, 'series');
     assert.equal(series.inWatchlist, true);
     assert.equal(series.seasons?.length, 1);
     assert.equal(series.episodes?.length, 3);
+    assert.equal(series.breadcrumbs?.[1]?.path, '/libraries/lib-shows');
 
     const live = buildComposerDetailsItem({ id: 'live-1', title: 'News 24', kind: 'LIVE' }, false);
     assert.equal(live.contentKind, 'live');
     assert.equal(live.breadcrumbs?.[1]?.path, '/live-tv');
     assert.equal(live.liveSchedule?.length, 2);
+  });
+
+  it('opens /libraries/:id collection view on library click, cold deep-link, and Play Featured Title', async () => {
+    const root = createMockEventTarget();
+    const unbind = bindViewEvents(app, root, () => {});
+
+    await root.dispatch('sbc-select-item', { id: 'lib-movies', item: { id: 'lib-movies', rating: 'LIB' } });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(app.router.getCurrent().path, '/libraries/lib-movies');
+
+    const created: Array<Record<string, unknown>> = [];
+    const viewHost = asHtmlElement({
+      innerHTML: '',
+      appendChild: (el: Record<string, unknown>) => { created.push(el); return el; },
+    });
+    Reflect.set(globalThis, 'document', {
+      createElement: (tag: string) => ({ tagName: tag.toUpperCase(), setAttribute() {}, appendChild(c: unknown) { return c; } }),
+    });
+
+    try {
+      CATALOG_VIEW_RENDERERS['library-details']?.({
+        app, view: 'library-details',
+        route: { path: '/libraries/lib-movies', params: { id: 'lib-movies' }, query: {}, matched: null },
+        state: app.store.getState(), viewHost,
+      });
+      const detailsEl = created.find((e) => e['tagName'] === 'SBC-CONTENT-DETAILS');
+      const colItem = detailsEl?.['item'] as { contentKind?: string; collectionItems?: Array<{ id: string }>; breadcrumbs?: Array<{ path?: string }> } | undefined;
+      assert.equal(colItem?.contentKind, 'collection');
+      assert.equal(colItem?.breadcrumbs?.[1]?.path, '/libraries');
+      assert.ok((colItem?.collectionItems?.length ?? 0) > 5, 'Expected multiple movie titles in lib-movies collection');
+
+      // Cold deep-link on a fresh library id not yet selected in store
+      created.length = 0;
+      CATALOG_VIEW_RENDERERS['library-details']?.({
+        app, view: 'library-details',
+        route: { path: '/libraries/lib-shows', params: { id: 'lib-shows' }, query: {}, matched: null },
+        state: app.store.getState(), viewHost,
+      });
+      const showsEl = created.find((e) => e['tagName'] === 'SBC-CONTENT-DETAILS');
+      const showsCol = showsEl?.['item'] as { contentKind?: string; collectionItems?: Array<{ id: string }> } | undefined;
+      assert.equal(showsCol?.contentKind, 'collection');
+      assert.ok((showsCol?.collectionItems?.length ?? 0) >= 2);
+
+      // Clicking Play Featured Title on collection plays collectionItems[0].id
+      const firstId = colItem?.collectionItems?.[0]?.id;
+      assert.ok(firstId);
+      await root.dispatch('sbc-details-action', { action: 'play', item: colItem });
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      assert.equal(app.router.getCurrent().path, `/watch/${firstId}`);
+    } finally {
+      Reflect.deleteProperty(globalThis, 'document');
+      unbind();
+    }
+  });
+
+  it('renders /browse with panel header, 8 genre filter pills, 3 scale pills, and interactive recycler rail', () => {
+    const created: Array<Record<string, unknown>> = [];
+    const clickHandlers = new Map<Record<string, unknown>, EventListener>();
+    const viewHost = asHtmlElement({
+      innerHTML: '',
+      appendChild: (el: Record<string, unknown>) => { created.push(el); return el; },
+    });
+
+    Reflect.set(globalThis, 'document', {
+      createElement: (tag: string) => {
+        const node: Record<string, unknown> = {
+          tagName: tag.toUpperCase(),
+          innerHTML: '',
+          setAttribute() {},
+          querySelectorAll() { return []; },
+          addEventListener(ev: string, fn: EventListener) { if (ev === 'click') clickHandlers.set(node, fn); },
+          appendChild(c: unknown) { return c; },
+        };
+        return node;
+      },
+    });
+
+    try {
+      CATALOG_VIEW_RENDERERS['browse']?.({
+        app, view: 'browse',
+        route: { path: '/browse', params: {}, query: {}, matched: null },
+        state: app.store.getState(), viewHost,
+      });
+      const rail = created.find((e) => e['tagName'] === 'SBC-RECYCLER-RAIL');
+      assert.ok(rail, 'Expected <sbc-recycler-rail> on /browse');
+      const initialCount = Array.isArray(rail['items']) ? rail['items'].length : 0;
+      assert.ok(initialCount >= 100, `Expected >=100 default browse titles, got ${initialCount}`);
+
+      const filterRows = created.filter((e) => e['className'] === 'bmsse-filter-row');
+      assert.equal(filterRows.length, 2);
+      const genreRow = filterRows[0];
+      const scaleRow = filterRows[1];
+      assert.ok(genreRow && scaleRow);
+
+      const makePillClick = (dataset: Record<string, string>): Event => {
+        const ev = new Event('click');
+        Object.defineProperty(ev, 'target', { value: { closest: () => ({ dataset }) } });
+        return ev;
+      };
+
+      clickHandlers.get(genreRow)?.(makePillClick({ category: 'combat' }));
+      assert.match(String(rail['titleText']), /^COMBAT \(\d+\)$/);
+      assert.ok(Array.isArray(rail['items']) && rail['items'].length > 0 && rail['items'].length < initialCount);
+
+      clickHandlers.get(genreRow)?.(makePillClick({ category: 'all' }));
+      clickHandlers.get(scaleRow)?.(makePillClick({ scale: '250' }));
+      assert.equal(Array.isArray(rail['items']) ? rail['items'].length : 0, 250);
+    } finally {
+      Reflect.deleteProperty(globalThis, 'document');
+    }
   });
 
   it('propagates inWatchlist state to sbc-hero and sbc-content-details', async () => {

@@ -1,50 +1,19 @@
-import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import {
-  canPlayAmbientPreview,
-  detectRuntimeAmbientPreviewGate,
-  type CarouselCardItem,
-  type ContentDetailsItem,
-  type RouteState,
-  type SbcCarousel,
-  type SbcContentDetails,
-  type SbcHero,
-  type SbcRecyclerRail,
-  type SbcSearchView,
+  canPlayAmbientPreview, detectRuntimeAmbientPreviewGate,
+  type CarouselCardItem, type ContentDetailsItem, type SbcCarousel,
+  type SbcContentDetails, type SbcHero, type SbcSearchView,
 } from 'shared-browser-client-components';
 import { selectCatalogState, selectIsItemInWatchlist, selectSelectedItem, selectWatchHistory, selectWatchlist } from '../../selectors/index.ts';
-import type { ComposerApp, ComposerState } from '../../types.ts';
+import type { ComposerApp } from '../../types.ts';
+import { renderBrowseCatalogView } from './browseCatalogView.ts';
 import { buildComposerDetailsItem } from './detailsPayload.ts';
+import { renderLibrariesIndexView, renderLibraryCollectionView } from './libraryViews.ts';
+import {
+  enrichCarouselCardArtwork, mountEl, renderListOrEmpty, renderPanelHeader, resolveCatalogArtworkUrl,
+  type ViewRendererContext,
+} from './rendererPrimitives.ts';
 
-const SEED_ART: Readonly<Record<string, string>> = Object.freeze({
-  'feature-001': 'sintel', 'series-002': 'fleischer', 'music-003': 'concert', 'doc-004': 'boxing', 'doc-005': 'boxing',
-  'combat-006': 'arena', 'scifi-001': 'scifi', 'scifi-007': 'cyberpunk', 'scifi-008': 'cosmos', 'anime-009': 'clockwork', 'anime-010': 'forest', 'doc-011': 'cosmos',
-});
-const ART_SLUGS = new Set([...Object.values(SEED_ART), 'noir', 'nature']);
-
-/** Creates a custom element, optionally configures it, appends it to `viewHost`, and returns it. */
-export function mountEl<T extends HTMLElement>(viewHost: HTMLElement, tag: string, init?: (el: T) => void): T {
-  const el = document.createElement(tag) as T;
-  init?.(el);
-  viewHost.appendChild(el);
-  return el;
-}
-
-/** Resolves studio-grade raster artwork for built-in seed catalog items while preserving live server URLs. */
-export function resolveCatalogArtworkUrl(id: string, rawUrl: unknown, artSlug?: unknown): string | undefined {
-  if (typeof rawUrl === 'string' && /^https?:\/\//i.test(rawUrl)) return rawUrl;
-  const slug = (typeof artSlug === 'string' && ART_SLUGS.has(artSlug) ? artSlug : null) ?? SEED_ART[id] ?? null;
-  if (slug) return typeof window !== 'undefined' ? resolveStaticAssetUrl(`artwork/${slug}.jpg`) : `./artwork/${slug}.jpg`;
-  return typeof rawUrl === 'string' ? rawUrl : undefined;
-}
-
-/** Enriches a catalog card item with resolved studio key-art URLs when using built-in seed data. */
-export function enrichCarouselCardArtwork(item: CarouselCardItem): CarouselCardItem {
-  const r = resolveCatalogArtworkUrl(String(item.id ?? ''), item.backdropUrl ?? item.posterUrl, (item as Record<string, unknown>)['artSlug']);
-  return r ? { ...item, posterUrl: r, backdropUrl: r } : item;
-}
-
-/** Shared rendering context passed to each route view renderer in `VIEW_RENDERERS`. */
-export interface ViewRendererContext { app: ComposerApp; view: string; route: RouteState; state: ComposerState; viewHost: HTMLElement; }
+export { enrichCarouselCardArtwork, mountEl, resolveCatalogArtworkUrl, type ViewRendererContext } from './rendererPrimitives.ts';
 
 /** Capability and accessibility inputs governing gated muted hero video preview playback. */
 export interface HeroPreviewGateInput {
@@ -79,14 +48,10 @@ function toCard(e: Record<string, unknown>): CarouselCardItem {
   return { id, title: String(e['title'] ?? ''), kind: optStr(e['kind']), rating: optStr(e['rating']), durationLabel: optStr(e['durationLabel']), posterUrl: art, backdropUrl: art };
 }
 
-const renderCarousel = (h: HTMLElement, titleText: string, items: CarouselCardItem[]): void => {
-  mountEl<SbcCarousel>(h, 'sbc-carousel', (el) => { el.titleText = titleText; el.items = items; });
-};
+function renderHomeView({ app, state, viewHost }: ViewRendererContext): void {
+  const catalog = selectCatalogState(state);
 
-function renderHomeOrBrowse({ app, view, state, viewHost }: ViewRendererContext): void {
-  const catalog = selectCatalogState(state), isHome = view === 'home';
-
-  if (isHome && catalog.hero) {
+  if (catalog.hero) {
     const h = catalog.hero, id = String(h['id'] ?? ''), art = resolveCatalogArtworkUrl(id, h['backdropUrl'] ?? h['posterUrl']);
     const allow = isHeroPreviewAllowed(app), inList = selectIsItemInWatchlist(state, id);
     mountEl<SbcHero>(viewHost, 'sbc-hero', (hero) => {
@@ -103,21 +68,18 @@ function renderHomeOrBrowse({ app, view, state, viewHost }: ViewRendererContext)
     });
   }
 
-  const container = isHome ? mountEl(viewHost, 'div', (d) => { d.className = 'bmsse-home-rails'; }) : viewHost;
-  const tag = view === 'browse' ? 'sbc-recycler-rail' : 'sbc-carousel';
+  const container = mountEl(viewHost, 'div', (d) => { d.className = 'bmsse-home-rails'; });
   for (const rail of (catalog.rails || []) as Array<{ title: string; items: CarouselCardItem[] }>) {
-    mountEl<SbcCarousel | SbcRecyclerRail>(container, tag, (el) => { el.titleText = rail.title; el.items = rail.items.map(enrichCarouselCardArtwork); });
+    mountEl<SbcCarousel>(container, 'sbc-carousel', (el) => { el.titleText = rail.title; el.items = rail.items.map(enrichCarouselCardArtwork); });
   }
 }
 
-/** View renderers for primary catalog, search, details, watchlist, and history routes. */
+/** View renderers for primary catalog, browse filters, libraries, collections, search, details, watchlist, and history routes. */
 export const CATALOG_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = {
-  home: renderHomeOrBrowse,
-  browse: renderHomeOrBrowse,
-  libraries: ({ state, viewHost }) => {
-    const libs = state.libraries || [];
-    renderCarousel(viewHost, `Media Libraries (${libs.length})`, libs.map((l) => ({ id: l.id, title: l.name, kind: l.kind, rating: 'LIB', durationLabel: '' })));
-  },
+  home: renderHomeView,
+  browse: renderBrowseCatalogView,
+  libraries: renderLibrariesIndexView,
+  'library-details': renderLibraryCollectionView,
   details: ({ route, state, viewHost }) => {
     const cat = selectCatalogState(state);
     const sel = selectSelectedItem(state) as ContentDetailsItem | null;
@@ -136,9 +98,22 @@ export const CATALOG_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererC
     });
   },
   search: ({ app, state, viewHost }) => {
+    renderPanelHeader(viewHost, 'Search Catalog', 'Try searching "Sintel", "Joe Louis", "Boxing", "Grappling", "Steel", "Fleischer", or "Bunny".');
     const c = selectCatalogState(state);
     mountEl<SbcSearchView>(viewHost, 'sbc-search-view', (el) => { el.query = c.query; el.results = c.searchResults.map(toCard); el.showVirtualKeyboard = Boolean(app.deviceContext.requiresVirtualKeyboard); });
   },
-  watchlist: ({ state, viewHost }) => { const i = selectWatchlist(state); renderCarousel(viewHost, `Watchlist (${i.length})`, i.map(toCard)); },
-  history: ({ state, viewHost }) => { const i = selectWatchHistory(state); renderCarousel(viewHost, `Watch History (${i.length})`, i.map(toCard)); },
+  watchlist: ({ state, viewHost }) => {
+    renderListOrEmpty(
+      viewHost, 'My List', 'Titles you save via "+ Add to List" on the Home hero or any details page appear here immediately.',
+      'Your list is empty. Go to <strong>Home</strong> and click <strong>+ Add to List</strong> to save a title.',
+      selectWatchlist(state).map(toCard),
+    );
+  },
+  history: ({ state, viewHost }) => {
+    renderListOrEmpty(
+      viewHost, 'Watch History', 'Recently played movies, episodes, and live broadcasts across this profile.',
+      'No watch history yet. Play any title from <strong>Home</strong> or <strong>Browse</strong> to track progress here.',
+      selectWatchHistory(state).map(toCard),
+    );
+  },
 };

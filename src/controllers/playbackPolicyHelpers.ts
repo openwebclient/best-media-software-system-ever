@@ -1,9 +1,10 @@
 import {
-  resolveNetworkStream, type AccessibilityAnnouncer, type ClientRouter, type ParsedNetworkStream,
+  DEFAULT_LIVE_CHANNELS, resolveNetworkStream, type AccessibilityAnnouncer, type ClientRouter, type ParsedNetworkStream,
   type PlaybackEngine, type PlaybackInfoResult, type ReactiveStore, type ResolveNetworkStreamOptions,
   type TelemetryPipeline, type createAdBreakManager,
 } from 'shared-browser-client-components';
-import type { ComposerState } from '../types.ts';
+import { selectCatalogState, selectLiveTvState } from '../selectors/index.ts';
+import type { ComposedBackendAdapter, ComposerState, LibraryRecord } from '../types.ts';
 
 /** Result returned by `app.playNetworkUrl()` for VLC network streams and YouTube URLs. */
 export interface PlayNetworkUrlResult { resolved: ParsedNetworkStream; blocked: boolean; reason?: string; }
@@ -61,4 +62,32 @@ export function createPlayNetworkUrlAction({ store, router, telemetry, announcer
     router.navigate(`/watch/${encodeURIComponent(itemId)}`);
     return { resolved, blocked: false };
   };
+}
+
+/** Resolves all catalog or live-channel items belonging to a media library collection. */
+export async function resolveLibraryCollectionItems(
+  backend: ComposedBackendAdapter,
+  state: ComposerState,
+  lib: LibraryRecord,
+): Promise<Array<Record<string, unknown>>> {
+  if (lib.id === 'lib-livetv' || lib.kind === 'livetv') {
+    const ch = selectLiveTvState(state).channels;
+    return ch.length > 0 ? ch : DEFAULT_LIVE_CHANNELS.map((c) => ({ ...c }));
+  }
+
+  if (typeof backend.catalog.browse === 'function') {
+    const res = await backend.catalog.browse({ libraryId: lib.id });
+    return Array.isArray(res?.items) ? res.items : [];
+  }
+
+  const seen = new Set<string>();
+  const out: Array<Record<string, unknown>> = [];
+  for (const rail of selectCatalogState(state).rails) {
+    const rawItems = Array.isArray(rail['items']) ? (rail['items'] as Array<Record<string, unknown>>) : [];
+    for (const it of rawItems) {
+      const id = String(it['id'] ?? '');
+      if (id && !seen.has(id) && (lib.id === 'all' || it['libraryId'] === lib.id)) { seen.add(id); out.push(it); }
+    }
+  }
+  return out;
 }
