@@ -3,6 +3,7 @@ import type { ComposerApp } from '../types.ts';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
 import { createEventBinder, pushNotification } from './eventBinder.ts';
 
+/** Binds all sbc-* CustomEvents on rootContainer to composer domain actions and returns a symmetric unbind callback. */
 export function bindViewEvents(
   app: ComposerApp,
   rootContainer: EventTarget,
@@ -11,6 +12,7 @@ export function bindViewEvents(
   const { on, unbind } = createEventBinder(rootContainer, renderView);
 
   on<{ path?: string }>('sbc-navigate', (d) => { app.router.navigate(d.path || '/'); });
+  on<{ path?: string }>('sbc-details-breadcrumb', (d) => { if (d?.path) app.router.navigate(d.path); });
 
   on<{ action?: string; item?: { id: string; title?: string } }>('sbc-hero-action', (d) => {
     if (!d.item) return;
@@ -74,9 +76,21 @@ export function bindViewEvents(
     renderView();
   });
 
-  on<{ isLive?: boolean }>('sbc-player-ended', (d) => {
+  on<{ autoplayNext?: boolean }>('sbc-autoplay-change', (d) => {
+    const val = Boolean(d?.autoplayNext);
+    app.store.dispatch('SETTINGS/UPDATE', { autoplayNext: val });
+    app.telemetry?.track('settings:change', { key: 'autoplayNext', value: val });
+  });
+
+  on<{ isLive?: boolean; autoplayNext?: boolean }>('sbc-player-ended', async (d) => {
+    const upNext = app.playback.getState().upNextItem;
     app.playback.complete();
-    if (!d?.isLive) app.router.navigate('/end-slate');
+    if (d?.isLive || d?.autoplayNext === false) return;
+    if (d?.autoplayNext === true && typeof upNext?.['id'] === 'string') {
+      await app.playItem(upNext['id']);
+      return;
+    }
+    app.router.navigate('/end-slate');
   }, true);
 
   on('sbc-live-ended', () => {

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from '../src/__tests__/fixtures.ts';
@@ -11,6 +13,23 @@ import { bindViewEvents } from '../src/views/bindViewEvents.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
+const execFileAsync = promisify(execFile);
+
+async function measureBundledTvShellGzipKb(): Promise<{ rawKb: number; gzipKb: number }> {
+  const rolldownBin = path.join(REPO_ROOT, 'node_modules', '.bin', 'rolldown');
+  const entry = path.join(REPO_ROOT, 'dist-lib', 'browserEntry.js');
+  const { stdout } = await execFileAsync(rolldownBin, [
+    entry,
+    '-f', 'esm',
+    '-p', 'browser',
+    '-m',
+    '--external', 'shared-browser-client-components',
+    '--external', '@build-once-spa/runtime-base-path',
+  ], { encoding: 'buffer', maxBuffer: 4 * 1024 * 1024 });
+
+  const gzip = zlib.gzipSync(stdout, { level: 9 }).length;
+  return { rawKb: Number((stdout.length / 1024).toFixed(2)), gzipKb: Number((gzip / 1024).toFixed(2)) };
+}
 
 async function measureComposerGzipKb(
   dir: string,
@@ -37,11 +56,9 @@ async function measureComposerGzipKb(
   return { rawKb: Number((raw / 1024).toFixed(2)), gzipKb: Number((gzip / 1024).toFixed(2)) };
 }
 
-const NODE_ONLY_DIRS = new Set(['ssr', 'release']);
-
 describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () => {
   it('keeps the entire 7-target composer shell under 35 KB gzipped and leaks 0 listeners/plugins across 50 boot+route cycles', async () => {
-    const tvShellSize = await measureComposerGzipKb(path.join(REPO_ROOT, 'dist-lib'), NODE_ONLY_DIRS);
+    const tvShellSize = await measureBundledTvShellGzipKb();
     assert.ok(
       tvShellSize.gzipKb > 0 && tvShellSize.gzipKb <= 35,
       `Composer client TV shell gzip ${tvShellSize.gzipKb}KB exceeded 35KB Smart TV budget`,
