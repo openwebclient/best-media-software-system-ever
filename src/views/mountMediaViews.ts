@@ -9,7 +9,7 @@ import { createShellKeyHandler, pushNotification } from './eventBinder.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { renderActiveView, teardownHostVideos, teardownPlayerContext, type PlayerMountContext } from './renderActiveView.ts';
 import { mountMediaSurfaceChrome, renderMediaShellHtml } from './renderMediaShellHtml.ts';
-import { applyComposerDisplayTheme, buildComposerLayoutControl, handleNavUtilityAction, repositionHomeTourSlot, syncShellDisplayLayout } from './shellChromeHelpers.ts';
+import { applyComposerDisplayTheme, buildComposerLayoutControl, handleNavUtilityAction, isPlayheadOnlyTick, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout } from './shellChromeHelpers.ts';
 
 /** Shell mounting options for runtime backend/target switching and keyboard listener attachment. */
 export interface MountMediaViewsOptions {
@@ -85,13 +85,26 @@ export function mountMediaViews(
     expandPersona: () => { if (!personaEl) return; personaEl.expanded = true; personaEl.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); personaEl.focus?.(); },
   });
 
-  function renderView(): void {
+  let lastSectionPath = '/', lastRenderedState: ReturnType<typeof app.store.getState> | null = null, lastRoutePath = '', lastRecordedRoute = '';
+
+  function renderView(fromStoreTick = false): void {
     const route = app.router.getCurrent(), state = app.store.getState(), view = route.matched?.view || 'home';
+    if (fromStoreTick && route.path === lastRoutePath && view === 'player' && playerContext.el && viewHost.contains(playerContext.el) && isPlayheadOnlyTick(lastRenderedState, state)) {
+      lastRenderedState = state;
+      if (devTools.isOpen()) devTools.sync();
+      return;
+    }
+    lastRenderedState = state;
+    lastRoutePath = route.path;
+
     if (docEl) { docEl.dir = state.settings?.textDirection || 'ltr'; docEl.lang = state.settings?.appLanguage || 'en-US'; }
 
     if (navEl) {
       syncShellDisplayLayout(shellEl, navEl, displayMatrix.getCurrent());
-      navEl.activePath = route.path.startsWith('/libraries/') ? (app.backend.capabilities.multiLibrary ? '/libraries' : '/browse') : route.path.startsWith('/items/') || route.path.startsWith('/watch/') ? '/browse' : route.path;
+      const navCtx = resolveComposerNavActivePath(route, app, lastSectionPath);
+      lastSectionPath = navCtx.nextSectionPath;
+      navEl.activePath = navCtx.activePath;
+
       const prof = selectActiveProfile(state), label = String(prof?.['name'] || 'Guest');
       navEl.profile = { label, initials: label.slice(0, 2).toUpperCase(), path: '/profiles' };
       syncUtilityState();
@@ -102,13 +115,16 @@ export function mountMediaViews(
     if (audioBar) audioBar.queueState = app.audioQueue.getState();
 
     if (tourSlot && mainEl && tourSlot.parentNode === viewHost) mainEl.insertBefore?.(tourSlot, viewHost);
-    renderActiveView({ app, view, route, state, viewHost, playerContext });
+    const mountedNewDom = renderActiveView({ app, view, route, state, viewHost, playerContext });
     repositionHomeTourSlot(view, viewHost, tourSlot);
 
-    if (mediaGlossaryDict) sbc.bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true, hoverOpenDelayMs: 220, hoverCloseDelayMs: 140 });
-    opsSignals.recordRouteView(route.path);
-    const mem = getMem();
-    opsSignals.recordMemorySnapshot({ mountedComponents: mem.mountedCount, reclaimedRegions: mem.reclaimedCount });
+    if (mediaGlossaryDict && mountedNewDom) sbc.bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true, hoverOpenDelayMs: 220, hoverCloseDelayMs: 140 });
+    if (route.path !== lastRecordedRoute) {
+      lastRecordedRoute = route.path;
+      opsSignals.recordRouteView(route.path);
+      const mem = getMem();
+      opsSignals.recordMemorySnapshot({ mountedComponents: mem.mountedCount, reclaimedRegions: mem.reclaimedCount });
+    }
     if (diagEl) diagEl.textContent = JSON.stringify({ app: APP_ID, targetId: app.deviceContext.targetId, backendId: app.backend.id, route: route.path, view }, null, 2);
     devTools.sync();
   }
@@ -124,9 +140,9 @@ export function mountMediaViews(
   ];
   for (const [el, ev, fn] of listeners) el?.addEventListener?.(ev, fn);
 
-  const unbindEvents = bindViewEvents(app, rootContainer, renderView);
-  const unsubRouter = app.router.subscribe(renderView), unsubStore = app.store.subscribe(renderView);
-  renderView();
+  const unbindEvents = bindViewEvents(app, rootContainer, () => renderView(false));
+  const unsubRouter = app.router.subscribe(() => renderView(false)), unsubStore = app.store.subscribe(() => renderView(true));
+  renderView(false);
 
   return () => {
     for (const [el, ev, fn] of listeners) el?.removeEventListener?.(ev, fn);

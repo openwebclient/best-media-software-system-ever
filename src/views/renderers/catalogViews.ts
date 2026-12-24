@@ -1,10 +1,10 @@
 import {
-  canPlayAmbientPreview, detectRuntimeAmbientPreviewGate,
+  canPlayAmbientPreview, DEFAULT_LIVE_CHANNELS, detectRuntimeAmbientPreviewGate,
   type CarouselCardItem, type ContentDetailsItem, type SbcCarousel,
   type SbcContentDetails, type SbcHero, type SbcSearchView,
 } from 'shared-browser-client-components';
-import { selectCatalogState, selectIsItemInWatchlist, selectSelectedItem, selectWatchHistory, selectWatchlist } from '../../selectors/index.ts';
-import type { ComposerApp } from '../../types.ts';
+import { selectCatalogState, selectIsItemInWatchlist, selectLiveTvState, selectSelectedItem, selectWatchHistory, selectWatchlist } from '../../selectors/index.ts';
+import type { ComposerApp, ComposerState } from '../../types.ts';
 import { renderBrowseCatalogView } from './browseCatalogView.ts';
 import { buildComposerDetailsItem } from './detailsPayload.ts';
 import { renderLibrariesIndexView, renderLibraryCollectionView } from './libraryViews.ts';
@@ -74,6 +74,30 @@ function renderHomeView({ app, state, viewHost }: ViewRendererContext): void {
   }
 }
 
+function findLiveChannelAsDetails(state: ComposerState, id: string): ContentDetailsItem | null {
+  const fromStore = selectLiveTvState(state).channels.find((c) => String(c['id'] ?? '') === id);
+  if (fromStore) {
+    const title = optStr(fromStore['title']) ?? optStr(fromStore['name']) ?? id;
+    const nowPlaying = optStr(fromStore['nowPlaying']);
+    const nextUp = optStr(fromStore['nextUp']);
+    const synopsis = optStr(fromStore['synopsis'])
+      ?? (nowPlaying ? `Live broadcast · Now playing: ${nowPlaying}${nextUp ? ` · Up next: ${nextUp}` : ''}` : 'Live IPTV broadcast channel.');
+    return { id, title, kind: 'LIVE', synopsis, streamUrl: optStr(fromStore['streamUrl']), isLive: true };
+  }
+
+  const preset = DEFAULT_LIVE_CHANNELS.find((c) => String(c.id ?? '') === id);
+  if (!preset) return null;
+
+  const presetId = String(preset.id ?? id);
+  const presetTitle = optStr(preset.title) ?? optStr(Reflect.get(preset, 'name')) ?? presetId;
+  const presetNow = optStr(Reflect.get(preset, 'nowPlaying'));
+  const presetNext = optStr(Reflect.get(preset, 'nextUp'));
+
+  const synopsis = optStr(preset.synopsis)
+    ?? (presetNow ? `Live broadcast · Now playing: ${presetNow}${presetNext ? ` · Up next: ${presetNext}` : ''}` : 'Live 24/7 IPTV broadcast channel.');
+  return { id: presetId, title: presetTitle, kind: 'LIVE', synopsis, streamUrl: optStr(preset.streamUrl), isLive: true };
+}
+
 /** View renderers for primary catalog, browse filters, libraries, collections, search, details, watchlist, and history routes. */
 export const CATALOG_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = {
   home: renderHomeView,
@@ -85,7 +109,8 @@ export const CATALOG_VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererC
     const sel = selectSelectedItem(state) as ContentDetailsItem | null;
     const rid = route?.params?.['id'];
     const byId = rid && sel?.id !== rid
-      ? (cat.rails.flatMap((r) => (Array.isArray(r['items']) ? (r['items'] as ContentDetailsItem[]) : [])).find((x) => x?.id === rid) ?? null)
+      ? (cat.rails.flatMap((r) => (Array.isArray(r['items']) ? (r['items'] as ContentDetailsItem[]) : [])).find((x) => x?.id === rid)
+        ?? findLiveChannelAsDetails(state, rid))
       : null;
     const raw = byId || sel || (cat.hero as ContentDetailsItem | null);
 

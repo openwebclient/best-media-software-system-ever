@@ -1,5 +1,7 @@
 import * as sbc from 'shared-browser-client-components';
-import type { DevToolsLayoutControl, SbcSideNav } from 'shared-browser-client-components';
+import type { DevToolsLayoutControl, RouteState, SbcSideNav } from 'shared-browser-client-components';
+import { selectSelectedItem } from '../selectors/index.ts';
+import type { ComposerApp, ComposerState } from '../types.ts';
 import type { DisplayMatrixController, ResolvedDisplayLayout } from './displayMatrix.ts';
 
 /** Selectable Display Matrix modes surfaced inside the DevTools drawer. */
@@ -77,4 +79,62 @@ export function handleNavUtilityAction(
     deps.devTools.toggle();
     deps.renderView();
   }
+}
+
+const PRIMARY_NAV_SECTIONS = new Set(['/', '/browse', '/libraries', '/live-tv', '/books', '/watchlist', '/source', '/search', '/settings']);
+
+/** Resolves the highlighted top-level nav path, preserving Live TV & Library context during playback/details. */
+export function resolveComposerNavActivePath(
+  route: RouteState,
+  app: Pick<ComposerApp, 'backend' | 'playback' | 'store'>,
+  lastSectionPath: string,
+): { activePath: string; nextSectionPath: string } {
+  const path = route.path || '/';
+  const nextSectionPath = PRIMARY_NAV_SECTIONS.has(path) ? path : lastSectionPath;
+  const caps = app.backend.capabilities;
+
+  if (path.startsWith('/libraries/')) {
+    return { activePath: caps.multiLibrary ? '/libraries' : '/browse', nextSectionPath: '/libraries' };
+  }
+
+  if (path.startsWith('/watch/')) {
+    const pb = app.playback.getState();
+    const id = String(route.params['id'] || '');
+    if (pb.isLive || id.startsWith('ch-') || nextSectionPath === '/live-tv') {
+      return { activePath: caps.liveTvEpg ? '/live-tv' : '/browse', nextSectionPath };
+    }
+    if (nextSectionPath === '/libraries' && caps.multiLibrary) return { activePath: '/libraries', nextSectionPath };
+    if (nextSectionPath === '/watchlist' || nextSectionPath === '/source') return { activePath: nextSectionPath, nextSectionPath };
+    return { activePath: '/browse', nextSectionPath };
+  }
+
+  if (path.startsWith('/items/')) {
+    const sel = selectSelectedItem(app.store.getState());
+    const isLiveItem = Boolean(sel?.['isLive']) || String(sel?.['kind'] ?? '').toUpperCase() === 'LIVE';
+    if (isLiveItem || nextSectionPath === '/live-tv') {
+      return { activePath: caps.liveTvEpg ? '/live-tv' : '/browse', nextSectionPath };
+    }
+    if (nextSectionPath === '/libraries' && caps.multiLibrary) return { activePath: '/libraries', nextSectionPath };
+    return { activePath: '/browse', nextSectionPath };
+  }
+
+  return { activePath: path, nextSectionPath };
+}
+
+/** Returns true when a reactive store update modified only `playhead` without changing any shell-visible slice. */
+export function isPlayheadOnlyTick(prev: ComposerState | null, next: ComposerState): boolean {
+  if (!prev || prev === next) return false;
+  return (
+    prev.catalog === next.catalog &&
+    prev.liveTv === next.liveTv &&
+    prev.watchlist === next.watchlist &&
+    prev.watchHistory === next.watchHistory &&
+    prev.settings === next.settings &&
+    prev.notifications === next.notifications &&
+    prev.profiles === next.profiles &&
+    prev.session === next.session &&
+    prev.activeError === next.activeError &&
+    prev.libraries === next.libraries &&
+    prev.adminInfo === next.adminInfo
+  );
 }

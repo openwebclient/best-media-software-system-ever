@@ -171,7 +171,7 @@ describe('0.1.19 UX Adoption: details kinds, watchlist sync, modality, and playe
       const rail = created.find((e) => e['tagName'] === 'SBC-RECYCLER-RAIL');
       assert.ok(rail, 'Expected <sbc-recycler-rail> on /browse');
       const initialCount = Array.isArray(rail['items']) ? rail['items'].length : 0;
-      assert.ok(initialCount >= 100, `Expected >=100 default browse titles, got ${initialCount}`);
+      assert.ok(initialCount >= 25, `Expected >=25 authentic curated browse titles, got ${initialCount}`);
 
       const filterRows = created.filter((e) => e['className'] === 'bmsse-filter-row');
       assert.equal(filterRows.length, 2);
@@ -190,6 +190,9 @@ describe('0.1.19 UX Adoption: details kinds, watchlist sync, modality, and playe
       assert.ok(Array.isArray(rail['items']) && rail['items'].length > 0 && rail['items'].length < initialCount);
 
       clickHandlers.get(genreRow)?.(makePillClick({ category: 'all' }));
+      clickHandlers.get(scaleRow)?.(makePillClick({ scale: '108' }));
+      assert.equal(Array.isArray(rail['items']) ? rail['items'].length : 0, 108);
+
       clickHandlers.get(scaleRow)?.(makePillClick({ scale: '250' }));
       assert.equal(Array.isArray(rail['items']) ? rail['items'].length : 0, 250);
     } finally {
@@ -325,5 +328,140 @@ describe('0.1.19 UX Adoption: details kinds, watchlist sync, modality, and playe
     } finally {
       Reflect.deleteProperty(globalThis, 'document');
     }
+  });
+
+  it('preserves /live-tv nav highlight, skips playhead-only nav writes, and cleanly leaves player to /live-tv and /', async () => {
+    const navWrites: string[] = [];
+    let navPath = '/';
+    const navEl: Record<string, unknown> = {
+      setAttribute() {},
+      items: [],
+      profile: null,
+      collapsible: false,
+      get activePath() { return navPath; },
+      set activePath(v: string) { navWrites.push(v); navPath = v; },
+    };
+    const mountedChildren: Array<Record<string, unknown>> = [];
+    const viewHostAttrs = new Map<string, string>();
+    const viewHost = {
+      get innerHTML() { return ''; },
+      set innerHTML(_v: string) { mountedChildren.length = 0; },
+      setAttribute(k: string, v: string) { viewHostAttrs.set(k, v); },
+      getAttribute(k: string) { return viewHostAttrs.get(k) ?? ''; },
+      contains(n: unknown) { return mountedChildren.includes(n as Record<string, unknown>); },
+      appendChild(c: Record<string, unknown>) { mountedChildren.push(c); return c; },
+      querySelectorAll() { return []; },
+      querySelector(sel: string) {
+        const tag = sel.toUpperCase();
+        return mountedChildren.find((c) => c['tagName'] === tag) ?? null;
+      },
+    };
+    const fakeDoc = {
+      documentElement: { dataset: {} as Record<string, string>, dir: 'ltr', lang: 'en-US', setAttribute() {}, getAttribute() { return 'dark'; }, style: { setProperty() {} } },
+      querySelector() { return null; },
+      getElementById() { return null; },
+      createElement: (tag: string) => ({
+        tagName: tag.toUpperCase(),
+        setAttribute() {},
+        appendChild(c: unknown) { return c; },
+        addEventListener() {},
+        loadMedia: async () => {},
+        stop() {},
+      }),
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    const root = asHtmlElement({
+      innerHTML: '',
+      ownerDocument: fakeDoc,
+      appendChild(c: unknown) { return c; },
+      addEventListener() {},
+      removeEventListener() {},
+      querySelector(sel: string) {
+        if (sel === '#bmsse-nav') return navEl;
+        if (sel === '#bmsse-view') return viewHost;
+        return null;
+      },
+    });
+
+    Reflect.set(globalThis, 'document', fakeDoc);
+    try {
+      const unmount = mountMediaViews(app, root, { windowRef: null });
+      app.router.navigate('/live-tv');
+      assert.equal(navPath, '/live-tv');
+
+      await app.playNetworkUrl('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', {
+        title: 'Live Test Channel',
+        isLive: true,
+      });
+      assert.equal(navPath, '/live-tv', 'Live TV playback must keep Live TV & EPG highlighted');
+
+      const writesBeforeTicks = navWrites.length;
+      app.store.dispatch('PLAYBACK/POSITION', 12);
+      app.store.dispatch('PLAYBACK/POSITION', 13);
+      app.store.dispatch('PLAYBACK/POSITION', 14);
+      assert.equal(navWrites.length, writesBeforeTicks, 'Playhead-only ticks must not re-render shell nav');
+
+      app.router.navigate('/live-tv');
+      assert.ok(mountedChildren.some((c) => c['tagName'] === 'SBC-LIVE-TV-GUIDE'), 'Returning to /live-tv must mount <sbc-live-tv-guide>');
+      assert.equal(mountedChildren.filter((c) => c['className'] === 'bmsse-panel-header').length, 1);
+
+      app.router.navigate('/');
+      assert.ok(mountedChildren.some((c) => c['tagName'] === 'SBC-HERO'), 'Navigating to / from /live-tv must mount <sbc-hero>');
+
+      mountedChildren.length = 0;
+      CATALOG_VIEW_RENDERERS['details']?.({
+        app, view: 'details',
+        route: { path: '/items/ch-101', params: { id: 'ch-101' }, query: {}, matched: null },
+        state: app.store.getState(), viewHost: asHtmlElement(viewHost),
+      });
+      const liveDetails = mountedChildren.find((c) => c['tagName'] === 'SBC-CONTENT-DETAILS');
+      const liveItem = liveDetails?.['item'] as { title?: string; contentKind?: string } | undefined;
+      assert.equal(liveItem?.contentKind, 'live');
+      assert.ok(liveItem?.title && liveItem.title !== 'ch-101', 'Live details must resolve real channel name');
+
+      unmount();
+    } finally {
+      Reflect.deleteProperty(globalThis, 'document');
+    }
+  });
+
+  it('preserves authoritative live subtitleTracks=["off"] and authentic Sintel DASH stream in Jellyfin mode', async () => {
+    const sintelInfo = await app.backend.playback.resolvePlaybackInfo('feature-001');
+    assert.match(sintelInfo.streamUrl, /sintel\/dash\.mpd$/);
+    assert.equal(sintelInfo.format, 'dash');
+
+    await app.playNetworkUrl('https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8', {
+      title: 'OpenLive News 24',
+      isLive: true,
+    });
+    const livePb = app.playback.getState();
+    assert.deepEqual(livePb.subtitleTracks, ['off']);
+
+    const playerEl = asVideoPlayer({
+      playerState: { status: 'playing', positionSec: 2, durationSec: 0, audioTracks: ['Default'], subtitleTracks: ['off', 'en-US'] },
+      loadMedia: async () => {},
+    });
+    const viewHost = asHtmlElement({ contains: (n: unknown) => n === playerEl, setAttribute() {}, getAttribute() { return 'player'; } });
+    const ctx: PlayerMountContext = { el: playerEl, loadedStreamUrl: null };
+    renderActiveView({
+      app,
+      view: 'player',
+      route: { path: '/watch/ch-101', params: { id: 'ch-101' }, query: {}, matched: null },
+      state: app.store.getState(),
+      viewHost,
+      playerContext: ctx,
+    });
+    assert.deepEqual(playerEl.playerState.subtitleTracks, ['off']);
+
+    renderActiveView({
+      app,
+      view: 'player',
+      route: { path: '/watch/ch-101', params: { id: 'ch-101' }, query: {}, matched: null },
+      state: app.store.getState(),
+      viewHost,
+      playerContext: ctx,
+    });
+    assert.deepEqual(playerEl.playerState.subtitleTracks, ['off']);
   });
 });
