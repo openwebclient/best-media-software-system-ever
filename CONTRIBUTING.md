@@ -5,7 +5,7 @@
 **End-to-end onboarding for multi-target media composition — authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps), consuming `shared-browser-client-components@^0.1.15` (`@openwebclient/*`) from `npmjs.org`, GitHub Pages, and AWS CDK deployment.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![RFC Gate: v2.17 (42 Rules)](https://img.shields.io/badge/Standard-RFC%20v2.17%20(42%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
+[![RFC Gate: v2.32 (77 Rules)](https://img.shields.io/badge/Standard-RFC%20v2.32%20(77%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
 [![Live App](https://img.shields.io/badge/Demo-GitHub%20Pages%20Composer-22c55e.svg)](https://openwebclient.github.io/best-media-software-system-ever/)
 [![AWS CDK](https://img.shields.io/badge/AWS%20CDK-SPA%20%2B%20Unified%20Host-FF9900.svg)](#4-aws-onboarding--cdk-deployment)
 
@@ -36,10 +36,10 @@
 | :--- | :--- | :--- |
 | **Product Designer** | Zero overflow across `390px → 1920px`, crisp TV D-pad focus, cinema `<sbc-video-player>` HUD polish, and motion/RAM-gated hero previews. | Press `Shift+D` in the live app → toggle `Strict Binding`, test `TV 720p D-Pad`, scrub `0 → 1`, and click `Run 0→1 Sweep`. |
 | **Staff Engineer** | Maximum-strict TS authoring (JS + TS consumable), `<= 35.00 KB` gzip Smart TV shell (`34.86 KB` measured), `0` leaked listeners across 50 cycles, and clean DI boundaries. | `npm run typecheck && npm run lint && npm run bench:tv && npm run test:coverage:gate` |
-| **EM / PM** | Single-PR 7-platform delivery parity, ephemeral `/previews/pr-N/` QA URLs, and 1:1 `spec/product-spec.json` behavioral contract bindings. | Check PR preview URL + `npm run quality:check` + `npm run rfc:score` (`v2.17`, `42` rules). |
+| **EM / PM** | Single-PR 7-platform delivery parity, ephemeral `/previews/pr-N/` QA URLs, and 1:1 `spec/product-spec.json` behavioral contract bindings. | Check PR preview URL + `npm run quality:check` + `npm run rfc:score` (`v2.32`, `77` rules). |
 | **CTO** | Eliminating React/Vue rewrite cycles and backend lock-in via W3C Custom Elements, federated OIDC auth, and closed-loop post-deploy `version.json` live verification. | `npm run build:all-targets && npm run test:cdk` + post-merge live-origin verification. |
 | **Founder / CEO** | Shipping to 7 screens on a lean budget (`$0` GitHub Pages demo or zero-NAT AWS CDK OAC) with MIT IP ownership and dual Jellyfin/OTT monetization optionality. | `npm run build && npm run deploy:plan` + live GitHub Pages build. |
-| **Academic / CS Researcher** | Deterministic Display Matrix function `f(DeviceContext, ContainerDimensions, OverridePolicy)`, formal `v2.17` (`42`-rule) executable RFC scoring, and reproducible soak/WCAG/pixel-diff benchmarks. | `npm run bench:tv && npm run test:e2e && npm run rfc:score` |
+| **Academic / CS Researcher** | Deterministic Display Matrix function `f(DeviceContext, ContainerDimensions, OverridePolicy)`, formal `v2.32` (`77`-rule) executable RFC scoring, and reproducible soak/WCAG/pixel-diff benchmarks. | `npm run bench:tv && npm run test:e2e && npm run rfc:score` |
 
 ---
 
@@ -76,7 +76,7 @@ npm run quality:check
 npm run rfc:score
 ```
 
-- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.17`** (`42` rules, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
+- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.32`** (`77` rules, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
 
 ---
 
@@ -105,7 +105,7 @@ NPM_REGISTRY_URL=http://127.0.0.1:4873 npm run registry:sync
 
 ---
 
-## 3. Engineering & Composer Standards (`RFC-001`–`RFC-005`, Manifest `v2.17`)
+## 3. Engineering & Composer Standards (`RFC-001`–`RFC-005`, Manifest `v2.32`)
 
 - **Authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps):** Never use `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, or `@ts-nocheck`; emit standard ES modules (`dist-lib/` + `./legacy` ES2017) with `.d.ts` declarations so plain JS and strict TS consumers work seamlessly.
 - **Zero React and zero Vue:** Compose `sbc-*` Custom Elements directly via standard DOM APIs and `CustomEvent` listeners.
@@ -179,7 +179,7 @@ npm run quality:check
 npm run rfc:score
 ```
 
-- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.17`** (`42` rules, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
+- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.32`** (`77` rules, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
 
 Optional live/visual verification commands:
 
@@ -212,5 +212,5 @@ AI assistants are welcome under [**RFC-004 — AI Usage, Agentic Governance & Ve
 
 ## Where to Go Next
 
-- **Status:** You now have local setup, 6-role verification standards, AWS CDK deployment, and `v2.17` (`42`-rule) RFC compliance requirements.
+- **Status:** You now have local setup, 6-role verification standards, AWS CDK deployment, and `v2.32` (`77`-rule) RFC compliance requirements.
 - **Next Logical Steps:** [**📖 Back to README →**](./README.md) &nbsp;·&nbsp; [**🎬 Visual Demo & Boundary Proof (`DEMO.md`) →**](./DEMO.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🧪 Testing & CI Guide →**](./docs/how-to/testing-and-ci.md)
