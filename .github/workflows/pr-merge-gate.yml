@@ -23,4 +23,4 @@ jobs:
       build-command: npm run build && npm run build:legacy && npm run build:all-targets
       test-command: npm run test:coverage:gate
       extra-command: npm run test:e2e
-      gov-cli: npx build-once-gov
+      gov-cli: npx --yes @build-once-spa/governance@0.4.0
