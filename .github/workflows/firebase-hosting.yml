@@ -28,8 +28,8 @@ jobs:
       dist-dir: dist
       build-command: npm run build
       channel-id: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
-      deploy-cli: npx build-once-spa
-      gov-cli: npx build-once-gov
+      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.4.2
+      gov-cli: npx --yes @build-once-spa/governance@0.4.0
       verify-expect-selector: 'sbc-side-nav'
     secrets:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
