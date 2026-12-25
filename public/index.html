@@ -54,14 +54,16 @@
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         text-rendering: optimizeLegibility;
+        --bm-scrollbar-thumb: rgba(255, 255, 255, 0.18);
+        scrollbar-color: var(--bm-scrollbar-thumb) transparent;
         scrollbar-width: thin;
-        scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
         --bm-tint-060: rgba(255, 255, 255, 0.06);
         --bm-tint-080: rgba(255, 255, 255, 0.08);
       }
       :root[data-theme="light"] {
         color-scheme: light;
-        scrollbar-color: rgba(15, 23, 42, 0.24) transparent;
+        --bm-scrollbar-thumb: rgba(15, 23, 42, 0.24);
+        scrollbar-color: var(--bm-scrollbar-thumb) transparent;
         --sbc-canvas: #f8fafc !important;
         --sbc-canvas-gradient: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%) !important;
         --sbc-surface: #ffffff !important;

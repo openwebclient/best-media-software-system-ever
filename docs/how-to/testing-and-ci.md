@@ -27,8 +27,9 @@
 | `npm run build:all-targets` | Composes all 7 platform releases into `dist/targets/<target>/` (including Tizen & webOS manifests) |
 | `npm run quality:check` | Enforces `.github/PULL_REQUEST_TEMPLATE.md` contract via `@build-once-spa/deploy-cli` |
 | `npm run bench:tv` | Verifies composer `dist-lib/` `<= 30 KB` gzipped (**24.60 KB** measured) & `0` leaked listeners/plugins across 50 boot+route cycles |
-| `npm test` | Runs all 68 unit, SSR/hydration, DI integration, cross-repo Security Plane wire integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, and pixel-diff Chromium E2E suites |
-| `npm run test:coverage:gate` | Enforces RFC-001 §10.4 coverage safety floors (`lines >= 80%`, `branches >= 75%`, `functions >= 80%`) across `src/**` |
+| `npm test` | Runs all unit, SSR/hydration, DI integration, cross-repo Security Plane wire integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, production-fidelity, and pixel-diff Chromium E2E suites (`src/**/__tests__/*.test.ts` + `tests/*.test.ts`) |
+| `npm run test:coverage:gate` | Runs every non-E2E suite (unit, integration, CDK synthesis, token invariants, and the `tests/testGateManifest.test.ts` drift guard) and enforces RFC-001 §10.4 coverage safety floors (`lines >= 80%`, `branches >= 75%`, `functions >= 80%`) across `src/**` |
+| `npm run test:e2e` | Builds `dist/` and runs the dedicated browser/visual E2E suites (`tests/e2eVisual.test.ts`, `tests/liveEdge.test.ts`, `tests/ssrChromiumHydration.test.ts`) plus the in-process production-fidelity gate (`tests/interactiveE2e.test.ts`) |
 | `npm run test:jellyfin-live` | Runs the live Jellyfin REST + `/socket` integration suite (auto-uses local wire server or `JELLYFIN_LIVE_URL` Docker server) |
 | `npm run dev:edge` | Serves composed `dist/` via `build-once-spa-platform` local CloudFront + S3 edge simulator |
 | `npm run serve:ssr` | Launches the reference Node SSR server serving SEO-indexed HTML + `dist/` assets for `/`, `/items/:id`, and `/watch/:id` |
@@ -56,4 +57,5 @@
 
 - **Reusable GitHub Actions Workflow:** `.github/workflows/preview-release.yml` calls `build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` for ephemeral per-PR HTTPS previews, live smoke verification, and immutable release promotion.
 - **PR & `main` Merge Gate:** `.github/workflows/pr-merge-gate.yml` + `.github/rulesets/main-branch-protection.json` + `.github/CODEOWNERS` reject PRs and merges to `main` if strict TS, RFC-001 §7.5 AST lint, `test:coverage:gate` (`80/75/80`), `build:all-targets`, `test:e2e`, or PR template quality sections fail.
+- **Test Classification Drift Guard:** Every top-level `tests/*.test.ts` file must be listed exactly once in either `test:coverage:gate` (non-E2E) or `test:e2e` (browser/visual/production-fidelity E2E) in `package.json`. `tests/testGateManifest.test.ts` fails fast when a new test file is added to `npm test` without classifying it, or when a gate/e2e entry points at a missing file.
 - **RFC-001 Static Audit:** Verifies `<= 150 LOC` per non-test source file, barrel `index.ts` files, zero sibling shims, zero `: any` / `@ts-*` suppressions, §7.5 contract JSDoc + semantic spacing, selector-only reads, and zero `navigator.userAgent` leaks in views or controllers.
