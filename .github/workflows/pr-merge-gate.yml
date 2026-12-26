@@ -20,7 +20,10 @@ jobs:
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-pr-merge-gate.yml@main
     with:
       config-path: build-once-spa.config.ts
-      build-command: npm run build && npm run build:legacy && npm run build:all-targets
-      test-command: npm run test:coverage:gate
-      extra-command: npm run test:e2e
+      # Build-once: typecheck emits dist-lib once; build:ci emits legacy + all targets + desktop dist once; run-only gates reuse outputs.
+      typecheck-command: npm run typecheck
+      lint-command: npm run lint
+      build-command: npm run build:ci
+      test-command: npm run test:coverage:gate:run
+      extra-command: npm run test:e2e:run
       gov-cli: npx --yes @build-once-spa/governance@0.4.0

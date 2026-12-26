@@ -20,7 +20,8 @@ jobs:
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main
     with:
       app_name: best-media-software-system-ever
-      build_command: npm run build
+      # npm test emits dist-lib; compose:desktop:run reuses it instead of rebuilding.
+      build_command: npm run compose:desktop:run
       test_command: npm test
       dist_dir: dist
       spa_bucket_name: ${{ vars.SPA_BUCKET_NAME || 'unconfigured' }}
