@@ -1,4 +1,4 @@
-name: Deploy Live SPA to GCP Firebase Hosting (Spark + Keyless WIF)
+name: Deploy Media Streaming App to GCP Firebase Hosting (Spark + Keyless WIF)
 
 on:
   push:

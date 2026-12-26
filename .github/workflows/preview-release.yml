@@ -1,4 +1,4 @@
-name: Composed Media App Preview & Release
+name: Composed Media App Preview & Release (Optional AWS S3/CloudFront)
 
 on:
   pull_request:

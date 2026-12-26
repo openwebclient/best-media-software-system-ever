@@ -1,4 +1,4 @@
-name: Deploy Live SPA to GitHub Pages
+name: Deploy Media Streaming App to GitHub Pages
 
 on:
   push:
