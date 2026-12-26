@@ -30,9 +30,40 @@
 | `npm test` | Runs all unit, SSR/hydration, DI integration, cross-repo Security Plane wire integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, production-fidelity, and pixel-diff Chromium E2E suites (`src/**/__tests__/*.test.ts` + `tests/*.test.ts`) |
 | `npm run test:coverage:gate` | Runs every non-E2E suite (unit, integration, CDK synthesis, token invariants, and the `tests/testGateManifest.test.ts` drift guard) and enforces RFC-001 §10.4 coverage safety floors (`lines >= 80%`, `branches >= 75%`, `functions >= 80%`) across `src/**` |
 | `npm run test:e2e` | Builds `dist/` and runs the dedicated browser/visual E2E suites (`tests/e2eVisual.test.ts`, `tests/liveEdge.test.ts`, `tests/ssrChromiumHydration.test.ts`) plus the in-process production-fidelity gate (`tests/interactiveE2e.test.ts`) |
+| `npm run build:ci` | CI build-once step: emits ES2017 legacy + all 7 targets + desktop `dist/` reusing the `dist-lib/` emitted by `typecheck` |
+| `npm run test:coverage:gate:run` / `npm run test:e2e:run` | Run-only coverage gate / E2E suites against existing build artifacts (no rebuild) |
+| `npm run verify:ci` | One-command local reproduction of the build-once merge-gate sequence |
 | `npm run test:jellyfin-live` | Runs the live Jellyfin REST + `/socket` integration suite (auto-uses local wire server or `JELLYFIN_LIVE_URL` Docker server) |
 | `npm run dev:edge` | Serves composed `dist/` via `build-once-spa-platform` local CloudFront + S3 edge simulator |
 | `npm run serve:ssr` | Launches the reference Node SSR server serving SEO-indexed HTML + `dist/` assets for `/`, `/items/:id`, and `/watch/:id` |
+
+
+## Merge-Gate Build-Once Contract
+
+`.github/workflows/pr-merge-gate.yml` keeps the required `merge-gate / typecheck-lint-test-and-pr-gate` check and compiles/builds once per job:
+
+| Merge-gate step | Command | What it does / consumes |
+| :--- | :--- | :--- |
+| Typecheck + emit | `npm run typecheck` | `tsc` emits `dist-lib/` once, then no-emit checks `tsconfig.infra.json` + `tsconfig.test.json`. |
+| Lint | `npm run lint` | RFC-001 AST lint (`0 any`, `0 @ts-*`). |
+| Build once | `npm run build:ci` | `build:legacy:run` -> `dist-legacy/`, `compose:all:run` -> `dist/targets/<target>/`, `compose:desktop:run` -> `dist/`; no repeated `build:lib`. |
+| Coverage gate | `npm run test:coverage:gate:run` | Reuses `dist-lib/`/`dist/`; full non-E2E suites + `testGateManifest` drift guard + 80/75/80 floors. |
+| E2E | `npm run test:e2e:run` | Reuses `dist/` + `dist-lib/`; Chromium E2E, SSR hydration, live edge, production fidelity. |
+| Quality + PR gate | reusable defaults | Unchanged, fail-closed. |
+
+- **Release Jellyfin drop-in:** `typecheck` emits `dist-lib/`, then `package:jellyfin-dropin:run` reuses it instead of calling `build:lib` again.
+- **Preview/release (dormant AWS caller):** `preview-release.yml` keeps `test_command: npm test` (which emits `dist-lib/`) and uses `build_command: npm run compose:desktop:run` to reuse that emit when AWS vars are configured.
+- **Local convenience scripts** stay self-building (`build`, `build:legacy`, `build:all-targets`, `test:coverage:gate`, `test:e2e`, `package:jellyfin-dropin`).
+- **Deferred:** TypeScript project references/incremental caching and parallel package builds remain deferred (cold clean CI, emit/declaration parity risk, stale cache invalidation); no cache is persisted across jobs/commits.
+
+### Evidence
+
+- Baseline runs on `7e069a7`: merge gate `51864341444` ran `npm run typecheck` (`tsc` emit) then `build && build:legacy && build:all-targets` (two more `build:lib`/`tsc` + two desktop/all compose cycles) then `test:coverage:gate` (`build:lib` again) and `test:e2e` (`build`/`build:lib` + desktop compose again) — 5 `build:lib` cycles + 2 desktop composes. Firebase `51864341465` and Pages `51864340445` each build once; preview `51864341434` skipped (dormant AWS vars).
+- After change: `tsc` emits once; `build:ci` does legacy + all-targets + desktop; coverage/E2E are run-only. Local `npm run verify:ci` result is recorded on PR #70's evidence; exact-SHA CI timing is recorded on the PR run.
+
+### Rollback path
+
+Revert `.github/workflows/pr-merge-gate.yml` to `build-command: npm run build && npm run build:legacy && npm run build:all-targets`, `test-command: npm run test:coverage:gate`, `extra-command: npm run test:e2e`; revert `release-jellyfin-dropin.yml`/`preview-release.yml` single lines and remove the additive `*:run`/`build:ci`/`verify:ci` scripts + this section. No caches to purge.
 
 ---
 
