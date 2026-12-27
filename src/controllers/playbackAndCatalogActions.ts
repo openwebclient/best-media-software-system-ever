@@ -82,6 +82,8 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
       const q = audioQueue.enqueue({ ...item }, { playNow: true });
       track('audio:play', { itemId: item.id });
       announcer.announce(`Playing audio ${item.title}`);
+      store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
+      notify(`Now playing audio: ${item.title}`);
       return q;
     }
 

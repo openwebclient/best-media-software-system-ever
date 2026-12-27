@@ -43,5 +43,9 @@ describe('detailsPayload unit tests', () => {
     assert.equal(live.contentKind, 'live');
     assert.equal(live.breadcrumbs?.[1]?.path, '/live-tv');
     assert.equal(live.liveSchedule?.length, 2);
+
+    const audio = buildComposerDetailsItem({ id: 'concert-01', title: 'Retrovision — Pour Quoi Royale', kind: 'AUDIO', libraryId: 'lib-music' }, false);
+    assert.equal(audio.contentKind, 'audio');
+    assert.equal(audio.breadcrumbs?.[1]?.path, '/library/lib-music');
   });
 });
