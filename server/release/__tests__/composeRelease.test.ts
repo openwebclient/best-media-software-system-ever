@@ -27,6 +27,10 @@ describe('composeTargetRelease unit tests', () => {
       assert.ok(files.includes('index.html'));
       assert.ok(files.includes('version.json'));
       assert.ok(files.includes('sw.js'));
+      assert.ok(files.includes('browserEntry.js'));
+      assert.ok(files.some((f) => /^browserEntry\.[a-f0-9]{8}\.js$/.test(f)));
+      const splitChunks = files.filter((f) => f.endsWith('.js') && f !== 'sw.js' && f !== 'openclient-config.js' && f !== 'browserEntry.js' && !/^browserEntry\.[a-f0-9]{8}\.js$/.test(f));
+      assert.ok(splitChunks.length >= 1, `Expected split route chunks alongside browserEntry, got ${files.join(', ')}`);
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }

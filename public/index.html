@@ -242,6 +242,69 @@
       @media (forced-colors: active) {
         :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
       }
+      sbc-side-nav:not(:defined),
+      sbc-hero:not(:defined),
+      sbc-hero-carousel:not(:defined),
+      sbc-carousel:not(:defined),
+      sbc-recycler-rail:not(:defined),
+      sbc-persona-lens:not(:defined),
+      sbc-guided-tour:not(:defined),
+      sbc-glossary-panel:not(:defined),
+      sbc-notification-center:not(:defined),
+      sbc-audio-mini-player:not(:defined),
+      sbc-layout-inspector:not(:defined),
+      sbc-devtools-overlay:not(:defined),
+      sbc-video-player:not(:defined),
+      sbc-content-details:not(:defined),
+      sbc-search-view:not(:defined) {
+        display: block;
+        visibility: hidden;
+      }
+      sbc-hero:not(:defined),
+      sbc-hero-carousel:not(:defined) {
+        min-height: clamp(280px, 42vw, 520px);
+      }
+      @keyframes bmsseBootReveal {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      @keyframes bmsseBootPulse {
+        0%, 100% { opacity: 0.45; transform: scale(0.96); }
+        50% { opacity: 1; transform: scale(1); }
+      }
+      .bmsse-boot-shell {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.75rem;
+        padding: 1.5rem;
+        background: var(--sbc-canvas, #0b0c10);
+        background-image: var(--sbc-canvas-gradient, linear-gradient(180deg, #0b0c10 0%, #0e1017 100%));
+        color: var(--sbc-text-muted, #94a3b8);
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        opacity: 0;
+        animation-name: bmsseBootReveal;
+        animation-duration: 160ms;
+        animation-timing-function: ease-out;
+        animation-delay: 180ms;
+        animation-fill-mode: forwards;
+      }
+      .bmsse-boot-indicator {
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        border: 2px solid var(--sbc-border, var(--bm-tint-080));
+        border-top-color: var(--sbc-primary, #e50914);
+        animation: bmsseBootPulse 900ms ease-in-out infinite;
+      }
+      .bmsse-boot-label {
+        color: var(--sbc-text, #f5f7fa);
+      }
       @media (prefers-reduced-motion: reduce) {
         :root {
           --sbc-duration-fast: 0ms !important;
@@ -249,11 +312,23 @@
           --sbc-duration-slow: 0ms !important;
         }
         *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+        .bmsse-boot-shell {
+          animation-name: bmsseBootReveal !important;
+          animation-duration: 0.01ms !important;
+          animation-timing-function: linear !important;
+          animation-delay: 180ms !important;
+          animation-fill-mode: forwards !important;
+        }
       }
     </style>
   </head>
   <body>
-    <div id="app">Loading OpenClient Media...</div>
+    <div id="app">
+      <div class="bmsse-boot-shell" role="status" aria-label="Starting OpenClient Media">
+        <div class="bmsse-boot-indicator" aria-hidden="true"></div>
+        <span class="bmsse-boot-label">OpenClient Media</span>
+      </div>
+    </div>
     <script type="application/json" id="bmsse-surface-data">
       {
         "personaEntries": [
@@ -431,20 +506,32 @@
     </script>
     <script>
       (function () {
+        var resolveAsset = typeof window.__BUILD_ONCE_RESOLVE_ASSET__ === 'function'
+          ? window.__BUILD_ONCE_RESOLVE_ASSET__
+          : function (assetPath) { return './' + assetPath.replace(/^\/+/, ''); };
+        var entryUrl = resolveAsset('browserEntry.js');
+
+        if (document.head) {
+          var preload = document.createElement('link');
+          preload.rel = 'modulepreload';
+          preload.href = entryUrl;
+          document.head.appendChild(preload);
+        }
+
         function bootEntry() {
           var s = document.createElement('script');
           s.type = 'module';
-          s.src = window.__BUILD_ONCE_RESOLVE_ASSET__('browserEntry.js');
+          s.src = entryUrl;
           document.body.appendChild(s);
         }
 
         var shakaScript = document.createElement('script');
         shakaScript.async = true;
-        shakaScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('vendor/shaka-player/shaka-player.compiled.js');
+        shakaScript.src = resolveAsset('vendor/shaka-player/shaka-player.compiled.js');
         document.body.appendChild(shakaScript);
 
         var configScript = document.createElement('script');
-        configScript.src = window.__BUILD_ONCE_RESOLVE_ASSET__('openclient-config.js');
+        configScript.src = resolveAsset('openclient-config.js');
         configScript.onload = bootEntry;
         configScript.onerror = bootEntry;
         document.body.appendChild(configScript);
