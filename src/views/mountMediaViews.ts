@@ -50,8 +50,8 @@ export function mountMediaViews(
     ? sbc.bindInputModalityDom({ targetDocument: doc, inputManager: app.inputManager, eventBus: app.eventBus })
     : null;
   const notificationAutoDismiss = createNotificationAutoDismiss({
-    timeoutMs: app.notificationAutoDismissMs,
-    dispatch: (id) => { app.store.dispatch('NOTIFICATION/DISMISS', id); },
+    ms: app.notificationAutoDismissMs,
+    dismiss: (id) => { app.store.dispatch('NOTIFICATION/DISMISS', id); },
   });
   const getMem = () => ({ ...sbc.getComponentMemoryStats(), ...sbc.getDefaultViewportReclaimer().getStats() });
   const opsSignals = createComposerOpsSignals(APP_ID, app, rootContainer);

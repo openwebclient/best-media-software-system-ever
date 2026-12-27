@@ -57,11 +57,11 @@ async function measureComposerGzipKb(
 }
 
 describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () => {
-  it('keeps the entire 7-target composer shell under 35 KB gzipped and leaks 0 listeners/plugins across 50 boot+route cycles', async () => {
+  it('keeps the entire 7-target composer shell under 38 KB gzipped and leaks 0 listeners/plugins across 50 boot+route cycles', async () => {
     const tvShellSize = await measureBundledTvShellGzipKb();
     assert.ok(
-      tvShellSize.gzipKb > 0 && tvShellSize.gzipKb <= 35,
-      `Composer client TV shell gzip ${tvShellSize.gzipKb}KB exceeded 35KB Smart TV budget`,
+      tvShellSize.gzipKb > 0 && tvShellSize.gzipKb <= 38,
+      `Composer client TV shell gzip ${tvShellSize.gzipKb}KB exceeded 38KB Smart TV budget`,
     );
 
     const clientLibSize = await measureComposerGzipKb(

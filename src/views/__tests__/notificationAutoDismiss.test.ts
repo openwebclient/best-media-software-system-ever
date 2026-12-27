@@ -20,7 +20,7 @@ describe('notificationAutoDismiss', () => {
 
   it('dispatches dismiss after the configured timeout without resetting on repeated syncs', async () => {
     const dismissed: string[] = [];
-    const ctl = createNotificationAutoDismiss({ timeoutMs: 15, dispatch: (id) => dismissed.push(id) });
+    const ctl = createNotificationAutoDismiss({ ms: 15, dismiss: (id) => dismissed.push(id) });
     ctl.sync([{ id: 'n-1' }, { id: 'n-2' }]);
     await wait(7);
     ctl.sync([{ id: 'n-1' }, { id: 'n-2' }]);
@@ -31,19 +31,19 @@ describe('notificationAutoDismiss', () => {
 
   it('clears timers for removed notifications, respects 0, and destroys cleanly', async () => {
     const dismissed: string[] = [];
-    const ctl = createNotificationAutoDismiss({ timeoutMs: 12, dispatch: (id) => dismissed.push(id) });
+    const ctl = createNotificationAutoDismiss({ ms: 12, dismiss: (id) => dismissed.push(id) });
     ctl.sync([{ id: 'keep' }, { id: 'removed' }]);
     ctl.sync([{ id: 'keep' }]);
     await wait(25);
     assert.deepEqual(dismissed, ['keep']);
 
-    const disabled = createNotificationAutoDismiss({ timeoutMs: 0, dispatch: (id) => dismissed.push(id) });
+    const disabled = createNotificationAutoDismiss({ ms: 0, dismiss: (id) => dismissed.push(id) });
     disabled.sync([{ id: 'pinned' }]);
     await wait(20);
     assert.deepEqual(dismissed, ['keep']);
     disabled.destroy();
 
-    const cleaned = createNotificationAutoDismiss({ timeoutMs: 12, dispatch: (id) => dismissed.push(id) });
+    const cleaned = createNotificationAutoDismiss({ ms: 12, dismiss: (id) => dismissed.push(id) });
     cleaned.sync([{ id: 'gone' }]);
     cleaned.destroy();
     await wait(25);
