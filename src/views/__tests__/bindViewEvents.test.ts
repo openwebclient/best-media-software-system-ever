@@ -121,6 +121,14 @@ describe('bindViewEvents', () => {
     await new Promise((resolve) => setTimeout(resolve, 25));
     assert.equal(app.router.getCurrent().path, '/player/ep-201');
 
+    const scifi = await app.backend.catalog.getItemDetails('scifi-008');
+    const firstScifiEpisode = scifi?.episodes?.[0];
+    assert.ok(scifi && firstScifiEpisode);
+    app.router.navigate('/details/scifi-008');
+    await root.dispatch('sbc-select-episode', { item: scifi, episode: firstScifiEpisode });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(app.router.getCurrent().path, '/player/scifi-008-s1e1');
+
     unbind();
     for (const set of root.listeners.values()) assert.equal(set.size, 0);
   });
