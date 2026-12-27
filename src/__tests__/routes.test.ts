@@ -8,6 +8,8 @@ describe('APP_ROUTES and buildNavItems', () => {
     assert.ok(APP_ROUTES.some((r) => r.path === '/library/:id' && r.view === 'library' && typeof r.render === 'function'));
     assert.ok(APP_ROUTES.some((r) => r.path === '/details/:id' && r.view === 'details' && typeof r.render === 'function'));
     assert.ok(APP_ROUTES.some((r) => r.path === '/player/:id' && r.view === 'player' && typeof r.render === 'function'));
+    assert.ok(APP_ROUTES.some((r) => r.path === '/watch/:id' && r.view === 'player' && typeof r.render === 'function'));
+    assert.ok(APP_ROUTES.some((r) => r.path === '/live-tv' && r.view === 'live-tv' && typeof r.render === 'function'));
     assert.ok(APP_ROUTES.some((r) => r.path === '*' && r.view === 'error' && typeof r.render === 'function'));
   });
 

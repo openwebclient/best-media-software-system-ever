@@ -109,10 +109,9 @@ function createMockMountHost() {
     removeEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
       if (fn) winListeners.get(type)?.delete(fn);
     },
-    dispatch(type: string, event: { key: string; keyCode: number }) {
+    dispatch(type: string, event: Record<string, unknown> = {}) {
       const synthetic = new Event(type);
-      Reflect.set(synthetic, 'key', event.key);
-      Reflect.set(synthetic, 'keyCode', event.keyCode);
+      for (const [key, value] of Object.entries(event)) Reflect.set(synthetic, key, value);
       for (const fn of winListeners.get(type) ?? []) {
         if (typeof fn === 'function') fn(synthetic);
         else fn.handleEvent(synthetic);
@@ -130,8 +129,13 @@ describe('mountMediaViews', () => {
     assert.throws(() => mountMediaViews(app, null), /root DOM container/);
   });
 
-  it('should mount shell chrome, sync RTL/diagnostics, handle remote keys, and clean up symmetrically', async () => {
-    const app = createMediaApp({ targetConfig: createTargetConfigFixture(), backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }) });
+  it('should mount shell chrome, sync RTL/diagnostics, handle remote keys, resolve pageshow, and clean up symmetrically', async () => {
+    const runtime = { location: { protocol: 'https:', pathname: '/' } };
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+      runtimeGlobal: runtime,
+    });
     await app.boot();
 
     const { doc, root, slots, windowRef } = createMockMountHost();
@@ -164,8 +168,18 @@ describe('mountMediaViews', () => {
       assert.equal(doc.documentElement.dir, 'rtl');
       assert.equal(doc.documentElement.lang, 'ar-SA');
 
+      runtime.location.pathname = '/live-tv';
+      windowRef.dispatch('pageshow');
+      assert.equal(nav.activePath, '/live-tv');
+      const pageshowDiag = assertRecord(JSON.parse(String(slots['#diagnostics']?.textContent ?? '')));
+      assert.equal(pageshowDiag['route'], '/live-tv');
+
       unmount();
       assert.equal(windowRef.listeners.get('keydown')?.size ?? 0, 0);
+      assert.equal(windowRef.listeners.get('pageshow')?.size ?? 0, 0);
+      runtime.location.pathname = '/browse';
+      app.router.resolveCurrent();
+      assert.equal(nav.activePath, '/live-tv');
     } finally {
       Reflect.deleteProperty(globalThis, 'document');
       Reflect.deleteProperty(globalThis, '__OPENCLIENT_AUTOMATION__');

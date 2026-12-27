@@ -95,6 +95,7 @@
     "verify:ci": "npm run typecheck && npm run lint && npm run build:ci && npm run test:coverage:gate:run && npm run test:e2e:run"
   },
   "dependencies": {
+    "@build-once-spa/client-router": "^0.1.0",
     "@build-once-spa/runtime-base-path": "^0.1.2",
     "shared-browser-client-components": "^0.1.23"
   },

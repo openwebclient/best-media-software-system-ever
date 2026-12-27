@@ -1,8 +1,6 @@
 export {
-  initAppRouter,
   initDeviceInfo,
   initRuntimeBasePath,
-  type InitAppRouterOptions,
   type InitDeviceInfoOptions,
   type InitRuntimeBasePathOptions,
 } from './initDeviceInfo.ts';

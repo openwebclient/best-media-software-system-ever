@@ -1,5 +1,6 @@
+import type { ClientRouter } from '@build-once-spa/client-router';
 import type {
-  AccessibilityAnnouncer, ClientRouter, ConsentManager, DeepLinkCoordinator, DeviceContext, EventBus, FeatureFlags,
+  AccessibilityAnnouncer, ConsentManager, DeepLinkCoordinator, DeviceContext, EventBus, FeatureFlags,
   I18nInstance, IapBillingAdapter, InputManager, MediaEpisode, MediaItem, PageStateSaver, PersistedStorage,
   PlaybackEngine, PlaybackInfoResult, PluginRegistry, ProfileRecord, PwaManager, ReactiveStore, SeoMetadataManager,
   ServerRegistry, TelemetryPipeline, ThemeManager, TtsEngine, createAdBreakManager, createAudioQueue,

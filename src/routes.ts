@@ -1,4 +1,4 @@
-import type { RouteDefinition } from 'shared-browser-client-components';
+import type { RouteDefinition } from '@build-once-spa/client-router';
 import type { ViewRendererContext } from './views/renderers/rendererPrimitives.ts';
 import {
   renderAdminView, renderAuthView, renderBrowseView, renderCalendarView, renderCastView,
@@ -36,6 +36,7 @@ export const APP_ROUTES: ReadonlyArray<ComposerRouteDefinition> = Object.freeze(
   { path: '/library/:id', view: 'library', render: renderLibraryView },
   { path: '/details/:id', view: 'details', render: renderDetailsView },
   { path: '/player/:id', view: 'player', render: renderPlayerView },
+  { path: '/watch/:id', view: 'player', render: renderPlayerView },
   { path: '/open-media', view: 'open-media', render: renderOpenMediaView },
   { path: '/comics', view: 'comics', render: renderComicsView },
   { path: '/live-tv', view: 'live-tv', render: renderLiveTvView },
