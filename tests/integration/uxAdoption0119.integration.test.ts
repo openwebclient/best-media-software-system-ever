@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
-import { createMediaApp } from '#src/createMediaApp';
+import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord } from '#test-fixtures';
 import type { ComposerApp } from '#types';
-import { bindViewEvents } from '../../src/views/bindViewEvents.ts';
-import { mountMediaViews } from '../../src/views/mountMediaViews.ts';
-import { renderLibraryView } from '../../src/views/routes/libraryView.ts';
+import { bindViewEvents } from '../../src/app/controllers/bindViewEvents.ts';
+import { mountMediaViews } from '../../src/app/shell/mountMediaViews.ts';
+import { renderLibraryView } from '../../src/routes/library/libraryView.ts';
 
 function isHtmlElement(v: unknown): v is HTMLElement {
   return isRecord(v);

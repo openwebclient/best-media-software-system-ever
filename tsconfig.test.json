@@ -6,8 +6,15 @@
   },
   "include": [
     "src/**/__tests__/**/*.ts",
+    "server/**/__tests__/**/*.ts",
     "scripts/**/*.ts",
     "tests/**/*.ts"
   ],
-  "exclude": ["node_modules", "dist", "dist-lib", "dist-legacy", "cdk.out"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "dist-lib",
+    "dist-legacy",
+    "cdk.out"
+  ]
 }

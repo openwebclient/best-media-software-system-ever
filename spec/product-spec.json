@@ -8,7 +8,7 @@
       "category": "interaction",
       "surface": "shell-keyboard-lrud",
       "promise": "Global keyboard/LRUD listeners resolve Shadow DOM composedPath()[0] so typing in Shadow DOM inputs never triggers DevTools, Back navigation, or spatial focus steal.",
-      "testFile": "src/views/__tests__/eventBinder.test.ts",
+      "testFile": "src/app/controllers/__tests__/eventBinder.test.ts",
       "testTag": "[SPEC-INT-001]"
     },
     {
@@ -16,7 +16,7 @@
       "category": "interaction",
       "surface": "search-and-reader-views",
       "promise": "Search, Comics, and Live TV views reuse their mounted component across store updates so search input focus and reader/M3U state are never destroyed mid-interaction.",
-      "testFile": "src/views/__tests__/renderActiveView.test.ts",
+      "testFile": "src/app/shell/__tests__/renderActiveView.test.ts",
       "testTag": "[SPEC-INT-002]"
     },
     {
@@ -24,7 +24,7 @@
       "category": "visual",
       "surface": "photos-and-media-views",
       "promise": "Media views never reference dead example.com placeholder URLs and expose Comics & Manga and Sign In routes in primary navigation.",
-      "testFile": "src/views/routes/__tests__/photosView.test.ts",
+      "testFile": "src/routes/photos/__tests__/photosView.test.ts",
       "testTag": "[SPEC-VIS-001]"
     },
     {
@@ -32,7 +32,7 @@
       "category": "layout",
       "surface": "display-matrix-container-binding",
       "promise": "Shell layout deterministically tracks (DeviceContext x ContainerDimensions) bidirectionally across 1280px <-> 390px <-> 768px <-> 1440px with toggleable strictBinding, explicit ?layout/overrideMode and continuous 0..1 layoutScale overrides, and zero listener leaks.",
-      "testFile": "src/views/__tests__/displayMatrix.test.ts",
+      "testFile": "src/app/theme/__tests__/displayMatrix.test.ts",
       "testTag": "[SPEC-LAY-001]"
     },
     {
@@ -48,7 +48,7 @@
       "category": "layout",
       "surface": "shared-layout-inspector",
       "promise": "Shared <sbc-layout-inspector> (opened from <sbc-side-nav> Lab utility menu) provides Strict Binding toggle, 7 DeviceContext presets including tv-720p D-Pad, exact WxH + Rotate + 0..1 scrub bar, continuous 0->1 containment sweep, and Escape dismissal without leaking listeners or bloating the <=38KB TV shell.",
-      "testFile": "src/views/__tests__/displayMatrix.test.ts",
+      "testFile": "src/app/theme/__tests__/displayMatrix.test.ts",
       "testTag": "[SPEC-LAY-002]"
     },
     {
@@ -56,7 +56,7 @@
       "category": "media",
       "surface": "gated-hero-preview",
       "promise": "Muted hero preview video is strictly gated on !prefersReducedMotion && !lowMemoryMode && !saveData && clientClass !== 'tv' and releases <video> cleanly on route change and unmount.",
-      "testFile": "src/views/__tests__/renderActiveView.test.ts",
+      "testFile": "src/app/shell/__tests__/renderActiveView.test.ts",
       "testTag": "[SPEC-MED-001]"
     },
     {

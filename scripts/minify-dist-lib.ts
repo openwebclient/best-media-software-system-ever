@@ -17,7 +17,7 @@ async function collectJsFiles(dir: string, out: string[] = []): Promise<string[]
 
 /** Minifies a compiled ESM JavaScript module using `rolldown/utils` `minifySync` while preserving exports. */
 export function minifyDistLibCode(source: string, fileName = 'module.js'): string {
-  const result = minifySync(fileName, source, { compress: true, mangle: false });
+  const result = minifySync(fileName, source, { compress: true, mangle: true });
   if (result.errors.length > 0) {
     const messages = result.errors.map((e) => e.message).join('; ');
     throw new Error(`minifySync failed for ${fileName}: ${messages}`);

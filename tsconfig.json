@@ -3,8 +3,12 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "rootDir": "src",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "rootDir": ".",
     "outDir": "dist-lib",
     "declaration": true,
     "declarationMap": true,
@@ -24,8 +28,19 @@
     "noFallthroughCasesInSwitch": true,
     "rewriteRelativeImportExtensions": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src/**/*.ts"],
-  "exclude": ["src/**/__tests__/**", "node_modules", "dist", "dist-lib"]
+  "include": [
+    "src/**/*.ts",
+    "server/**/*.ts"
+  ],
+  "exclude": [
+    "src/**/__tests__/**",
+    "server/**/__tests__/**",
+    "node_modules",
+    "dist",
+    "dist-lib"
+  ]
 }

@@ -8,9 +8,9 @@ import {
   createServerRegistry,
 } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from "#test-fixtures";
-import { createMediaApp } from "#src/createMediaApp";
+import { createMediaApp } from "#app/createMediaApp";
 import { selectCatalogState } from "#selectors";
-import { bindViewEvents } from "#views/bindViewEvents";
+import { bindViewEvents } from "#app/controllers/bindViewEvents";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createInMemoryBackendAdapter, DEFAULT_LIVE_CHANNELS } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from "#test-fixtures";
-import { createMediaApp } from "#dist-lib/createMediaApp";
+import { createMediaApp } from "#dist-lib/app/createMediaApp";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");

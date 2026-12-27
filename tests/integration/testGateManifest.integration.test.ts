@@ -54,7 +54,7 @@ const gatePatterns = coverageGatePatterns(scripts[GATE_SCRIPT] ?? '');
 const e2e = e2ePatterns(scripts[E2E_SCRIPT] ?? '');
 const integrationTests = listTests('tests/integration');
 const e2eTests = listTests('tests/e2e');
-const allSourceTests = [...listTests('src'), ...listTests('scripts'), ...listTests('infra')];
+const allSourceTests = [...listTests('src'), ...listTests('server'), ...listTests('scripts'), ...listTests('infra')];
 
 describe('merge-gate test manifest (npm test vs coverage gate + e2e)', () => {
   it('should classify every tests/ file under integration or e2e exactly once', () => {
@@ -72,9 +72,9 @@ describe('merge-gate test manifest (npm test vs coverage gate + e2e)', () => {
     assert.deepEqual(inE2e.sort(), e2eTests.sort());
   });
 
-  it('should keep every src/**, scripts/**, and infra/** unit test covered by the coverage gate', () => {
+  it('should keep every src/**, server/**, scripts/**, and infra/** unit test covered by the coverage gate', () => {
     const uncovered = allSourceTests.filter((file) => !gatePatterns.some((pattern) => matchesPattern(file, pattern)));
-    assert.deepEqual(uncovered, [], 'all src, scripts, and infra unit test files must be included in coverage gate --tests');
+    assert.deepEqual(uncovered, [], 'all src, server, scripts, and infra unit test files must be included in coverage gate --tests');
   });
 
   it('should resolve every declared gate and e2e test entry to an existing file', () => {

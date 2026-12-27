@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { buildOnceSpaVitePlugin } from '@build-once-spa/vite';
 
 /**
@@ -5,5 +6,10 @@ import { buildOnceSpaVitePlugin } from '@build-once-spa/vite';
  * resolution and head bootstrap injection to `@build-once-spa/vite`.
  */
 export default {
+  build: {
+    rollupOptions: {
+      input: fileURLToPath(new URL('./src/main.ts', import.meta.url)),
+    },
+  },
   plugins: [buildOnceSpaVitePlugin()],
 };
