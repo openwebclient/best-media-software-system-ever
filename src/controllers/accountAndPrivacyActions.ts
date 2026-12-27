@@ -1,4 +1,5 @@
-import type { ClientRouter, ProfileRecord, ReactiveStore, TelemetryPipeline } from 'shared-browser-client-components';
+import type { ClientRouter } from '@build-once-spa/client-router';
+import type { ProfileRecord, ReactiveStore, TelemetryPipeline } from 'shared-browser-client-components';
 import { selectCatalogFromStore, selectProfilesFromStore } from '#selectors';
 import type { ComposedBackendAdapter, ComposerState } from '#types';
 import { createControllerHelpers } from './playbackPolicyHelpers.ts';

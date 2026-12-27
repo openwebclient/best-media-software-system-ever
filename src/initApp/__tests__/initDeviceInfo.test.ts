@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { createClientRouter } from '@build-once-spa/client-router';
 import { createEventBus } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from '#test-fixtures';
-import { initAppRouter, initDeviceInfo, initRuntimeBasePath } from '../initDeviceInfo.ts';
+import { APP_ROUTES } from '../../routes.ts';
+import { initDeviceInfo, initRuntimeBasePath } from '../initDeviceInfo.ts';
 
 describe('initDeviceInfo helpers', () => {
-  it('should throw when targetId is missing and initialize device, base path, and router', () => {
+  it('should throw when targetId is missing and initialize device, base path, and shared router', () => {
     assert.throws(() => initDeviceInfo({}), /non-empty targetId/);
 
     const stages: string[] = [];
@@ -25,8 +27,12 @@ describe('initDeviceInfo helpers', () => {
     assert.equal(deviceContext.targetId, 'tizen');
     assert.ok(inputManager.getMode());
 
-    const router = initAppRouter({ eventBus });
-    assert.equal(router.getCurrent().path, '/');
+    const router = createClientRouter({
+      eventBus,
+      routes: APP_ROUTES,
+      runtimeGlobal: { location: { protocol: 'https:', pathname: '/' } },
+    });
+    assert.equal(router.resolveCurrent().path, '/');
     assert.deepEqual(stages, ['runtime-base-path', 'device-and-backend']);
   });
 });

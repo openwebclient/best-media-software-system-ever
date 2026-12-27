@@ -1,4 +1,4 @@
-import type { RouteDefinition } from 'shared-browser-client-components';
+import type { RouteDefinition } from '@build-once-spa/client-router';
 import { VIEW_RENDERERS } from '#src/routes';
 import { teardownHostVideos, teardownPlayerContext } from './playerViewHelpers.ts';
 import type { ViewRendererContext } from './renderers/rendererPrimitives.ts';

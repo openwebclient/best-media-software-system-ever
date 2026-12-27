@@ -1,4 +1,5 @@
-import type { ContainerDisplayMatrixController, DeviceContext, RouteState, SbcVideoPlayer } from 'shared-browser-client-components';
+import type { RouteState } from '@build-once-spa/client-router';
+import type { ContainerDisplayMatrixController, DeviceContext, SbcVideoPlayer } from 'shared-browser-client-components';
 import type { ComposerApp, ComposerState } from '#types';
 
 /** Supported deterministic display layout modes, nav chrome, density, and override provenance unions. */

@@ -1,5 +1,6 @@
 import * as sbc from 'shared-browser-client-components';
-import type { DevToolsLayoutControl, RouteState, SbcSideNav } from 'shared-browser-client-components';
+import type { RouteState } from '@build-once-spa/client-router';
+import type { DevToolsLayoutControl, SbcSideNav } from 'shared-browser-client-components';
 import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
 import type { ComposerApp, ComposerState } from '#types';
 import type { DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from "./types/index.ts";
@@ -100,7 +101,7 @@ export function resolveComposerNavActivePath(
     return { activePath: caps.multiLibrary ? '/libraries' : '/browse', nextSectionPath: '/libraries' };
   }
 
-  const isWatch = path.startsWith('/player/');
+  const isWatch = path.startsWith('/player/') || path.startsWith('/watch/');
   if (isWatch || path.startsWith('/details/')) {
     const sel = isWatch ? null : selectSelectedItemFromStore(app.store);
     const isLive = isWatch

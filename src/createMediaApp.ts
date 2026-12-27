@@ -1,9 +1,10 @@
+import { createClientRouter, type CreateClientRouterOptions } from '@build-once-spa/client-router';
 import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
 import * as sbc from 'shared-browser-client-components';
-import type { CreateClientRouterOptions, DeviceLifecycleHooks, RuntimeGlobalLike, TelemetryEnvelope } from 'shared-browser-client-components';
+import type { DeviceLifecycleHooks, RuntimeGlobalLike, TelemetryEnvelope } from 'shared-browser-client-components';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
-import { initAppRouter, initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
+import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
 import { APP_ROUTES } from './routes.ts';
 import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';
 
@@ -48,7 +49,11 @@ export function createMediaApp({
   });
 
   const services = initStoreAndPlugins({ targetConfig, backend: activeBackend, deviceContext, eventBus, telemetrySinks, recordStage });
-  const router = initAppRouter({ eventBus, ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}) });
+  const router = createClientRouter({
+    routes: APP_ROUTES,
+    eventBus,
+    ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
+  });
   const actions = createMediaActionsController({ backend: activeBackend, deviceContext, router, ...services });
 
   const hydrate = (): Promise<void> => hydrateFromBackend({ backend: activeBackend, store: services.store, syncPlay: services.syncPlay, cast: services.cast });
@@ -67,7 +72,7 @@ export function createMediaApp({
     });
     const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
 
-    recordStage('ready', { registeredComponentCount: registeredTags.length, initialRoute: router.getCurrent().path, backendId: activeBackend.id });
+    recordStage('ready', { registeredComponentCount: registeredTags.length, initialRoute: initialRoute.path, backendId: activeBackend.id });
     services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
     eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
 

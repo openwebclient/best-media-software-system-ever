@@ -1,5 +1,6 @@
+import type { ClientRouter } from '@build-once-spa/client-router';
 import {
-  DEFAULT_LIVE_CHANNELS, resolveNetworkStream, type AccessibilityAnnouncer, type ClientRouter, type ParsedNetworkStream,
+  DEFAULT_LIVE_CHANNELS, resolveNetworkStream, type AccessibilityAnnouncer, type ParsedNetworkStream,
   type PlaybackEngine, type PlaybackInfoResult, type ReactiveStore, type ResolveNetworkStreamOptions,
   type TelemetryPipeline, type createAdBreakManager,
 } from 'shared-browser-client-components';

@@ -1,5 +1,6 @@
+import type { ClientRouter } from '@build-once-spa/client-router';
 import type {
-  AccessibilityAnnouncer, ClientRouter, DeviceContext, MediaEpisode, PlaybackEngine, PlaybackInfoResult,
+  AccessibilityAnnouncer, DeviceContext, MediaEpisode, PlaybackEngine, PlaybackInfoResult,
   ReactiveStore, TelemetryPipeline, createAdBreakManager, createAudioQueue, createDrmController,
 } from 'shared-browser-client-components';
 import {

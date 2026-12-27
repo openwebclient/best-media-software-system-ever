@@ -120,7 +120,7 @@ export function mountMediaViews(
   const listeners: ReadonlyArray<readonly [Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null, string, EventListener]> = [
     [windowRef, 'keydown', createShellKeyHandler({ app, navEl, devTools, spatialNav, layoutInspectorEl, onSearchShortcut: () => queueMicrotask(() => viewHost.querySelector?.<SbcSearchView>('sbc-search-view')?.focusInput?.()) })],
     [windowRef, 'pagehide', () => teardownPlayerContext(playerContext, app)],
-    [windowRef, 'pageshow', () => { app.router.resolveCurrent(); renderView(); }],
+    [windowRef, 'pageshow', () => { app.router.resolveCurrent(); }],
     [rootContainer, 'sbc-nav-utility', (ev) => handleNavUtilityAction(readOptString(Reflect.get(ev, 'detail'), 'action'), { docEl, layoutInspectorEl, devTools, tourEl, renderView })],
     [rootContainer, 'sbc-layout-inspector-change', () => { syncShellDisplayLayout(shellEl, navEl, displayMatrix.refresh()); tourEl?.completeStep?.('inspector'); syncUtilityState(); devTools.sync(); }],
     [rootContainer, 'sbc-layout-inspector-toggle', syncUtilityState],

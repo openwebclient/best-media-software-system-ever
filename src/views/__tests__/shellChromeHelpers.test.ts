@@ -18,6 +18,9 @@ describe('shellChromeHelpers unit tests', () => {
 
     const detailsNav = resolveComposerNavActivePath({ path: '/details/series-002', params: { id: 'series-002' }, query: {}, matched: null }, app, '/');
     assert.equal(detailsNav.activePath, '/browse');
+
+    const legacyWatchNav = resolveComposerNavActivePath({ path: '/watch/feature-001', params: { id: 'feature-001' }, query: {}, matched: null }, app, '/watchlist');
+    assert.equal(legacyWatchNav.activePath, '/watchlist');
   });
 
   it('should detect playhead-only state ticks without triggering full view re-renders', async () => {
