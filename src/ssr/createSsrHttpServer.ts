@@ -5,8 +5,9 @@ import {
   createInMemoryBackendAdapter,
   type BuiltInThemeId,
 } from 'shared-browser-client-components';
-import type { ComposedBackendAdapter, TargetConfig } from '../types.ts';
+import type { ComposedBackendAdapter, TargetConfig } from '#types';
 import { renderSsrRoute } from './renderSsrRoute.ts';
+import { BUILTIN_THEMES, MIME_BY_EXT, resolveSafeDistFile } from './ssrServerHelpers.ts';
 
 /** Configuration for the Node HTTP and Web-Standard Fetch SSR servers serving composed routes and static assets. */
 export interface SsrServerOptions {
@@ -16,18 +17,6 @@ export interface SsrServerOptions {
   readonly targetConfig: TargetConfig;
   readonly createBackend?: (mode: string) => ComposedBackendAdapter;
 }
-
-const MIME_BY_EXT: Readonly<Record<string, string>> = Object.freeze({
-  '.js': 'text/javascript; charset=utf-8',
-  '.mjs': 'text/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json; charset=utf-8',
-  '.svg': 'image/svg+xml',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.wasm': 'application/wasm',
-  '.html': 'text/html; charset=utf-8',
-});
 
 function sendText(res: ServerResponse, status: number, body: string): void {
   res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' });
@@ -43,21 +32,14 @@ function isStaticAssetPath(pathname: string): boolean {
   return ext.length > 0 && ext !== '.html';
 }
 
-function resolveSafeDistFile(distDir: string, pathname: string): string | null {
-  const normalized = pathname.replace(/^\/+/, '');
-  const resolvedRoot = path.resolve(distDir);
-  const candidate = path.resolve(resolvedRoot, normalized);
-  if (!candidate.startsWith(`${resolvedRoot}${path.sep}`)) return null;
-  return candidate;
-}
-
 function renderUrlRoute(
   url: URL,
   options: SsrServerOptions,
   backendFactory: (mode: string) => ComposedBackendAdapter,
 ) {
   const mode = url.searchParams.get('backend') || 'jellyfin';
-  const theme = (url.searchParams.get('theme') || 'jellyfin-dark') as BuiltInThemeId;
+  const rawTheme = url.searchParams.get('theme') || 'jellyfin-dark';
+  const theme: BuiltInThemeId = BUILTIN_THEMES[rawTheme] ?? 'jellyfin-dark';
   const lang = url.searchParams.get('lang') || 'en-US';
 
   return renderSsrRoute({

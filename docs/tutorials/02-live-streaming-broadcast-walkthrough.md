@@ -58,7 +58,7 @@ docker compose -f docker-compose.livestream.yml up -d
 To verify your local MediaMTX or remote LL-HLS endpoint with the repo's dual-mode wire suite:
 
 ```bash
-LIVESTREAM_LIVE_URL=http://127.0.0.1:8888/live/bradley/index.m3u8 node --test tests/liveStreamingChatIntegration.test.ts
+LIVESTREAM_LIVE_URL=http://127.0.0.1:8888/live/bradley/index.m3u8 node --test tests/integration/liveStreamingChatIntegration.integration.test.ts
 ```
 
 ### Step 1B — Configure OBS Studio to Stream to MediaMTX
@@ -80,12 +80,12 @@ MediaMTX immediately publishes your live LL-HLS playlist at:
 http://<YOUR_LAN_OR_VPS_IP>:8888/live/bradley/index.m3u8
 
 Open your OpenClient Media app (or Workbench):
-1. Navigate to **Open Media** (`/source`) or **Live TV** (`/live-tv`).
-2. Paste `http://<YOUR_LAN_OR_VPS_IP>:8888/live/bradley/index.m3u8` into the stream URL field (or add it to an `.m3u` playlist).
+1. Navigate to **Open Media** (`/open-media`) or **Live TV** (`/live-tv`).
+2. Paste the MediaMTX playlist URL from Step 1C above into the stream URL field (or add it to an `.m3u` playlist).
 3. Press **Play** — `ShakaPlaybackEngine` tunes directly to the live edge with real-time ABR, live indicator badge, and WebVTT captions support.
 
 > [!TIP]
-> **HTTPS Mixed-Content Rule:** If your OpenClient web app is hosted on `https://` (CloudFront / GitHub Pages), browsers block `http://` HLS playlists unless served over `https://` (or tested on `http://localhost`). Put Caddy, nginx, or Cloudflare Tunnel in front of port `8888` so your live stream URL is `https://stream.yourdomain.com/live/bradley/index.m3u8`.
+> **HTTPS Mixed-Content Rule:** If your OpenClient web app is hosted over HTTPS (CloudFront / GitHub Pages), browsers block plain HTTP HLS playlists unless served over HTTPS (or tested locally on `localhost`). Put Caddy, nginx, or Cloudflare Tunnel in front of port `8888` so your live stream URL uses TLS.
 
 ---
 
@@ -95,7 +95,7 @@ When moving from a single-server stream to global low-latency broadcasts with pr
 
 1. **Create an Amazon IVS Low-Latency Channel** (`aws ivs create-channel --name openclient-live --latency-mode LOW --type STANDARD`).
    - Copy the returned **Ingest Server** (`rtmps://...global-contribute.live-video.net:443/app/`) and **Stream Key** into OBS Studio.
-   - Copy the returned **Playback URL** (`https://...m3u8`).
+   - Copy the returned **Playback URL** (HTTPS `.m3u8` endpoint).
 2. **Gate Subscriber / Private Streams with `openclient-security-plane`:**
    - Mint short-lived (`5–15 min`) `ES256` playback JWTs using your existing AWS KMS asymmetric signing key (`/.well-known/jwks.json`) and attach the token as `?token=<jwt>` to the IVS playback URL when Private Channel Authorization is enabled.
 3. **Register the Channel in Your Backend Adapter:**
@@ -113,7 +113,7 @@ Implemented in [`src/live/`](../../src/live/index.ts) (exported from the package
 2. **Live Channel Header, Live-Edge Lag Recovery & Amazon IVS Adapter (`createLiveChannelController` & `buildIvsPlaybackUrl` in [`src/live/liveChannelController.ts`](../../src/live/liveChannelController.ts)):**
    - Tracks `isLive`, `viewerCount`, `startedAtMs` → `uptimeLabel` (`HH:MM:SS`), coupled `toggleFollow()` / `toggleNotifications()` actions, `computeLiveEdgeLagSec()` + `jumpToLiveEdge()` low-latency recovery, offline/raid handoff (`triggerRaid`), and validated `?token=` signing via `buildIvsPlaybackUrl`.
 3. **WebSocket Room Gateway (`openclient-security-plane` extension):**
-   - AWS API Gateway WebSocket API (`$connect`, `$disconnect`, `sendMessage`, `heartbeat`) backed by DynamoDB (`PK: CHANNEL#<id>`, `SK: CONN#<connId>` with `ttlEpoch` auto-pruning) authenticating `$connect` with the same KMS `ES256` JWT flow; verified locally via a zero-dependency RFC 6455 WebSocket + LL-HLS wire server in [`tests/liveStreamingChatIntegration.test.ts`](../../tests/liveStreamingChatIntegration.test.ts).
+   - AWS API Gateway WebSocket API (`$connect`, `$disconnect`, `sendMessage`, `heartbeat`) backed by DynamoDB (`PK: CHANNEL#<id>`, `SK: CONN#<connId>` with `ttlEpoch` auto-pruning) authenticating `$connect` with the same KMS `ES256` JWT flow; verified locally via a zero-dependency RFC 6455 WebSocket + LL-HLS wire server in [`tests/integration/liveStreamingChatIntegration.integration.test.ts`](../../tests/integration/liveStreamingChatIntegration.integration.test.ts).
 
 ---
 
@@ -132,7 +132,7 @@ Implemented in [`src/live/`](../../src/live/index.ts) (exported from the package
 | `MEDIAMTX_CORS_ORIGIN` | Origin string (`*` or URL) | `*` | `MTX_HLSALLOWORIGIN` / `MTX_WEBRTCALLOWORIGIN` | Browser/TV CORS header for playlist & WHEP requests. Replace. |
 | `MEDIAMTX_HLS_VARIANT` | `'lowLatency' \| 'fmp4' \| 'mpegts'` | `lowLatency` | `MTX_HLSVARIANT` | Selects LL-HLS partial segment muxing (`EXT-X-PART`). Replace. |
 | `MEDIAMTX_HLS_PART_DURATION` | Go duration string (`100ms–1s`) | `200ms` | `MTX_HLSPARTDURATION` | Partial CMAF chunk duration balancing latency vs. overhead. Replace. |
-| `LIVESTREAM_LIVE_URL` | Full `.m3u8` HTTP(S) URL | `''` (local wire server) | Test runner env var | Dual-mode override for `tests/liveStreamingChatIntegration.test.ts`. |
+| `LIVESTREAM_LIVE_URL` | Full `.m3u8` HTTP(S) URL | `''` (local wire server) | Test runner env var | Dual-mode override for [`tests/integration/liveStreamingChatIntegration.integration.test.ts`](../../tests/integration/liveStreamingChatIntegration.integration.test.ts). |
 
 ### 2. `createLiveChatEngine(options: LiveChatEngineOptions)` Data Contract
 

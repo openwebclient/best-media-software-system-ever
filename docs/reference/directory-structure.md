@@ -60,7 +60,8 @@ best-media-software-system-ever/
 │   │   ├── bindEcosystemEvents.ts  #   Live TV, SyncPlay, Audio, Downloads, Cast & Profile events
 │   │   ├── bindJellyfinEvents.ts   #   Music, Book Reader, Photo Viewer, Admin Console, Wizard, Server & Metadata events
 │   │   ├── bindConsumerWebEvents.ts #  Calendar, Catalog Filter, Custom Lists, Community, Trailer & Account Migration events
-│   │   └── renderers/              #   Pure per-route Web Component renderers
+│   │   ├── renderers/              #   Shared view primitives, catalog helpers & details payload builders
+│   │   └── routes/                 #   Strict 1-file-per-route Web Component view renderers (38 routes)
 │   └── release/                    # Multi-target bundling & OEM packaging descriptors
 │       ├── composeRelease.ts       #   Vite build + version.json stamping + target output
 │       └── oemManifests.ts         #   Tizen config.xml (.wgt) & webOS appinfo.json (.ipk) emitters

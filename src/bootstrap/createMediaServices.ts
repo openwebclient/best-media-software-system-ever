@@ -1,6 +1,6 @@
 import * as sbc from 'shared-browser-client-components';
 import type { DeviceContext, EventBus, TelemetryEnvelope } from 'shared-browser-client-components';
-import type { ComposedBackendAdapter, ComposerState, MediaServicesBundle, TargetConfig } from '../types.ts';
+import type { ComposedBackendAdapter, ComposerState, MediaServicesBundle, TargetConfig } from '#types';
 
 /** Target, backend, device, and telemetry inputs used to construct the media services bundle. */
 export interface CreateMediaServicesOptions {

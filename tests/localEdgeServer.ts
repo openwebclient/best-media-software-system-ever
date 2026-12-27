@@ -75,7 +75,7 @@ export function createLocalEdgeServer(options: LocalEdgeServerOptions = {}): htt
           return;
         }
 
-        if (!cookies.preview_token || !allowedTokens.has(decodeURIComponent(cookies.preview_token))) {
+        if (!cookies['preview_token'] || !allowedTokens.has(decodeURIComponent(cookies['preview_token']))) {
           res.writeHead(403, { 'content-type': 'text/plain; charset=utf-8' });
           res.end('Preview token required');
           return;

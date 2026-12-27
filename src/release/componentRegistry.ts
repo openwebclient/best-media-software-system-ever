@@ -9,6 +9,7 @@ import {
   COMPONENT_PACKAGE_SCOPE,
   COMPONENT_PACKAGE_SPECS,
 } from 'shared-browser-client-components';
+import { resolveReleaseDefaults } from '#config';
 
 /** Registry resolution options for syncing published `@openwebclient/*` component packages. */
 export interface ResolveComposerComponentRegistryOptions {
@@ -39,17 +40,17 @@ export async function resolveComposerComponentRegistry(
   options: ResolveComposerComponentRegistryOptions = {},
 ): Promise<ConsumerDependencySyncReport> {
   const version = options.version || '0.1.0';
-  const localRoot = options.localPackagesRoot || '../shared-browser-client-components/dist-packages';
+  const localRoot = options.localPackagesRoot || resolveReleaseDefaults().localPackagesRoot;
   const scope = options.scope || COMPONENT_PACKAGE_SCOPE;
 
   return syncConsumerPackageDependencies({
-    registryUrl: options.registryUrl,
+    ...(options.registryUrl !== undefined ? { registryUrl: options.registryUrl } : {}),
     scope,
-    authTokenEnv: options.authTokenEnv,
+    ...(options.authTokenEnv !== undefined ? { authTokenEnv: options.authTokenEnv } : {}),
     mode: options.mode ?? 'registry',
-    verifyOnRegistry: options.verifyOnRegistry,
-    fetchImpl: options.fetchImpl,
-    authToken: options.authToken,
+    ...(options.verifyOnRegistry !== undefined ? { verifyOnRegistry: options.verifyOnRegistry } : {}),
+    ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
+    ...(options.authToken !== undefined ? { authToken: options.authToken } : {}),
     packages: COMPONENT_PACKAGE_SPECS.map((spec) => ({
       name: spec.name,
       version,
@@ -64,9 +65,9 @@ export function renderComposerNpmrc(options: {
   authTokenEnv?: string;
 } = {}): string {
   const config = createRegistryConfig({
-    registryUrl: options.registryUrl,
+    ...(options.registryUrl !== undefined ? { registryUrl: options.registryUrl } : {}),
     scope: options.scope || COMPONENT_PACKAGE_SCOPE,
-    authTokenEnv: options.authTokenEnv,
+    ...(options.authTokenEnv !== undefined ? { authTokenEnv: options.authTokenEnv } : {}),
   });
   return renderNpmrc(config);
 }
@@ -76,7 +77,7 @@ export function buildComponentRegistryProvenance(options: {
   scope?: string;
 } = {}): ComponentRegistryProvenance {
   const config = createRegistryConfig({
-    registryUrl: options.registryUrl,
+    ...(options.registryUrl !== undefined ? { registryUrl: options.registryUrl } : {}),
     scope: options.scope || COMPONENT_PACKAGE_SCOPE,
   });
   return Object.freeze({

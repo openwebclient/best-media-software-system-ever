@@ -1,0 +1,162 @@
+name: Build-Once SPA Verify & Multi-Target Delivery
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+
+concurrency:
+  group: build-once-delivery-${{ github.event_name == 'pull_request' && github.event.action == 'closed' && format('cleanup-pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+
+permissions:
+  # contents: write supports reusable-firebase-hosting-deploy unmerged revert-branch creation on live failure.
+  contents: write
+  id-token: write
+  issues: write
+  pull-requests: write
+  pages: write
+
+jobs:
+  typecheck-and-lint:
+    name: typecheck-and-lint
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Strict TypeScript check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Verify repository quality contract
+        run: npm run quality:check
+      - name: Verify portable AI context has zero adapter drift
+        run: npm run context:check
+
+  coverage-and-e2e-gate:
+    name: coverage-and-e2e-gate
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Strict TypeScript emit
+        run: npm run typecheck
+      - name: Build legacy, all 7 targets, and desktop dist once
+        run: npm run build:ci
+      - name: Upload immutable build-once desktop bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: composer-dist-${{ github.sha }}
+          path: dist
+          retention-days: 1
+      - name: Run coverage gate (unit + integration + CDK + manifest drift)
+        run: npm run test:coverage:gate:run
+      - name: Run headless Chromium E2E & visual containment suite
+        run: npm run test:e2e:run
+
+  deploy-firebase:
+    needs: [typecheck-and-lint, coverage-and-e2e-gate]
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-firebase-hosting-deploy.yml@main
+    with:
+      gcp-project-id: openweb-static-hosting
+      firebase-site-id: openwebclient-media
+      artifact-name: composer-dist-${{ github.sha }}
+      dist-dir: dist
+      channel-id: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
+      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.5.14
+      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      verify-expect-selector: sbc-side-nav
+    secrets:
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
+      GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+
+  cleanup-firebase-preview:
+    if: ${{ github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository }}
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-firebase-hosting-deploy.yml@main
+    with:
+      gcp-project-id: openweb-static-hosting
+      firebase-site-id: openwebclient-media
+      dist-dir: dist
+      channel-id: ${{ format('pr-{0}', github.event.pull_request.number) }}
+      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.5.14
+      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+    secrets:
+      GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
+      GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+
+  deploy-pages:
+    needs: [typecheck-and-lint, coverage-and-e2e-gate]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-static-deploy.yml@main
+    with:
+      platform: github-pages
+      artifact-name: composer-dist-${{ github.sha }}
+      dist-dir: dist
+      base-path: /best-media-software-system-ever/
+      verify-live-url: https://openwebclient.github.io/best-media-software-system-ever/
+      verify-expect-selector: sbc-side-nav
+      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.5.14
+      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+    secrets:
+      GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
+      GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+
+  deploy-aws-preview:
+    needs: [typecheck-and-lint, coverage-and-e2e-gate]
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && vars.SPA_BUCKET_NAME != '' && vars.CLOUDFRONT_DISTRIBUTION_ID != '' && vars.SPA_SITE_URL != '' }}
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main
+    with:
+      app_name: best-media-software-system-ever
+      build_command: npm run build
+      test_command: npm test
+      dist_dir: dist
+      spa_bucket_name: ${{ vars.SPA_BUCKET_NAME || 'unconfigured' }}
+      cloudfront_distribution_id: ${{ vars.CLOUDFRONT_DISTRIBUTION_ID || 'unconfigured' }}
+      spa_site_url: ${{ vars.SPA_SITE_URL || 'https://example.invalid' }}
+      browser_smoke: true
+    secrets: inherit
+
+  pr-quality-and-changeset-gate:
+    name: pr-quality-and-changeset-gate
+    needs: [typecheck-and-lint, coverage-and-e2e-gate, deploy-firebase]
+    if: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Enforce PR template sections, conventional title, and ticket linkage
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          LABEL_ARG=""
+          if [ -n "$PR_LABELS" ]; then LABEL_ARG="--labels $PR_LABELS"; fi
+          npx build-once-gov check-changeset --root . --provider github-pr --repo "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}" $LABEL_ARG

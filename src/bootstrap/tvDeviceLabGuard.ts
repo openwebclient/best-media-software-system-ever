@@ -1,10 +1,11 @@
+import { isRecord } from '#utils';
 import type {
   AppVisibilityLifecycleHandle, AppVisibilityLifecycleOptions, RegisterTizenHardwareKeysOptions,
-  TizenHardwareKeysHandle, TizenKeyRegistrationMode, TvBackActionResult,
+  TizenHardwareKeysHandle, TizenKeyRegistrationMode, TvBackAction, TvBackActionResult,
   TvExitConfirmationGuard, TvExitConfirmationGuardOptions, TvExitDispatchTarget, TvRuntimeGlobalLike,
-} from './tvDeviceLabTypes.ts';
+} from './types/index.ts';
 
-export type * from './tvDeviceLabTypes.ts';
+export type * from './types/index.ts';
 
 /** Standard Samsung Tizen Seller Office hardware media keys required for playback certification. */
 export const DEFAULT_TIZEN_MEDIA_KEYS: readonly string[] = Object.freeze([
@@ -19,47 +20,69 @@ const runGuarded = (action: () => void, onError?: (err: unknown, key?: string) =
 };
 const normalizeRoute = (route: string): string => { const t = route.trim(); return !t || t === '/' ? '/' : (t.replace(/\/+$/, '') || '/'); };
 
+function resolveTvRuntimeGlobal(override?: TvRuntimeGlobalLike): TvRuntimeGlobalLike | null {
+  if (override) return override;
+  const g: unknown = globalThis;
+  if (!isRecord(g)) return null;
+
+  const tizen: unknown = g['tizen'], webOS: unknown = g['webOS'];
+  const back: unknown = isRecord(webOS) ? webOS['platformBack'] : null;
+  const tizenObj = tizen && typeof tizen === 'object'
+    ? { tvinputdevice: Reflect.get(tizen, 'tvinputdevice'), application: Reflect.get(tizen, 'application') }
+    : undefined;
+  return {
+    ...(tizenObj ? { tizen: tizenObj } : {}),
+    ...(typeof back === 'function' ? { webOS: { platformBack: () => { Reflect.apply(back, webOS, []); } } } : {}),
+  };
+}
+
 /** Registers Samsung Tizen hardware media keys with batch-or-single fallback and idempotent `unregister()`. */
 export function registerTizenHardwareKeys(options: RegisterTizenHardwareKeysOptions = {}): TizenHardwareKeysHandle {
-  const tvInput = (options.runtimeGlobal ?? (globalThis as TvRuntimeGlobalLike))?.tizen?.tvinputdevice;
+  const tvInput = resolveTvRuntimeGlobal(options.runtimeGlobal)?.tizen?.tvinputdevice;
   const targetKeys = [...new Set((options.keys ?? DEFAULT_TIZEN_MEDIA_KEYS).filter(Boolean))];
-  if (!tvInput || targetKeys.length === 0) return Object.freeze({ mode: 'noop', registeredKeys: Object.freeze([]), unregister: () => {} });
+  if (!tvInput || targetKeys.length === 0) return { mode: 'noop', registeredKeys: [], unregister: () => {} };
 
   let mode: TizenKeyRegistrationMode = 'noop';
   const registered: string[] = [];
-  if (typeof tvInput.registerKeyBatch === 'function') {
-    if (runGuarded(() => tvInput.registerKeyBatch?.([...targetKeys]), options.onError)) { mode = 'batch'; registered.push(...targetKeys); }
-  } else if (typeof tvInput.registerKey === 'function') {
-    mode = 'single';
-    for (const k of targetKeys) if (runGuarded(() => tvInput.registerKey?.(k), options.onError, k)) registered.push(k);
-  }
+
+  const applyKeys = (batchFn: ((k: string[]) => void) | undefined, singleFn: ((k: string) => void) | undefined, keys: string[], track = false): TizenKeyRegistrationMode => {
+    if (typeof batchFn === 'function' && runGuarded(() => batchFn([...keys]), options.onError)) {
+      if (track) registered.push(...keys);
+      return 'batch';
+    }
+
+    if (typeof singleFn === 'function') {
+      for (const k of keys) if (runGuarded(() => singleFn(k), options.onError, k) && track) registered.push(k);
+      return 'single';
+    }
+    return 'noop';
+  };
+  mode = applyKeys(tvInput.registerKeyBatch, tvInput.registerKey, targetKeys, true);
 
   let unregistered = false;
-  return Object.freeze({
-    mode, registeredKeys: Object.freeze([...registered]),
+  return {
+    mode, registeredKeys: [...registered],
     unregister: () => {
       if (unregistered || registered.length === 0) return;
       unregistered = true;
-      const batchOk = typeof tvInput.unregisterKeyBatch === 'function' && runGuarded(() => tvInput.unregisterKeyBatch?.([...registered]), options.onError);
-      if (batchOk || typeof tvInput.unregisterKey !== 'function') return;
-      for (const k of registered) runGuarded(() => tvInput.unregisterKey?.(k), options.onError, k);
+      applyKeys(tvInput.unregisterKeyBatch, tvInput.unregisterKey, registered);
     },
-  });
+  };
 }
 
 /** Enforces Samsung Tizen (`10009`) and LG webOS (`461`) root-back exit confirmation before quitting. */
 export function createTvExitConfirmationGuard(options: TvExitConfirmationGuardOptions = {}): TvExitConfirmationGuard {
-  const rootRoute = normalizeRoute(options.rootRoute ?? '/');
-  const runtime = options.runtimeGlobal ?? (globalThis as TvRuntimeGlobalLike);
+  const rootRoute = normalizeRoute(options.rootRoute ?? '/'), runtime = resolveTvRuntimeGlobal(options.runtimeGlobal);
   let exitDialogOpen = false;
+  const res = (action: TvBackAction, open = exitDialogOpen): TvBackActionResult => ({ action, exitDialogOpen: open });
 
   const cancelExit = (): void => { if (!exitDialogOpen) return; exitDialogOpen = false; options.onRestoreFocus?.(); };
   const handleBack = (currentRoute: string, hasOpenModal = false): TvBackActionResult => {
-    if (hasOpenModal) return Object.freeze({ action: 'close-modal', exitDialogOpen });
-    if (normalizeRoute(currentRoute) !== rootRoute) return Object.freeze({ action: 'navigate-back', exitDialogOpen });
-    if (exitDialogOpen) { cancelExit(); return Object.freeze({ action: 'cancel-exit-dialog', exitDialogOpen: false }); }
+    if (hasOpenModal) return res('close-modal');
+    if (normalizeRoute(currentRoute) !== rootRoute) return res('navigate-back');
+    if (exitDialogOpen) { cancelExit(); return res('cancel-exit-dialog', false); }
     exitDialogOpen = true;
-    return Object.freeze({ action: 'open-exit-dialog', exitDialogOpen: true });
+    return res('open-exit-dialog', true);
   };
   const confirmExit = (): TvExitDispatchTarget => {
     exitDialogOpen = false;
@@ -70,25 +93,26 @@ export function createTvExitConfirmationGuard(options: TvExitConfirmationGuardOp
     return 'none';
   };
 
-  return Object.freeze({ handleBack, confirmExit, cancelExit, isExitDialogOpen: () => exitDialogOpen });
+  return { handleBack, confirmExit, cancelExit, isExitDialogOpen: () => exitDialogOpen };
 }
 
 /** Binds W3C `visibilitychange` and `pagehide` to deduplicate media suspend/resume with idempotent `destroy()`. */
 export function bindAppVisibilityLifecycle(options: AppVisibilityLifecycleOptions): AppVisibilityLifecycleHandle {
-  const doc = 'documentTarget' in options ? (options.documentTarget ?? null) : (typeof document !== 'undefined' ? document : null);
-  const win = 'windowTarget' in options ? (options.windowTarget ?? null) : (typeof window !== 'undefined' ? window : null);
-  let suspended = Boolean(doc && (doc.visibilityState === 'hidden' || doc.hidden === true)), destroyed = false;
+  const doc = options.documentTarget !== undefined ? options.documentTarget : (typeof document !== 'undefined' ? document : null);
+  const win = options.windowTarget !== undefined ? options.windowTarget : (typeof window !== 'undefined' ? window : null);
+  const isHidden = (): boolean => Boolean(doc && (doc.visibilityState === 'hidden' || doc.hidden === true));
+  let suspended = isHidden(), destroyed = false;
 
   const triggerSuspend = (): void => { if (destroyed || suspended) return; suspended = true; options.onSuspend(); };
   const onVis = (): void => {
-    if (doc?.visibilityState === 'hidden' || doc?.hidden === true) { triggerSuspend(); return; }
+    if (isHidden()) { triggerSuspend(); return; }
     if (destroyed || !suspended) return;
     suspended = false; options.onResume();
   };
 
   doc?.addEventListener('visibilitychange', onVis); win?.addEventListener('pagehide', triggerSuspend);
-  return Object.freeze({
+  return {
     destroy: () => { if (destroyed) return; destroyed = true; doc?.removeEventListener('visibilitychange', onVis); win?.removeEventListener('pagehide', triggerSuspend); },
     isSuspended: () => suspended,
-  });
+  };
 }

@@ -50,7 +50,7 @@ ares -V
 
 ### Step 1B — Enable Developer Mode on Your LG TV
 
-1. Create a free developer account at `https://webostv.developer.lge.com/`.
+1. Create a free developer account at the [LG webOS TV Developer Portal](https://webostv.developer.lge.com/).
 2. On your LG TV, open **LG Content Store** (or **Apps**), search for **Developer Mode**, and install it.
 3. Launch the **Developer Mode** app on the TV and sign in with your LG Developer credentials.
 4. Toggle **Dev Mode Status** to **ON**. The TV will automatically reboot.
@@ -113,7 +113,7 @@ Verified against Samsung's official [Smart TV Device Deployment documentation](h
 
 ### Step 2A — Install Tizen Studio + Samsung Certificate Extension
 
-1. Download **Tizen Studio** (or Tizen Studio CLI) from `https://developer.tizen.org/development/tizen-studio/download`.
+1. Download **Tizen Studio** (or Tizen Studio CLI) from [Tizen Studio Downloads](https://developer.tizen.org/development/tizen-studio/download).
 2. Open **Tizen Studio Package Manager** → **Main SDK** and install **TV Extensions**.
 3. Open the **Extension SDK** tab and install **Samsung Certificate Extension** (retail Samsung TVs reject unsigned or generic Tizen certificates).
 4. Ensure `sdb` and `tizen` are on your `PATH` (typically `~/tizen-studio/tools` and `~/tizen-studio/tools/ide/bin`).
@@ -170,7 +170,7 @@ npm run build:all-targets
 ```
 
 - **Hisense VIDAA (`dist/targets/vidaa/`):** Host the composed static directory over HTTPS (S3 + CloudFront or LAN HTTPS) and register its URL in the VIDAA Developer Portal / USB test launcher.
-- **Xbox Series X|S / One (`dist/targets/xbox/`):** Switch the console into **Xbox Dev Mode**, wrap your hosted HTTPS release URL in a minimal UWP WebView2 host (`package.appxmanifest`), and sideload via the Xbox Device Portal (`https://<XBOX_IP>:11443`). Controller sticks, D-pad, and A/B buttons map directly to `SpatialDomNavigator`.
+- **Xbox Series X|S / One (`dist/targets/xbox/`):** Switch the console into **Xbox Dev Mode**, wrap your hosted HTTPS release URL in a minimal UWP WebView2 host (`package.appxmanifest`), and sideload via the Xbox Device Portal (port `11443` over HTTPS). Controller sticks, D-pad, and A/B buttons map directly to `SpatialDomNavigator`.
 - **PlayStation 4 / 5 (`dist/targets/playstation/`):** Point your Sony SIE WebMAF/partner web shell at the hosted HTTPS release URL; the `playstation` profile applies `48px` overscan safe-area insets and DualSense/DualShock button bindings automatically.
 
 ---
@@ -187,7 +187,7 @@ OpenClient Media ships with an offline-capable service worker (`sw.js`) and resp
 
 ## 5. Common TV Sideloading Pitfalls
 
-- **TV cannot reach local Jellyfin (`Connection refused`):** Never pass `--server http://localhost:8096` — on a TV, `localhost` resolves to the TV itself. Always pass your host machine's LAN IP (e.g., `http://192.168.1.100:8096`) or public HTTPS domain, and allow remote connections in Jellyfin Dashboard → Networking.
+- **TV cannot reach local Jellyfin (`Connection refused`):** Never pass `--server` pointing at `localhost` — on a TV, `localhost` resolves to the TV itself. Always pass your host machine's LAN IP (port `8096`) or public HTTPS domain, and allow remote connections in Jellyfin Dashboard → Networking.
 - **Samsung `tizen install` fails with `CERT_NOT_MATCHED` or error `-12`:** Confirm you selected **Samsung** (not generic Tizen) in Certificate Manager, your TV's exact **DUID** is registered, and you clicked **Permit to install applications** in Device Manager.
 - **LG `ares-install` reports `ECONNREFUSED` on port `9922`:** Reopen the **Developer Mode** app on the LG TV and confirm both **Dev Mode Status** and **Key Server** are **ON** (and that your laptop is on the same Wi-Fi/VLAN as the TV).
 

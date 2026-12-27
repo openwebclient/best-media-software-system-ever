@@ -1,7 +1,11 @@
 import type { LiveChatMessage, LiveChatRole, LiveChatServerFrame, LiveChatSocketLike } from './types.ts';
+import { isRecord, readOptNumber, readOptString, safeJsonParse } from '#utils';
 
-const ROLES = new Set<LiveChatRole>(['broadcaster', 'mod', 'sub', 'viewer']);
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const ROLES: readonly LiveChatRole[] = ['broadcaster', 'mod', 'sub', 'viewer'];
+
+/** Clamps a finite numeric value to a non-negative integer (`0` when non-finite/negative). */
+export const toNonNegInt = (n: unknown): number =>
+  (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
 
 /** Builds a WebSocket room URL with `channel` and optional `token` query params. */
 export function buildChatSocketUrl(endpointUrl: string, channelId: string, authToken?: string): string {
@@ -14,30 +18,36 @@ export function buildChatSocketUrl(endpointUrl: string, channelId: string, authT
 
 /** Safely parses a raw JSON string or frame object into a typed `LiveChatServerFrame`. */
 export function parseLiveChatServerFrame(input: LiveChatServerFrame | string): LiveChatServerFrame | null {
-  let raw: unknown = input;
-  if (typeof input === 'string') { try { raw = JSON.parse(input); } catch { return null; } }
-  if (!isObj(raw) || typeof raw.type !== 'string') return null;
+  const raw: unknown = typeof input === 'string' ? safeJsonParse(input) : input;
+  if (!isRecord(raw) || typeof raw['type'] !== 'string') return null;
 
-  if (raw.type === 'chat' && isObj(raw.message)) {
-    const m = raw.message;
-    if (typeof m.id !== 'string' || typeof m.userId !== 'string' || typeof m.text !== 'string') return null;
-    const role: LiveChatRole = typeof m.role === 'string' && ROLES.has(m.role as LiveChatRole) ? (m.role as LiveChatRole) : 'viewer';
+  if (raw['type'] === 'chat' && isRecord(raw['message'])) {
+    const m = raw['message'], id = readOptString(m, 'id'), userId = readOptString(m, 'userId'), text = readOptString(m, 'text');
+    if (id === undefined || userId === undefined || text === undefined) return null;
+    const role: LiveChatRole = ROLES.find((r) => r === m['role']) ?? 'viewer';
+    const ts = readOptNumber(m, 'timestampMs');
     const message: LiveChatMessage = {
-      id: m.id, userId: m.userId, username: typeof m.username === 'string' && m.username.trim() ? m.username : m.userId,
-      text: m.text, role, timestampMs: typeof m.timestampMs === 'number' && Number.isFinite(m.timestampMs) ? m.timestampMs : Date.now(),
+      id, userId, username: readOptString(m, 'username')?.trim() || userId,
+      text, role, timestampMs: ts ?? Date.now(),
     };
     return { type: 'chat', message };
   }
 
-  if (raw.type === 'delete' && typeof raw.messageId === 'string') return { type: 'delete', messageId: raw.messageId };
-  if (raw.type === 'timeout' && typeof raw.userId === 'string' && typeof raw.durationSec === 'number') {
-    return { type: 'timeout', userId: raw.userId, durationSec: raw.durationSec, expiresAtMs: typeof raw.expiresAtMs === 'number' ? raw.expiresAtMs : undefined };
+  const messageId = readOptString(raw, 'messageId');
+  if (raw['type'] === 'delete' && messageId !== undefined) return { type: 'delete', messageId };
+  const userId = readOptString(raw, 'userId'), durationSec = readOptNumber(raw, 'durationSec');
+  if (raw['type'] === 'timeout' && userId !== undefined && durationSec !== undefined) {
+    const expiresAtMs = readOptNumber(raw, 'expiresAtMs');
+    return { type: 'timeout', userId, durationSec, ...(expiresAtMs !== undefined ? { expiresAtMs } : {}) };
   }
 
-  if (raw.type === 'presence' && typeof raw.viewerCount === 'number' && Number.isFinite(raw.viewerCount)) {
-    return { type: 'presence', viewerCount: Math.max(0, Math.floor(raw.viewerCount)), updatedAtMs: typeof raw.updatedAtMs === 'number' ? raw.updatedAtMs : undefined };
+  const viewerCount = readOptNumber(raw, 'viewerCount');
+  if (raw['type'] === 'presence' && viewerCount !== undefined) {
+    const updatedAtMs = readOptNumber(raw, 'updatedAtMs');
+    return { type: 'presence', viewerCount: toNonNegInt(viewerCount), ...(updatedAtMs !== undefined ? { updatedAtMs } : {}) };
   }
-  if (raw.type === 'error' && typeof raw.code === 'string' && typeof raw.message === 'string') return { type: 'error', code: raw.code, message: raw.message };
+  const code = readOptString(raw, 'code'), message = readOptString(raw, 'message');
+  if (raw['type'] === 'error' && code !== undefined && message !== undefined) return { type: 'error', code, message };
   return null;
 }
 

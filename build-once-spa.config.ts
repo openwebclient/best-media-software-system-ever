@@ -9,18 +9,35 @@ export default defineGovernanceConfig({
     minLines: 80,
     minBranches: 75,
     minFuncs: 80,
-    includes: ['src/**'],
+    includes: ['src/**', 'scripts/**', 'infra/**'],
     excludes: ['**/__tests__/**', '**/__fixtures__/**'],
   },
   rfcScore: {
     rfcRepo: 'bbcawodu/engineering-rfcs',
-    rfcRef: 'v2.41',
+    rfcRef: 'v2.49',
     baseRef: 'origin/main',
     failUnder: 85,
     warnUnder: 95,
   },
-  pr: {
-    requireTicket: true,
-    requireConventionalTitle: true,
+  changesetPolicy: {
+    ticketPolicy: { required: true },
+    conventionalTitle: true,
+  },
+  aiContext: {
+    sourceDir: '.ai',
+    coreFile: 'core.md',
+    modulesDir: 'modules',
+    environmentFile: 'modules/environment.md',
+    targets: [
+      { kind: 'agents-md', path: 'AGENTS.md' },
+      { kind: 'claude-md', path: 'CLAUDE.md' },
+      { kind: 'gemini-md', path: 'GEMINI.md' },
+    ],
+    budgets: {
+      alwaysLoadedBytes: 16384,
+    },
+    rfc: {
+      ref: 'v2.49',
+    },
   },
 });

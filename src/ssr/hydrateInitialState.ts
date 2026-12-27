@@ -1,5 +1,7 @@
 import type { HomeFeedResult, MediaItem, ReactiveStore } from 'shared-browser-client-components';
-import type { ComposerState, LibraryRecord, TargetConfig } from '../types.ts';
+import type { ComposerState, LibraryRecord, TargetConfig } from '#types';
+import { isRecord } from '#utils';
+import { parseSsrLibraries, parseSsrRails, parseSsrTargetConfig, toSsrMediaItem } from './ssrStateParsers.ts';
 
 /** Serializable SSR state snapshot embedded on the server and hydrated into the client store. */
 export interface SsrInitialStatePayload {
@@ -19,20 +21,15 @@ export interface SsrRuntimeWindowLike {
   __OPENCLIENT_INITIAL_STATE__?: unknown;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-}
-
-function parseTargetConfig(raw: unknown): TargetConfig | undefined {
-  if (!isRecord(raw) || typeof raw['targetId'] !== 'string') return undefined;
-  const displayName = typeof raw['displayName'] === 'string' ? raw['displayName'] : raw['targetId'];
-  const authMode = typeof raw['authMode'] === 'string' ? raw['authMode'] : undefined;
-  const featureFlags = isRecord(raw['featureFlags']) ? raw['featureFlags'] : undefined;
+function parseCatalog(raw: unknown): SsrInitialStatePayload['catalog'] | undefined {
+  if (!isRecord(raw)) return undefined;
+  const rails = parseSsrRails(raw['rails']);
+  const hero = toSsrMediaItem(raw['hero']);
+  const selectedItem = toSsrMediaItem(raw['selectedItem']);
   return {
-    targetId: raw['targetId'],
-    displayName,
-    ...(authMode ? { authMode } : {}),
-    ...(featureFlags ? { featureFlags } : {}),
+    ...(raw['hero'] !== undefined ? { hero } : {}),
+    ...(rails !== undefined ? { rails } : {}),
+    ...(raw['selectedItem'] !== undefined ? { selectedItem } : {}),
   };
 }
 
@@ -50,20 +47,16 @@ export function readSsrInitialState(
   if (!isRecord(raw) || typeof raw['routePath'] !== 'string') return null;
 
   const backendMode = typeof raw['backendMode'] === 'string' ? raw['backendMode'] : 'jellyfin';
-  const targetConfig = parseTargetConfig(raw['targetConfig']);
-  const libraries = Array.isArray(raw['libraries'])
-    ? (raw['libraries'] as LibraryRecord[])
-    : undefined;
-  const catalog = isRecord(raw['catalog'])
-    ? (raw['catalog'] as SsrInitialStatePayload['catalog'])
-    : undefined;
+  const targetConfig = parseSsrTargetConfig(raw['targetConfig']);
+  const libraries = parseSsrLibraries(raw['libraries']);
+  const catalog = parseCatalog(raw['catalog']);
 
   return {
     routePath: raw['routePath'],
     backendMode,
-    targetConfig,
-    libraries,
-    catalog,
+    ...(targetConfig !== undefined ? { targetConfig } : {}),
+    ...(libraries !== undefined ? { libraries } : {}),
+    ...(catalog !== undefined ? { catalog } : {}),
   };
 }
 
@@ -90,6 +83,6 @@ export function applySsrInitialState(
   }
 
   if (Object.keys(patch).length === 0) return false;
-  store.dispatch('STATE/PATCH', patch as Partial<ComposerState>);
+  store.dispatch('STATE/PATCH', patch);
   return true;
 }

@@ -5,7 +5,7 @@ import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initAppRouter, initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
 import { APP_ROUTES } from './routes.ts';
-import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from './types.ts';
+import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';
 
 export { APP_ROUTES };
 
@@ -25,7 +25,7 @@ export function createMediaApp({
   telemetrySinks = [],
   lifecycle = {},
 }: CreateMediaAppOptions = {}): ComposerApp {
-  if (!targetConfig?.targetId) throw new TypeError('createMediaApp: targetConfig must contain a valid targetId.');
+  if (!targetConfig?.targetId) throw new TypeError('Missing targetId');
 
   const activeBackend = sbc.assertMediaBackendContract(backend);
   const eventBus = sbc.createEventBus();
@@ -37,10 +37,18 @@ export function createMediaApp({
     eventBus.emit('app:boot-stage', entry);
   };
 
-  const runtimeSnapshot: Record<string, unknown> = { ...initRuntimeBasePath({ runtimeGlobal, recordStage }) };
-  const { deviceContext, inputManager } = initDeviceInfo({ targetConfig, backend: activeBackend, eventBus, runtimeGlobal, lifecycle, recordStage });
+  const runtimeSnapshot: Record<string, unknown> = {
+    ...initRuntimeBasePath({ ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}), recordStage }),
+  };
+
+  const { deviceContext, inputManager } = initDeviceInfo({
+    targetConfig, backend: activeBackend, eventBus,
+    ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
+    lifecycle, recordStage,
+  });
+
   const services = initStoreAndPlugins({ targetConfig, backend: activeBackend, deviceContext, eventBus, telemetrySinks, recordStage });
-  const router = initAppRouter({ eventBus, runtimeGlobal });
+  const router = initAppRouter({ eventBus, ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}) });
   const actions = createMediaActionsController({ backend: activeBackend, deviceContext, router, ...services });
 
   const hydrate = (): Promise<void> => hydrateFromBackend({ backend: activeBackend, store: services.store, syncPlay: services.syncPlay, cast: services.cast });
@@ -61,7 +69,7 @@ export function createMediaApp({
   return Object.freeze({
     targetConfig, backend: activeBackend, runtimeSnapshot, deviceContext, eventBus,
     ...services, ...actions, inputManager, router, boot, hydrateFromBackend: hydrate,
-    resolveAsset: (assetPath: string) => resolveStaticAssetUrl(assetPath, { runtimeGlobal }),
+    resolveAsset: (assetPath: string) => resolveStaticAssetUrl(assetPath, runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
     getBootStages: () => bootStages.slice(),
   });
 }

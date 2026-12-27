@@ -1,4 +1,4 @@
-import { buildChatSocketUrl, openChatSocketSession, parseLiveChatServerFrame } from './liveChatProtocol.ts';
+import { buildChatSocketUrl, openChatSocketSession, parseLiveChatServerFrame, toNonNegInt } from './liveChatProtocol.ts';
 import type {
   LiveChatEngine, LiveChatEngineOptions, LiveChatMessage,
   LiveChatServerFrame, LiveChatSendResult, LiveChatState, LivePresenceSnapshot,
@@ -16,7 +16,7 @@ export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEn
   if (!channelId) throw new Error('channelId is required.');
 
   const cap = Math.max(1, Math.floor(options.maxMessages ?? DEFAULT_MAX_CHAT_MESSAGES));
-  const presenceMs = Math.max(0, Math.floor(options.presenceIntervalMs ?? DEFAULT_PRESENCE_INTERVAL_MS));
+  const presenceMs = toNonNegInt(options.presenceIntervalMs ?? DEFAULT_PRESENCE_INTERVAL_MS);
   const userId = options.userId?.trim() || 'viewer-local', username = options.username?.trim() || userId;
   const role = options.role ?? 'viewer', now = options.now ?? (() => Date.now());
 
@@ -36,7 +36,6 @@ export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEn
   });
 
   const emit = (): void => { if (!destroyed) { const snap = getState(); for (const fn of listeners) fn(snap); } };
-
   const pushMsg = (m: LiveChatMessage): void => {
     if (messages.some((x) => x.id === m.id)) return;
     messages.push(m);
@@ -56,10 +55,17 @@ export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEn
   };
 
   const updatePresence = (count: number, ts?: number): LivePresenceSnapshot => {
-    viewerCount = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
+    viewerCount = toNonNegInt(count);
     lastPresenceAtMs = ts ?? now();
     emit();
     return { channelId, viewerCount, updatedAtMs: lastPresenceAtMs };
+  };
+
+  const removeMsg = (id: string): boolean => {
+    const i = messages.findIndex((m) => m.id === id);
+    if (i === -1) return false;
+    messages.splice(i, 1);
+    return true;
   };
 
   const receiveFrame = (frame: LiveChatServerFrame | string): void => {
@@ -68,23 +74,26 @@ export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEn
     if (!p) return;
 
     if (p.type === 'chat') { pushMsg(p.message); emit(); return; }
-    if (p.type === 'delete') { const i = messages.findIndex((m) => m.id === p.messageId); if (i !== -1) { messages.splice(i, 1); emit(); } return; }
+    if (p.type === 'delete') { if (removeMsg(p.messageId)) emit(); return; }
     if (p.type === 'timeout') { purgeUser(p.userId, p.expiresAtMs ?? now() + Math.max(1, p.durationSec) * 1000); emit(); return; }
     if (p.type === 'presence') updatePresence(p.viewerCount, p.updatedAtMs);
   };
+  const reject = (reason: NonNullable<LiveChatSendResult['reason']>, retryAfterMs?: number): LiveChatSendResult => ({
+    accepted: false, reason, ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+  });
 
   const sendMessage = (text: string): LiveChatSendResult => {
-    if (destroyed) return { accepted: false, reason: 'destroyed' };
+    if (destroyed) return reject('destroyed');
     const trimmed = text.trim();
-    if (!trimmed) return { accepted: false, reason: 'empty' };
+    if (!trimmed) return reject('empty');
 
     const t = now();
     const exp = activeTimeouts(t)[userId];
-    if (exp !== undefined) return { accepted: false, reason: 'timed_out', retryAfterMs: exp - t };
+    if (exp !== undefined) return reject('timed_out', exp - t);
 
     const slowMs = slowModeSec * 1000;
     if (role !== 'broadcaster' && role !== 'mod' && slowMs > 0 && t - lastSentAtMs < slowMs) {
-      return { accepted: false, reason: 'slow_mode', retryAfterMs: slowMs - (t - lastSentAtMs) };
+      return reject('slow_mode', slowMs - (t - lastSentAtMs));
     }
 
     seq += 1;
@@ -97,25 +106,25 @@ export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEn
     return { accepted: true, message };
   };
 
+  const closeSession = (): void => { session?.close(); session = null; };
+
   return {
     connect: () => {
       if (destroyed || !options.endpointUrl) return;
-      if (session) { session.close(); session = null; }
+      closeSession();
       session = openChatSocketSession({
         url: buildChatSocketUrl(options.endpointUrl, channelId, options.authToken),
-        channelId, userId, presenceIntervalMs: presenceMs, createSocket: options.createSocket, now,
+        channelId, userId, presenceIntervalMs: presenceMs,
+        ...(options.createSocket !== undefined ? { createSocket: options.createSocket } : {}),
+        now,
         onOpen: emit, onClose: emit, onMessage: receiveFrame,
       });
     },
-    disconnect: () => { if (!session) return; session.close(); session = null; emit(); },
+    disconnect: () => { if (!session) return; closeSession(); emit(); },
     sendMessage,
     receiveFrame,
     deleteMessage: (id: string) => {
-      if (destroyed) return false;
-      const i = messages.findIndex((m) => m.id === id);
-      if (i === -1) return false;
-
-      messages.splice(i, 1);
+      if (destroyed || !removeMsg(id)) return false;
       session?.send({ type: 'delete', channelId, messageId: id });
       emit();
       return true;
@@ -134,6 +143,6 @@ export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEn
     updatePresence: (n: number) => updatePresence(n),
     getState,
     subscribe: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
-    destroy: () => { destroyed = true; session?.close(); session = null; listeners.clear(); messages.length = 0; timeouts.clear(); },
+    destroy: () => { destroyed = true; closeSession(); listeners.clear(); messages.length = 0; timeouts.clear(); },
   };
 }

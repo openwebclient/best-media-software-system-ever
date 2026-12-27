@@ -3,7 +3,8 @@ import * as sbc from 'shared-browser-client-components';
 import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
 import { createMediaApp } from './createMediaApp.ts';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from './ssr/hydrateInitialState.ts';
-import type { ComposedBackendAdapter, TargetConfig } from './types.ts';
+import type { ComposedBackendAdapter, TargetConfig } from '#types';
+import { isRecord, pickStrings, readOptString } from '#utils';
 import { mountMediaViews } from './views/index.ts';
 
 declare global {
@@ -15,12 +16,24 @@ let unmountViews: (() => void) | null = null, stopApp: (() => void) | null = nul
 let cachedTargetConfig: TargetConfig | null = null, pendingSsrState: SsrInitialStatePayload | null = null;
 let activeMode = 'jellyfin', activeServerOverride: string | null = null;
 
-function withTarget(base: TargetConfig, targetId: string): TargetConfig {
+export function parseTargetConfigPayload(raw: unknown): TargetConfig {
+  const targetId = readOptString(raw, 'targetId');
+  if (!isRecord(raw) || !targetId) throw new TypeError('Invalid target manifest JSON: missing targetId.');
+  const featureFlags = isRecord(raw['featureFlags']) ? raw['featureFlags'] : undefined;
+  return {
+    targetId,
+    displayName: readOptString(raw, 'displayName') ?? targetId,
+    ...pickStrings(raw, ['authMode']),
+    ...(featureFlags !== undefined ? { featureFlags } : {}),
+  };
+}
+
+export function withTarget(base: TargetConfig, targetId: string): TargetConfig {
   const isTv = TV_TARGETS.has(targetId);
   return { ...base, targetId, deviceOverrides: { ...(base.deviceOverrides ?? {}), safeAreaInsetPx: isTv ? 32 : 0 }, featureFlags: { ...(base.featureFlags ?? {}), virtualKeyboard: isTv } };
 }
 
-function createSelectedBackend(mode: string, serverUrl: string | null): ComposedBackendAdapter {
+export function createSelectedBackend(mode: string, serverUrl: string | null): ComposedBackendAdapter {
   if (mode === 'jellyfin-live') return sbc.createJellyfinBackendAdapter({ serverUrl: serverUrl || 'http://localhost:8096' });
   if (mode === 'ott-live') return sbc.createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' });
   return sbc.createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
@@ -69,7 +82,7 @@ async function bootstrapBrowserApp(): Promise<void> {
     const targetUrl = resolveStaticAssetUrl('/release-target.json');
     const res = await fetch(targetUrl);
     if (!res.ok) throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
-    cachedTargetConfig = (await res.json()) as TargetConfig;
+    cachedTargetConfig = parseTargetConfigPayload(await res.json());
   }
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -86,8 +99,10 @@ async function bootstrapBrowserApp(): Promise<void> {
   await startWithMode(bootConfig.mode, bootConfig.serverUrl);
 }
 
-bootstrapBrowserApp().catch((err: unknown) => {
-  const root = document.getElementById('app');
-  if (root) root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
-  console.error(err);
-});
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  bootstrapBrowserApp().catch((err: unknown) => {
+    const root = document.getElementById('app');
+    if (root) root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
+    console.error(err);
+  });
+}

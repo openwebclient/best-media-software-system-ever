@@ -4,14 +4,14 @@ import {
   createInMemoryBackendAdapter,
   type TelemetryEnvelope,
 } from 'shared-browser-client-components';
-import type { ComposerApp } from '../../types.ts';
+import type { ComposerApp } from "#types";
 import {
   assertRecord,
   assertString,
   createTargetConfigFixture,
   requireMediaRef,
-} from '../../__tests__/fixtures.ts';
-import { createMediaApp } from '../../createMediaApp.ts';
+} from "#test-fixtures";
+import { createMediaApp } from "#src/createMediaApp";
 
 describe('Account, Profile, Auth, Privacy, Plan & Admin Actions', () => {
   let events: TelemetryEnvelope[];
@@ -44,7 +44,7 @@ describe('Account, Profile, Auth, Privacy, Plan & Admin Actions', () => {
       const afterSelect = app.store.getState();
       assert.equal(afterSelect.profiles.activeProfileId, 'p-guest');
       assert.equal(afterSelect.maturityUnlocked, false);
-      assert.equal(app.telemetry.getContext().activeProfileId, 'p-guest');
+      assert.equal(app.telemetry.getContext()['activeProfileId'], 'p-guest');
 
       const remaining = await app.removeProfile('p-guest');
       assert.equal(remaining.some((p) => p.id === 'p-guest'), false);
@@ -77,7 +77,7 @@ describe('Account, Profile, Auth, Privacy, Plan & Admin Actions', () => {
 
     it('should fall back to default quick-connect session when pollQuickConnect is not implemented', async () => {
       app.backend.auth.initiateQuickConnect = async () => ({ secret: 'sec-1', code: '123456' });
-      app.backend.auth.pollQuickConnect = undefined;
+      Reflect.deleteProperty(app.backend.auth, 'pollQuickConnect');
 
       const res = assertRecord(await app.submitAuth({ mode: 'quick-connect' }));
       assert.equal(res['ok'], true);

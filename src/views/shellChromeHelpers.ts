@@ -1,11 +1,11 @@
 import * as sbc from 'shared-browser-client-components';
 import type { DevToolsLayoutControl, RouteState, SbcSideNav } from 'shared-browser-client-components';
-import { selectSelectedItem } from '../selectors/index.ts';
-import type { ComposerApp, ComposerState } from '../types.ts';
-import type { DisplayMatrixController, ResolvedDisplayLayout } from './displayMatrix.ts';
+import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
+import type { ComposerApp, ComposerState } from '#types';
+import type { DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from "./types/index.ts";
 
 /** Selectable Display Matrix modes surfaced inside the DevTools drawer. */
-export const COMPOSER_LAYOUT_MODES = Object.freeze([
+export const COMPOSER_LAYOUT_MODES: ReadonlyArray<{ readonly id: DisplayLayoutMode | 'auto'; readonly label: string }> = Object.freeze([
   { id: 'auto', label: 'Auto (Matrix)' }, { id: 'mobile-compact', label: 'Mobile Compact' },
   { id: 'tablet-split', label: 'Tablet Split' }, { id: 'desktop-standard', label: 'Desktop Standard' },
   { id: 'desktop-wide', label: 'Desktop Wide' }, { id: 'tv-compact', label: 'TV Compact' }, { id: 'tv-10ft', label: 'TV 10ft' },
@@ -16,15 +16,13 @@ export function syncShellDisplayLayout(shellEl: HTMLElement, navEl: SbcSideNav |
   shellEl.setAttribute?.('data-nav-layout', l.sideNavLayout);
   if (navEl) { navEl.layout = l.sideNavLayout; navEl.setAttribute?.('layout', l.sideNavLayout); navEl.collapsible = l.sideNavLayout === 'drawer'; }
 
-  if (!l.strictBinding && l.isOverridden && l.width > 0) {
-    shellEl.style?.setProperty?.('max-width', `${l.width}px`);
-    shellEl.style?.setProperty?.('margin-inline', 'auto');
-    shellEl.setAttribute?.('data-dogfood-preview', 'true');
-  } else {
-    shellEl.style?.removeProperty?.('max-width');
-    shellEl.style?.removeProperty?.('margin-inline');
-    shellEl.removeAttribute?.('data-dogfood-preview');
+  const active = !l.strictBinding && l.isOverridden && l.width > 0;
+  for (const [k, v] of [['max-width', `${l.width}px`], ['margin-inline', 'auto']] as const) {
+    if (active) shellEl.style?.setProperty?.(k, v);
+    else shellEl.style?.removeProperty?.(k);
   }
+  if (active) shellEl.setAttribute?.('data-dogfood-preview', 'true');
+  else shellEl.removeAttribute?.('data-dogfood-preview');
 }
 
 /** Builds the `DevToolsLayoutControl` snapshot from the active Display Matrix controller. */
@@ -37,13 +35,19 @@ export function buildComposerLayoutControl(displayMatrix: DisplayMatrixControlle
   };
 }
 
+/** Reads the active dark/light display theme from `docEl`. */
+export const readThemeMode = (docEl: HTMLElement | null): 'dark' | 'light' =>
+  (docEl?.getAttribute?.('data-theme') === 'light' ? 'light' : 'dark');
+
 /** Applies dark or light display theme tokens to `docEl`, optionally persisting to `localStorage`. */
 export function applyComposerDisplayTheme(docEl: HTMLElement | null, mode: 'dark' | 'light', persist = false): void {
   docEl?.setAttribute?.('data-theme', mode);
   if (docEl?.style) docEl.style.colorScheme = mode;
 
   if (persist) {
-    try { localStorage.setItem(sbc.DEFAULT_DISPLAY_THEME_STORAGE_KEY, mode); } catch { /* storage unavailable */ }
+    try { localStorage.setItem(sbc.DEFAULT_DISPLAY_THEME_STORAGE_KEY, mode); } catch (err: unknown) {
+      console.debug?.(err);
+    }
     sbc.applyDisplayTheme(mode, sbc.DEFAULT_DISPLAY_THEME_STORAGE_KEY);
   }
   sbc.applyTheme(sbc.getActiveTheme().id, undefined, docEl);
@@ -67,21 +71,20 @@ export function handleNavUtilityAction(
   deps: { docEl: HTMLElement | null; layoutInspectorEl: { open: boolean } | null; devTools: { isOpen(): boolean; close(): void; toggle(): void }; tourEl: { completeStep?(id: string): void } | null; renderView: () => void },
 ): void {
   if (action === 'toggle-theme') {
-    applyComposerDisplayTheme(deps.docEl, deps.docEl?.getAttribute?.('data-theme') === 'light' ? 'dark' : 'light', true);
-    deps.renderView();
+    applyComposerDisplayTheme(deps.docEl, readThemeMode(deps.docEl) === 'light' ? 'dark' : 'light', true);
   } else if (action === 'toggle-inspector' && deps.layoutInspectorEl) {
     if (deps.devTools.isOpen()) deps.devTools.close();
     deps.layoutInspectorEl.open = !deps.layoutInspectorEl.open;
     deps.tourEl?.completeStep?.('inspector');
-    deps.renderView();
   } else if (action === 'toggle-devtools') {
     if (deps.layoutInspectorEl?.open) deps.layoutInspectorEl.open = false;
     deps.devTools.toggle();
-    deps.renderView();
-  }
+  } else return;
+  deps.renderView();
 }
 
-const PRIMARY_NAV_SECTIONS = new Set(['/', '/browse', '/libraries', '/live-tv', '/books', '/watchlist', '/source', '/search', '/settings']);
+const PRIMARY_NAV_SECTIONS = new Set(['/', '/browse', '/libraries', '/live-tv', '/comics', '/watchlist', '/open-media', '/search', '/settings']);
+const SHELL_SLICE_KEYS = ['catalog', 'liveTv', 'watchlist', 'watchHistory', 'settings', 'notifications', 'profiles', 'session', 'activeError', 'libraries', 'adminInfo'] as const;
 
 /** Resolves the highlighted top-level nav path, preserving Live TV & Library context during playback/details. */
 export function resolveComposerNavActivePath(
@@ -93,29 +96,22 @@ export function resolveComposerNavActivePath(
   const nextSectionPath = PRIMARY_NAV_SECTIONS.has(path) ? path : lastSectionPath;
   const caps = app.backend.capabilities;
 
-  if (path.startsWith('/libraries/')) {
+  if (path.startsWith('/library/')) {
     return { activePath: caps.multiLibrary ? '/libraries' : '/browse', nextSectionPath: '/libraries' };
   }
 
-  if (path.startsWith('/watch/')) {
-    const pb = app.playback.getState();
-    const id = String(route.params['id'] || '');
-    if (pb.isLive || id.startsWith('ch-') || nextSectionPath === '/live-tv') {
-      return { activePath: caps.liveTvEpg ? '/live-tv' : '/browse', nextSectionPath };
-    }
-    if (nextSectionPath === '/libraries' && caps.multiLibrary) return { activePath: '/libraries', nextSectionPath };
-    if (nextSectionPath === '/watchlist' || nextSectionPath === '/source') return { activePath: nextSectionPath, nextSectionPath };
-    return { activePath: '/browse', nextSectionPath };
-  }
-
-  if (path.startsWith('/items/')) {
-    const sel = selectSelectedItem(app.store.getState());
-    const isLiveItem = Boolean(sel?.['isLive']) || String(sel?.['kind'] ?? '').toUpperCase() === 'LIVE';
-    if (isLiveItem || nextSectionPath === '/live-tv') {
-      return { activePath: caps.liveTvEpg ? '/live-tv' : '/browse', nextSectionPath };
-    }
-    if (nextSectionPath === '/libraries' && caps.multiLibrary) return { activePath: '/libraries', nextSectionPath };
-    return { activePath: '/browse', nextSectionPath };
+  const isWatch = path.startsWith('/player/');
+  if (isWatch || path.startsWith('/details/')) {
+    const sel = isWatch ? null : selectSelectedItemFromStore(app.store);
+    const isLive = isWatch
+      ? (selectPlaybackState(app.playback).isLive || String(route.params['id'] || '').startsWith('ch-'))
+      : (Boolean(sel?.['isLive']) || String(sel?.['kind'] ?? '').toUpperCase() === 'LIVE');
+    const activePath = (isLive || nextSectionPath === '/live-tv')
+      ? (caps.liveTvEpg ? '/live-tv' : '/browse')
+      : (nextSectionPath === '/libraries' && caps.multiLibrary)
+        ? '/libraries'
+        : (isWatch && (nextSectionPath === '/watchlist' || nextSectionPath === '/open-media')) ? nextSectionPath : '/browse';
+    return { activePath, nextSectionPath };
   }
 
   return { activePath: path, nextSectionPath };
@@ -123,18 +119,5 @@ export function resolveComposerNavActivePath(
 
 /** Returns true when a reactive store update modified only `playhead` without changing any shell-visible slice. */
 export function isPlayheadOnlyTick(prev: ComposerState | null, next: ComposerState): boolean {
-  if (!prev || prev === next) return false;
-  return (
-    prev.catalog === next.catalog &&
-    prev.liveTv === next.liveTv &&
-    prev.watchlist === next.watchlist &&
-    prev.watchHistory === next.watchHistory &&
-    prev.settings === next.settings &&
-    prev.notifications === next.notifications &&
-    prev.profiles === next.profiles &&
-    prev.session === next.session &&
-    prev.activeError === next.activeError &&
-    prev.libraries === next.libraries &&
-    prev.adminInfo === next.adminInfo
-  );
+  return Boolean(prev && prev !== next && SHELL_SLICE_KEYS.every((k) => prev[k] === next[k]));
 }

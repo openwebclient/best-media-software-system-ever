@@ -1,48 +1,77 @@
-import type { BackendCapabilities, I18nInstance, RouteDefinition, SideNavItem } from 'shared-browser-client-components';
+import type { RouteDefinition } from 'shared-browser-client-components';
+import type { ViewRendererContext } from './views/renderers/rendererPrimitives.ts';
+import {
+  renderAdminView, renderAuthView, renderBrowseView, renderCalendarView, renderCastView,
+  renderComicsView, renderCommunityView, renderDetailsView, renderDownloadsView, renderEndSlateView,
+  renderErrorView, renderForceUpdateView, renderHistoryView, renderHomeView, renderLibrariesView,
+  renderLibraryView, renderListsView, renderLiveCountdownView, renderLiveTvView, renderMetadataView,
+  renderMigrationView, renderMusicView, renderOnboardingView, renderOpenMediaView, renderPhotosView,
+  renderPlansView, renderPlayerView, renderProfileCustomizeView, renderProfilesView, renderSearchView,
+  renderServersView, renderSessionExpiredView, renderSettingsView, renderSoftRegisterView,
+  renderSyncplayView, renderTosView, renderWatchlistView, renderWizardView,
+} from './views/routes/index.ts';
 
-const DIRECT_VIEWS = [
-  'libraries', 'browse', 'source', 'end-slate', 'search', 'calendar', 'lists', 'watchlist', 'history',
-  'live-tv', 'syncplay', 'music', 'books', 'photos', 'downloads', 'cast', 'profiles', 'profile-customize',
-  'servers', 'plans', 'settings', 'admin', 'wizard', 'auth', 'soft-register', 'tos', 'force-update',
-  'session-expired', 'onboarding', 'error',
-] as const;
+export { buildNavItems } from './navItems.ts';
 
-/** Canonical route table mapping URL patterns to zero-framework view renderer identifiers. */
-export const APP_ROUTES: ReadonlyArray<RouteDefinition> = Object.freeze([
-  { path: '/', view: 'home' },
-  { path: '/libraries/:id', view: 'library-details' },
-  { path: '/items/:id', view: 'details' },
-  { path: '/watch/:id', view: 'player' },
-  { path: '/community/:id', view: 'community' },
-  { path: '/live-countdown/:id', view: 'live-countdown' },
-  { path: '/metadata/:id', view: 'metadata' },
-  { path: '/migrate', view: 'migration' },
-  ...DIRECT_VIEWS.map((view) => ({ path: `/${view}`, view })),
-  { path: '*', view: 'error' },
+/** Canonical zero-framework view identifier union mapped 1:1 to `APP_ROUTES`. */
+export type ComposerViewId =
+  | 'home' | 'browse' | 'libraries' | 'library' | 'details' | 'player' | 'open-media' | 'comics'
+  | 'live-tv' | 'live-countdown' | 'end-slate' | 'search' | 'calendar' | 'lists' | 'watchlist'
+  | 'history' | 'community' | 'syncplay' | 'music' | 'photos' | 'downloads' | 'cast' | 'profiles'
+  | 'profile-customize' | 'servers' | 'plans' | 'settings' | 'admin' | 'wizard' | 'metadata'
+  | 'auth' | 'migration' | 'soft-register' | 'tos' | 'force-update' | 'session-expired'
+  | 'onboarding' | 'error';
+
+/** Route entry binding a URL pattern directly to its view ID and zero-framework renderer function. */
+export interface ComposerRouteDefinition extends RouteDefinition {
+  readonly view: ComposerViewId;
+  readonly render: (ctx: ViewRendererContext) => void;
+}
+
+/** Canonical route table mapping URL patterns 1:1 to zero-framework route view renderers. */
+export const APP_ROUTES: ReadonlyArray<ComposerRouteDefinition> = Object.freeze([
+  { path: '/', view: 'home', render: renderHomeView },
+  { path: '/browse', view: 'browse', render: renderBrowseView },
+  { path: '/libraries', view: 'libraries', render: renderLibrariesView },
+  { path: '/library/:id', view: 'library', render: renderLibraryView },
+  { path: '/details/:id', view: 'details', render: renderDetailsView },
+  { path: '/player/:id', view: 'player', render: renderPlayerView },
+  { path: '/open-media', view: 'open-media', render: renderOpenMediaView },
+  { path: '/comics', view: 'comics', render: renderComicsView },
+  { path: '/live-tv', view: 'live-tv', render: renderLiveTvView },
+  { path: '/live-countdown/:id', view: 'live-countdown', render: renderLiveCountdownView },
+  { path: '/end-slate', view: 'end-slate', render: renderEndSlateView },
+  { path: '/search', view: 'search', render: renderSearchView },
+  { path: '/calendar', view: 'calendar', render: renderCalendarView },
+  { path: '/lists', view: 'lists', render: renderListsView },
+  { path: '/watchlist', view: 'watchlist', render: renderWatchlistView },
+  { path: '/history', view: 'history', render: renderHistoryView },
+  { path: '/community/:id', view: 'community', render: renderCommunityView },
+  { path: '/syncplay', view: 'syncplay', render: renderSyncplayView },
+  { path: '/music', view: 'music', render: renderMusicView },
+  { path: '/photos', view: 'photos', render: renderPhotosView },
+  { path: '/downloads', view: 'downloads', render: renderDownloadsView },
+  { path: '/cast', view: 'cast', render: renderCastView },
+  { path: '/profiles', view: 'profiles', render: renderProfilesView },
+  { path: '/profile-customize', view: 'profile-customize', render: renderProfileCustomizeView },
+  { path: '/servers', view: 'servers', render: renderServersView },
+  { path: '/plans', view: 'plans', render: renderPlansView },
+  { path: '/settings', view: 'settings', render: renderSettingsView },
+  { path: '/admin', view: 'admin', render: renderAdminView },
+  { path: '/wizard', view: 'wizard', render: renderWizardView },
+  { path: '/metadata/:id', view: 'metadata', render: renderMetadataView },
+  { path: '/auth', view: 'auth', render: renderAuthView },
+  { path: '/migration', view: 'migration', render: renderMigrationView },
+  { path: '/soft-register', view: 'soft-register', render: renderSoftRegisterView },
+  { path: '/tos', view: 'tos', render: renderTosView },
+  { path: '/force-update', view: 'force-update', render: renderForceUpdateView },
+  { path: '/session-expired', view: 'session-expired', render: renderSessionExpiredView },
+  { path: '/onboarding', view: 'onboarding', render: renderOnboardingView },
+  { path: '/error', view: 'error', render: renderErrorView },
+  { path: '*', view: 'error', render: renderErrorView },
 ]);
 
-/**
- * Builds the capability-driven primary navigation rail based on the
- * injected `MediaBackendContract.capabilities` and active `i18n` locale.
- */
-export function buildNavItems(
-  caps: Readonly<BackendCapabilities>,
-  i18n: Pick<I18nInstance, 't'>,
-): SideNavItem[] {
-  const entries: ReadonlyArray<readonly [boolean, string, string]> = [
-    [true, '/', i18n.t('nav.home')],
-    [true, '/browse', i18n.t('nav.browse')],
-    [caps.multiLibrary, '/libraries', i18n.t('nav.libraries')],
-    [caps.liveTvEpg, '/live-tv', i18n.t('nav.liveTv')],
-    [true, '/books', 'Comics & Manga'],
-    [true, '/watchlist', i18n.t('nav.watchlist')],
-    [true, '/source', 'Open Media'],
-    [true, '/search', i18n.t('nav.search')],
-    [true, '/settings', i18n.t('nav.settings')],
-    [true, '/auth', 'Sign In'],
-    [!caps.serverAdmin, '/plans', i18n.t('nav.plans')],
-    [caps.serverAdmin, '/admin', i18n.t('nav.admin')],
-  ];
-
-  return entries.filter(([enabled]) => enabled).map(([, path, label]) => ({ path, label }));
-}
+/** Registry mapping router view identifiers to their zero-framework Custom Element renderers. */
+export const VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = Object.freeze(
+  Object.fromEntries(APP_ROUTES.map((r) => [r.view, r.render])),
+);

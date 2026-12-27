@@ -20,12 +20,19 @@
 
 - **Changing locale:** Users can switch locales through the `sbc-settings-router` UI or via `app.setLocale('ar-SA')`.
 - **Automatic RTL layout:** When an RTL locale (`ar-SA`) is selected, the composer updates `i18n` and propagates `dir="rtl"` onto the mounted shell and document root so navigation, carousels, and player controls mirror cleanly.
-- **Live test verification:** `tests/composer.test.ts` verifies end-to-end locale switching and RTL propagation under the Jellyfin DI workflow.
+- **Live test verification:** `tests/integration/composer.integration.test.ts` verifies end-to-end locale switching and RTL propagation under the Jellyfin DI workflow.
 
 ---
 
 ## Adding New Strings or Locales
 
-1. Add canonical `en-US` translation keys in `shared-browser-client-components/src/core/locales.ts`.
+1. Add canonical `en-US` translation keys in `openwebclient/packages/core/src/locales.ts`.
 2. Add corresponding translations for the remaining built-in locales, keeping interpolation tokens (e.g., `{count}`, `{title}`) intact.
-3. Rebuild `shared-browser-client-components` (`npm run build:lib`), then run `npm test` in `best-media-software-system-ever` to confirm view rendering and RTL behavior remain green.
+3. Rebuild `openwebclient/` (`npm run build:lib`), then run `npm test` in `best-media-software-system-ever` to confirm view rendering and RTL behavior remain green.
+
+---
+
+## Where to Go Next
+
+- **Status:** You have the runtime locale and RTL workflow for `best-media-software-system-ever`.
+- **Next Logical Steps:** [**✅ Testing & CI Guide →**](./testing-and-ci.md) &nbsp;·&nbsp; [**← How-To Guides**](./README.md) &nbsp;·&nbsp; [**📚 Docs Hub →**](../README.md)

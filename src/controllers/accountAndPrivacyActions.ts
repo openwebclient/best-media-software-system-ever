@@ -1,6 +1,7 @@
 import type { ClientRouter, ProfileRecord, ReactiveStore, TelemetryPipeline } from 'shared-browser-client-components';
-import { selectCatalogState, selectProfilesState } from '../selectors/index.ts';
-import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
+import { selectCatalogFromStore, selectProfilesFromStore } from '#selectors';
+import type { ComposedBackendAdapter, ComposerState } from '#types';
+import { createControllerHelpers } from './playbackPolicyHelpers.ts';
 
 /** Dependencies required for profile management, maturity PIN verification, authentication, and privacy actions. */
 export interface AccountAndPrivacyDeps {
@@ -11,9 +12,7 @@ export interface AccountAndPrivacyDeps {
 }
 
 export function createAccountAndPrivacyActions({ backend, store, router, telemetry }: AccountAndPrivacyDeps) {
-  const notify = (message: string): void => { store.dispatch('NOTIFICATION/PUSH', { message }); };
-  const patch = (data: Record<string, unknown>): void => { store.dispatch('STATE/PATCH', data); };
-  const track = (event: string, data: Record<string, unknown> = {}): void => { telemetry?.track(event, { ...data, backendId: backend.id }); };
+  const { notify, patch, track } = createControllerHelpers(backend, store, telemetry);
 
   async function selectProfile(profileId: string): Promise<string> {
     await backend.profiles.select(profileId);
@@ -26,18 +25,23 @@ export function createAccountAndPrivacyActions({ backend, store, router, telemet
     return profileId;
   }
 
+  const syncProfiles = async (): Promise<ProfileRecord[]> => {
+    const items = await backend.profiles.list();
+    patch({ profiles: { ...selectProfilesFromStore(store), items } });
+    return items;
+  };
+
   async function upsertProfile(profile: ProfileRecord): Promise<ProfileRecord> {
     const created = await backend.profiles.upsert(profile);
-    patch({ profiles: { ...selectProfilesState(store.getState()), items: await backend.profiles.list() } });
+    await syncProfiles();
     track('profile:upsert', { profileId: created.id, isKids: Boolean(created['isKids']) });
-    notify(`Saved profile: ${created.name ?? ''}`);
+    notify('Profile saved.');
     return created;
   }
 
   async function removeProfile(profileId: string): Promise<ProfileRecord[]> {
     await backend.profiles.remove(profileId);
-    const items = await backend.profiles.list();
-    patch({ profiles: { ...selectProfilesState(store.getState()), items } });
+    const items = await syncProfiles();
     track('profile:remove', { profileId });
     return items;
   }
@@ -47,7 +51,7 @@ export function createAccountAndPrivacyActions({ backend, store, router, telemet
     const verified = /^\d{4}$/.test(clean) && clean !== '0000';
     patch({ maturityUnlocked: verified });
     track('profile:pin_verify', { verified });
-    notify(verified ? 'Maturity PIN verified for this session.' : 'Invalid maturity PIN. Enter a 4-digit PIN (e.g. 1234).');
+    notify(verified ? 'PIN verified.' : 'Invalid PIN.');
     return { verified };
   }
 
@@ -63,22 +67,22 @@ export function createAccountAndPrivacyActions({ backend, store, router, telemet
 
       store.dispatch('AUTH/SET_SESSION', { status: 'authenticated', user: session?.user || { name: email || 'Member' }, token: session?.accessToken || 'session-ok' });
       track('auth:login_success', { mode });
-      notify('Signed in successfully.');
+      notify('Signed in.');
       router.navigate('/');
       return { ok: true, session };
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
       track('auth:login_failure', { mode, reason: msg || 'auth-failed' });
-      notify(`Authentication failed: ${msg || 'Try again.'}`);
+      notify(`Auth failed: ${msg || 'error'}`);
       return { ok: false, error };
     }
   }
 
   return {
     selectProfile, upsertProfile, removeProfile, verifyMaturityPin, submitAuth,
-    selectPlan(planId: string) { patch({ selectedPlanId: planId }); track('paywall:plan_select', { planId }); notify(`Selected plan: ${planId}`); return { planId }; },
-    async clearWatchHistory() { const r = await backend.userData.clearWatchHistory(); store.dispatch('HISTORY/CLEAR'); track('privacy:clear_watch_history'); notify('Watch history cleared.'); return r; },
-    clearSearchHistory() { patch({ catalog: { ...selectCatalogState(store.getState()), query: '', searchResults: [] } }); track('privacy:clear_search_history'); notify('Search history cleared.'); return { cleared: true }; },
-    setDoNotSell(enabled = true) { const v = Boolean(enabled); patch({ privacy: { doNotSell: v } }); track('privacy:do_not_sell', { enabled: v }); notify(`Do Not Sell / Share preference ${v ? 'enabled' : 'disabled'}.`); return { doNotSell: v }; },
+    selectPlan(planId: string) { patch({ selectedPlanId: planId }); track('paywall:plan_select', { planId }); notify('Plan selected.'); return { planId }; },
+    async clearWatchHistory() { const r = await backend.userData.clearWatchHistory(); store.dispatch('HISTORY/CLEAR'); track('privacy:clear_watch_history'); notify('History cleared.'); return r; },
+    clearSearchHistory() { patch({ catalog: { ...selectCatalogFromStore(store), query: '', searchResults: [] } }); track('privacy:clear_search_history'); notify('History cleared.'); return { cleared: true }; },
+    setDoNotSell(enabled = true) { const v = Boolean(enabled); patch({ privacy: { doNotSell: v } }); track('privacy:do_not_sell', { enabled: v }); notify(`Do Not Sell ${v ? 'enabled' : 'disabled'}.`); return { doNotSell: v }; },
   };
 }

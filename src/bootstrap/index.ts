@@ -1,3 +1,4 @@
+export type * from './types/index.ts';
 export * from './bexGateMapper.ts';
 export * from './createMediaServices.ts';
 export * from './createSecurityPlaneClient.ts';

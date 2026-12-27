@@ -31,15 +31,15 @@ export function parseStyledSubtitleCues(content: string): readonly ActiveSubtitl
     const raw = parts.slice(9).join(','), align = /\{[^}]*\\an(\d)/.exec(raw);
     const text = raw.replace(/\{[^}]*\}/g, '').replace(/\\N|\\n/g, '\n').trim();
     if (text && endSec > startSec) {
-      cues.push(Object.freeze({ startSec, endSec, style: (parts[3] ?? 'Default').trim() || 'Default', alignment: align ? Number(align[1]) : 2, text }));
+      cues.push({ startSec, endSec, style: (parts[3] ?? 'Default').trim() || 'Default', alignment: align ? Number(align[1]) : 2, text });
     }
   }
-  return Object.freeze(cues);
+  return cues;
 }
 
 /** Resolves embedded MKV font attachments plus a guaranteed CJK/Unicode fallback font. */
 export function resolveSubtitleFonts(attachments: readonly string[] = [], fallbackFontUrl = DEFAULT_FALLBACK_FONT): readonly string[] {
-  return Object.freeze([...new Set([...attachments, fallbackFontUrl].map((u) => String(u || '').trim()).filter(Boolean))]);
+  return [...new Set([...attachments, fallbackFontUrl].map((u) => String(u || '').trim()).filter(Boolean))];
 }
 
 /** Creates a 60fps WASM JASSUB (`libass`) subtitle engine with ±ms sync offset and dual-subtitle support. */
@@ -62,7 +62,7 @@ export function createJassubSubtitleEngine(options: JassubSubtitleEngineOptions 
     else inst.setTrack(subContent);
   };
 
-  return Object.freeze({
+  return {
     engineMode,
     getResolvedFonts: () => resolvedFonts,
     getSyncOffsetMs: () => offsetMs,
@@ -79,7 +79,7 @@ export function createJassubSubtitleEngine(options: JassubSubtitleEngineOptions 
     getTrackLabels: () => ({ primary: primaryLabel, secondary: secondaryLabel }),
     getActiveCuesAt(timeSec: number): ActiveSubtitleFrame {
       const t = timeSec + offsetMs / 1000, match = (c: ActiveSubtitleCue) => t >= c.startSec && t <= c.endSec;
-      return Object.freeze({ timeSec, offsetMs, engineMode, primary: Object.freeze(primaryCues.filter(match)), secondary: Object.freeze(secondaryCues.filter(match)) });
+      return { timeSec, offsetMs, engineMode, primary: primaryCues.filter(match), secondary: secondaryCues.filter(match) };
     },
     destroy() {
       if (destroyed) return;
@@ -91,5 +91,5 @@ export function createJassubSubtitleEngine(options: JassubSubtitleEngineOptions 
       primaryCues = [];
       secondaryCues = [];
     },
-  });
+  };
 }

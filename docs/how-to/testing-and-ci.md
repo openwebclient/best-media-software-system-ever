@@ -27,15 +27,15 @@
 | `npm run build:all-targets` | Composes all 7 platform releases into `dist/targets/<target>/` (including Tizen & webOS manifests) |
 | `npm run quality:check` | Enforces `.github/PULL_REQUEST_TEMPLATE.md` contract via `@build-once-spa/deploy-cli` |
 | `npm run bench:tv` | Verifies composer `dist-lib/` `<= 30 KB` gzipped (**24.60 KB** measured) & `0` leaked listeners/plugins across 50 boot+route cycles |
-| `npm test` | Runs all unit, SSR/hydration, DI integration, cross-repo Security Plane wire integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, production-fidelity, and pixel-diff Chromium E2E suites (`src/**/__tests__/*.test.ts` + `tests/*.test.ts`) |
-| `npm run test:coverage:gate` | Runs every non-E2E suite (unit, integration, CDK synthesis, token invariants, and the `tests/testGateManifest.test.ts` drift guard) and enforces RFC-001 §10.4 coverage safety floors (`lines >= 80%`, `branches >= 75%`, `functions >= 80%`) across `src/**` |
-| `npm run test:e2e` | Builds `dist/` and runs the dedicated browser/visual E2E suites (`tests/e2eVisual.test.ts`, `tests/liveEdge.test.ts`, `tests/ssrChromiumHydration.test.ts`) plus the in-process production-fidelity gate (`tests/interactiveE2e.test.ts`) |
+| `npm test` | Runs all unit, SSR/hydration, DI integration, cross-repo Security Plane wire integration, TV budget/zero-leak, live Jellyfin HTTP/WS, release packaging, SW/Shadow-DOM WCAG, production-fidelity, and pixel-diff Chromium E2E suites (`src/**/__tests__/*.test.ts`, `scripts/**/__tests__/*.test.ts`, `infra/**/__tests__/*.test.ts`, `tests/integration/*.integration.test.ts`, `tests/e2e/*.e2e.test.ts`) |
+| `npm run test:coverage:gate` | Runs every non-E2E suite (unit, integration, CDK synthesis, token invariants, and the `src/__tests__/testGateManifest.test.ts` drift guard) and enforces RFC-001 §10.4 coverage safety floors (`lines >= 80%`, `branches >= 75%`, `functions >= 80%`) across `src/**`, `scripts/**`, and `infra/**` |
+| `npm run test:e2e` | Builds `dist/` and runs the dedicated browser/visual E2E suites (`tests/e2e/e2eVisual.e2e.test.ts`, `tests/e2e/liveEdge.e2e.test.ts`, `tests/e2e/ssrChromiumHydration.e2e.test.ts`) plus the in-process production-fidelity gate (`tests/e2e/interactive.e2e.test.ts`) |
 | `npm run build:ci` | CI build-once step: emits ES2017 legacy + all 7 targets + desktop `dist/` reusing the `dist-lib/` emitted by `typecheck` |
 | `npm run test:coverage:gate:run` / `npm run test:e2e:run` | Run-only coverage gate / E2E suites against existing build artifacts (no rebuild) |
 | `npm run verify:ci` | One-command local reproduction of the build-once merge-gate sequence |
 | `npm run test:jellyfin-live` | Runs the live Jellyfin REST + `/socket` integration suite (auto-uses local wire server or `JELLYFIN_LIVE_URL` Docker server) |
-| `npm run dev:edge` | Serves composed `dist/` via `build-once-spa-platform` local CloudFront + S3 edge simulator |
-| `npm run serve:ssr` | Launches the reference Node SSR server serving SEO-indexed HTML + `dist/` assets for `/`, `/items/:id`, and `/watch/:id` |
+| `npm run dev:edge` | Serves composed `dist/` via standalone `scripts/serve-edge.ts` static edge server |
+| `npm run serve:ssr` | Launches the reference Node SSR server serving SEO-indexed HTML + `dist/` assets for `/`, `/details/:id`, `/player/:id`, and `/library/:id` |
 
 
 ## Merge-Gate Build-Once Contract
@@ -77,10 +77,10 @@ Revert `.github/workflows/pr-merge-gate.yml` to `build-command: npm run build &&
 - **SSR Route Renderer, Edge Fetch & HTTP Server (`src/ssr/__tests__/`):** Verifies OpenGraph/JSON-LD (`WebSite`, `TVSeries`, `VideoObject`), `404` handling, RTL direction, XSS-safe `window.__OPENCLIENT_INITIAL_STATE__` serialization, `ReactiveStore` hydration, Web-Standard Edge Fetch responses, and Node HTTP static/traversal guards.
 - **Views & Event Wiring (`src/views/__tests__/`):** Verifies every route renderer (including `end-slate` and `live-countdown`), automatic `stopPlayback()` on player exit, VOD end -> `/end-slate`, `sbc-endslate-action`, `sbc-live-ended` -> `/live-tv`, and symmetric `unbind()` cleanup.
 
-### 2. Multi-Backend Integration & Live Edge E2E (`tests/*.test.ts`)
-- **Composer Integration (`tests/composer.test.ts`):** Exercises full Jellyfin DI and Streaming OTT DI workflows, real HTTP REST adapter boot, and hosted + packaged Smart TV (`.wgt` / `.ipk`) release composition.
-- **Live Edge Preview E2E (`tests/liveEdge.test.ts`):** Serves the composed build behind the local CloudFront + S3 edge simulator under a gated PR preview subpath and runs headless Chromium happy/sad-path checks across both Jellyfin DI and OTT DI modes.
-- **Live Chromium SSR Hydration (`tests/ssrChromiumHydration.test.ts`):** Boots `createSsrHttpServer` against `dist/`, loads `/items/:id?a11y=1` in headless Chromium, and verifies SSR JSON-LD + theme CSS, `data-ssr-hydrated="1"`, `<sbc-content-details>` rendering, and `0` Shadow-DOM WCAG errors.
+### 2. Multi-Backend Integration & Live Edge E2E (`tests/integration/` & `tests/e2e/`)
+- **Composer Integration (`tests/integration/composer.integration.test.ts`):** Exercises full Jellyfin DI and Streaming OTT DI workflows, real HTTP REST adapter boot, and hosted + packaged Smart TV (`.wgt` / `.ipk`) release composition.
+- **Live Edge Preview E2E (`tests/e2e/liveEdge.e2e.test.ts`):** Serves the composed build behind the local CloudFront + S3 edge simulator under a gated PR preview subpath and runs headless Chromium happy/sad-path checks across both Jellyfin DI and OTT DI modes.
+- **Live Chromium SSR Hydration (`tests/e2e/ssrChromiumHydration.e2e.test.ts`):** Boots `createSsrHttpServer` against `dist/`, loads `/details/:id?a11y=1` in headless Chromium, and verifies SSR JSON-LD + theme CSS, `data-ssr-hydrated="1"`, `<sbc-content-details>` rendering, and `0` Shadow-DOM WCAG errors.
 
 ---
 
@@ -88,5 +88,12 @@ Revert `.github/workflows/pr-merge-gate.yml` to `build-command: npm run build &&
 
 - **Reusable GitHub Actions Workflow:** `.github/workflows/preview-release.yml` calls `build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main` for ephemeral per-PR HTTPS previews, live smoke verification, and immutable release promotion.
 - **PR & `main` Merge Gate:** `.github/workflows/pr-merge-gate.yml` + `.github/rulesets/main-branch-protection.json` + `.github/CODEOWNERS` reject PRs and merges to `main` if strict TS, RFC-001 §7.5 AST lint, `test:coverage:gate` (`80/75/80`), `build:all-targets`, `test:e2e`, or PR template quality sections fail.
-- **Test Classification Drift Guard:** Every top-level `tests/*.test.ts` file must be listed exactly once in either `test:coverage:gate` (non-E2E) or `test:e2e` (browser/visual/production-fidelity E2E) in `package.json`. `tests/testGateManifest.test.ts` fails fast when a new test file is added to `npm test` without classifying it, or when a gate/e2e entry points at a missing file.
-- **RFC-001 Static Audit:** Verifies `<= 150 LOC` per non-test source file, barrel `index.ts` files, zero sibling shims, zero `: any` / `@ts-*` suppressions, §7.5 contract JSDoc + semantic spacing, selector-only reads, and zero `navigator.userAgent` leaks in views or controllers.
+- **Test Classification Drift Guard:** Every `tests/` suite must be placed under `tests/integration/` (covered in `test:coverage:gate`) or `tests/e2e/` (covered in `test:e2e`) in `package.json`. `src/__tests__/testGateManifest.test.ts` fails fast when a unit test is left at top-level `tests/` or when a gate/e2e entry points at a missing file.
+- **RFC-001 `v2.49` Static & Structural Audit (`98` rules: `43` static / `55` semantic):** Verifies `<= 150 LOC` soft / `<= 250 LOC` hard per non-test source file, barrel `index.ts` files, zero `: any` / `@ts-*` suppressions, 1:1 behavioral `__tests__/<module>.test.ts` mirroring (`#358`), Node `"imports"` `#...` + max relative depth 1 (`#359`), composition-root defaults (`#152`), living package docs sync (`#150`), selector-only reads, and zero `navigator.userAgent` leaks in views or controllers.
+
+---
+
+## Where to Go Next
+
+- **Status:** You have the complete verification commands, build-once merge gate, and `v2.49` test pyramid for `best-media-software-system-ever`.
+- **Next Logical Steps:** [**← How-To Guides**](./README.md) &nbsp;·&nbsp; [**🤝 Contributing Guide →**](../../CONTRIBUTING.md) &nbsp;·&nbsp; [**📚 Docs Hub →**](../README.md)

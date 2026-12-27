@@ -6,7 +6,7 @@ import {
   type MediaEpisode,
   type TelemetryEnvelope,
 } from 'shared-browser-client-components';
-import type { ComposerApp } from '../../types.ts';
+import type { ComposerApp } from "#types";
 import {
   assertRecord,
   assertString,
@@ -14,10 +14,14 @@ import {
   isRecord,
   requireHeroId,
   requireMediaRef,
-} from '../../__tests__/fixtures.ts';
-import { createMediaApp } from '../../createMediaApp.ts';
+} from "#test-fixtures";
+import { createMediaActionsController } from '../mediaActionsController.ts';
+import { createMediaApp } from "#src/createMediaApp";
 
 describe('MediaActionsController (Full Actions & Analytics Coverage)', () => {
+  it('should reject missing required dependencies with TypeError', () => {
+    assert.throws(() => Reflect.apply(createMediaActionsController, undefined, [{}]), TypeError);
+  });
   let events: TelemetryEnvelope[];
   let sut: ComposerApp;
 
@@ -54,7 +58,7 @@ describe('MediaActionsController (Full Actions & Analytics Coverage)', () => {
       const firstEp = episodes[0];
       const seriesId = typeof series['id'] === 'string' ? series['id'] : undefined;
       if (firstEp) {
-        await sut.playEpisode({ id: seriesId, episodes }, firstEp);
+        await sut.playEpisode({ ...(seriesId !== undefined ? { id: seriesId } : {}), episodes }, firstEp);
         assert.ok(eventNames().includes('catalog:select_episode'));
       }
     }

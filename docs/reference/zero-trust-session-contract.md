@@ -134,13 +134,13 @@ Exported from `src/bootstrap/zeroTrustSessionController.ts`, `src/bootstrap/inde
 
 ## 3. Dual-Mode Live Wire Verification
 
-`tests/securityPlaneIntegration.test.ts` runs two concurrent simulated sessions (Samsung Tizen TV + Desktop Web browser) over real HTTP against:
+[`tests/integration/securityPlaneIntegration.integration.test.ts`](../../tests/integration/securityPlaneIntegration.integration.test.ts) runs two concurrent simulated sessions (Samsung Tizen TV + Desktop Web browser) over real HTTP against:
 
 1. **Live AWS / Docker stage** when `SECURITY_PLANE_LIVE_URL` is set:
    ```bash
-   SECURITY_PLANE_LIVE_URL=https://security.example.com node --test tests/securityPlaneIntegration.test.ts
+   SECURITY_PLANE_LIVE_URL=https://security.example.com node --test tests/integration/securityPlaneIntegration.integration.test.ts
    ```
-2. **Sibling `openclient-security-plane` local wire server** automatically when `../openclient-security-plane/dist/src/index.js` is built locally.
+2. **External Security Plane wire server** when `SECURITY_PLANE_MODULE_PATH` points to a built local Security Plane module.
 3. **Standalone zero-dependency CI wire mock (`tests/helpers/securityPlaneWireMock.ts`)** automatically on clean CI runners (or locally via `FORCE_FALLBACK_SECURITY_MOCK=1`).
 
 ---

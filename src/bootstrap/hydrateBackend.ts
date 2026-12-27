@@ -1,5 +1,5 @@
 import type { ReactiveStore, createCastController, createSyncPlayController } from 'shared-browser-client-components';
-import type { ComposedBackendAdapter, ComposerState } from '../types.ts';
+import type { ComposedBackendAdapter, ComposerState } from '#types';
 
 /** Dependencies required to hydrate initial catalog, Live TV, and session slices from a backend. */
 export interface HydrateFromBackendOptions {

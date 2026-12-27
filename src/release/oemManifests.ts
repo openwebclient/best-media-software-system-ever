@@ -1,5 +1,7 @@
 import { deflateSync } from 'node:zlib';
-import type { TargetConfig } from '../types.ts';
+import type { TargetConfig, TargetPackagingConfig } from '#types';
+import { isRecord, safeJsonParse } from '#utils';
+import { OEM_CANVAS_BACKGROUND_COLOR } from '#views/themeTokens';
 
 function crc32(buf: Buffer): number {
   let crc = 0xffffffff;
@@ -83,10 +85,39 @@ export function renderWebosAppInfo(targetConfig: TargetConfig, releaseId: string
       title: targetConfig.displayName,
       icon: 'icon.png',
       largeIcon: 'largeIcon.png',
-      bgColor: '#0b0c10',
+      bgColor: OEM_CANVAS_BACKGROUND_COLOR,
       releaseId,
     },
     null,
     2,
   );
+}
+
+function parsePackaging(raw: unknown): TargetPackagingConfig | undefined {
+  if (!isRecord(raw)) return undefined;
+  return {
+    ...(typeof raw['format'] === 'string' ? { format: raw['format'] } : {}),
+    ...(typeof raw['packageId'] === 'string' ? { packageId: raw['packageId'] } : {}),
+    ...(typeof raw['tizenVersion'] === 'string' ? { tizenVersion: raw['tizenVersion'] } : {}),
+    ...(typeof raw['appId'] === 'string' ? { appId: raw['appId'] } : {}),
+    ...(typeof raw['vendor'] === 'string' ? { vendor: raw['vendor'] } : {}),
+  };
+}
+
+/** Parses and validates a JSON target release profile file into a strict `TargetConfig`. */
+export function parseTargetConfigFile(rawText: string, filePath: string): TargetConfig {
+  const raw = safeJsonParse(rawText);
+  if (!isRecord(raw) || typeof raw['targetId'] !== 'string' || !raw['targetId']) {
+    throw new TypeError(`Invalid target config in ${filePath}: missing targetId`);
+  }
+
+  const packaging = parsePackaging(raw['packaging']);
+  return {
+    targetId: raw['targetId'],
+    displayName: typeof raw['displayName'] === 'string' ? raw['displayName'] : raw['targetId'],
+    ...(typeof raw['authMode'] === 'string' ? { authMode: raw['authMode'] } : {}),
+    ...(isRecord(raw['featureFlags']) ? { featureFlags: raw['featureFlags'] } : {}),
+    ...(isRecord(raw['deviceOverrides']) ? { deviceOverrides: raw['deviceOverrides'] } : {}),
+    ...(packaging !== undefined ? { packaging } : {}),
+  };
 }

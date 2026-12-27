@@ -1,19 +1,15 @@
-import type {
-  ContentDetailsItem,
-  ContentEpisodeLike,
-} from 'shared-browser-client-components';
+import type { ContentDetailsItem, ContentEpisodeLike } from 'shared-browser-client-components';
+import { toCatalogCard } from './catalogHelpers.ts';
 
 type ContentDetailsKind = NonNullable<ContentDetailsItem['contentKind']>;
 type ContentBreadcrumb = NonNullable<ContentDetailsItem['breadcrumbs']>[number];
 type ContentLiveScheduleEntry = NonNullable<ContentDetailsItem['liveSchedule']>[number];
 type ContentCollectionEntry = NonNullable<ContentDetailsItem['collectionItems']>[number];
 
-const LIBRARY_CRUMB_LABELS: Readonly<Record<string, string>> = Object.freeze({
-  'lib-movies': 'Movies',
-  'lib-shows': 'TV Shows',
-  'lib-music': 'Music',
-  'lib-livetv': 'Live TV',
-});
+/** Fallback human-readable library names keyed by built-in library ID. */
+export const LIB_FALLBACK_NAMES: Readonly<Record<string, string>> = {
+  'lib-movies': 'Movies', 'lib-shows': 'TV Shows', 'lib-music': 'Music', 'lib-livetv': 'Live TV', all: 'Featured & Simulcasts',
+};
 
 function inferDetailsKind(raw: ContentDetailsItem): ContentDetailsKind {
   if (raw.contentKind) return raw.contentKind;
@@ -34,20 +30,8 @@ function inferDetailsKind(raw: ContentDetailsItem): ContentDetailsKind {
   return 'movie';
 }
 
-function buildFallbackEpisodes(id: string, title: string): ContentEpisodeLike[] {
-  return [
-    { id: `${id}-s1e1`, episodeNumber: 1, title: `${title}: Pilot`, durationLabel: '24m' },
-    { id: `${id}-s1e2`, episodeNumber: 2, title: `${title}: Rising Signal`, durationLabel: '24m' },
-    { id: `${id}-s1e3`, episodeNumber: 3, title: `${title}: Final Act`, durationLabel: '26m' },
-  ];
-}
-
-function buildFallbackSchedule(title: string): ContentLiveScheduleEntry[] {
-  return [
-    { timeLabel: 'LIVE NOW', title },
-    { timeLabel: 'UP NEXT', title: `${title} — Studio Analysis & Replay` },
-  ];
-}
+const nonEmpty = <T>(xs: readonly T[] | undefined, fb: readonly T[]): readonly T[] =>
+  (Array.isArray(xs) && xs.length > 0 ? xs : fb);
 
 function formatDurationLabel(entry: Record<string, unknown>): string | undefined {
   if (typeof entry['durationLabel'] === 'string' && entry['durationLabel']) return entry['durationLabel'];
@@ -70,15 +54,12 @@ export function buildLibraryCollectionDetails(
   const collectionItems: ContentCollectionEntry[] = items.map((entry) => {
     const id = String(entry['id'] ?? '');
     const art = resolveArt(id, entry['backdropUrl'] ?? entry['posterUrl'], entry['artSlug']);
+    const durationLabel = formatDurationLabel(entry);
     return {
-      id,
-      title: String(entry['title'] ?? 'Untitled'),
-      kind: typeof entry['kind'] === 'string' ? entry['kind'] : undefined,
+      ...toCatalogCard(entry),
       year: typeof entry['year'] === 'number' || typeof entry['year'] === 'string' ? entry['year'] : null,
-      rating: typeof entry['rating'] === 'string' ? entry['rating'] : undefined,
-      durationLabel: formatDurationLabel(entry),
-      posterUrl: art,
-      backdropUrl: art,
+      ...(durationLabel !== undefined ? { durationLabel } : {}),
+      ...(art !== undefined ? { posterUrl: art, backdropUrl: art } : {}),
     };
   });
 
@@ -87,15 +68,10 @@ export function buildLibraryCollectionDetails(
     id: library.id,
     title: library.name,
     contentKind: 'collection',
-    synopsis: `Browse all ${collectionItems.length} titles in ${library.name}. Select any title card to open its full details page or press Play Featured Title to start watching immediately.`,
-    posterUrl: lead?.posterUrl,
-    backdropUrl: lead?.backdropUrl,
+    synopsis: `Browse all ${collectionItems.length} titles in ${library.name}.`,
+    ...(lead?.posterUrl !== undefined ? { posterUrl: lead.posterUrl, backdropUrl: lead.posterUrl } : {}),
     genres: [library.name],
-    breadcrumbs: [
-      { label: 'Home', path: '/' },
-      { label: 'Libraries', path: '/libraries' },
-      { label: library.name },
-    ],
+    breadcrumbs: [{ label: 'Home', path: '/' }, { label: 'Libraries', path: '/libraries' }, { label: library.name }],
     collectionItems,
   };
 }
@@ -113,18 +89,15 @@ export function buildComposerDetailsItem(
   const title = String(raw.title ?? 'Details');
   const contentKind = inferDetailsKind(raw);
   const libId = typeof raw['libraryId'] === 'string' ? raw['libraryId'] : '';
-  const libCrumb = LIBRARY_CRUMB_LABELS[libId];
+  const libCrumb = libId && libId !== 'all' ? LIB_FALLBACK_NAMES[libId] : undefined;
 
   const middleCrumb: ContentBreadcrumb = contentKind === 'live'
     ? { label: 'Live TV', path: '/live-tv' }
     : libCrumb
-      ? { label: libCrumb, path: `/libraries/${libId}` }
+      ? { label: libCrumb, path: `/library/${libId}` }
       : { label: 'Browse', path: '/browse' };
 
-  const breadcrumbs: ReadonlyArray<ContentBreadcrumb> =
-    Array.isArray(raw.breadcrumbs) && raw.breadcrumbs.length > 0
-      ? raw.breadcrumbs
-      : [{ label: 'Home', path: '/' }, middleCrumb, { label: title }];
+  const breadcrumbs = nonEmpty(raw.breadcrumbs, [{ label: 'Home', path: '/' }, middleCrumb, { label: title }]);
 
   const base: ContentDetailsItem = {
     ...raw,
@@ -135,13 +108,19 @@ export function buildComposerDetailsItem(
   };
 
   if (contentKind === 'series') {
-    const seasons = Array.isArray(raw.seasons) && raw.seasons.length > 0 ? raw.seasons : [{ id: 's1', title: 'Season 1' }];
-    const episodes = Array.isArray(raw.episodes) && raw.episodes.length > 0 ? raw.episodes : buildFallbackEpisodes(id, title);
+    const seasons = nonEmpty(raw.seasons, [{ id: 's1', title: 'Season 1' }]);
+    const episodes = nonEmpty<ContentEpisodeLike>(
+      raw.episodes,
+      ['Pilot', 'Rising Signal', 'Final Act'].map((t, i) => ({ id: `${id}-s1e${i + 1}`, episodeNumber: i + 1, title: `${title}: ${t}`, durationLabel: i === 2 ? '26m' : '24m' })),
+    );
     return { ...base, seasons, activeSeasonId: raw.activeSeasonId ?? seasons[0]?.id ?? 's1', episodes };
   }
 
   if (contentKind === 'live') {
-    const liveSchedule = Array.isArray(raw.liveSchedule) && raw.liveSchedule.length > 0 ? raw.liveSchedule : buildFallbackSchedule(title);
+    const liveSchedule = nonEmpty<ContentLiveScheduleEntry>(raw.liveSchedule, [
+      { timeLabel: 'LIVE NOW', title },
+      { timeLabel: 'UP NEXT', title: `${title} — Replay` },
+    ]);
     return { ...base, liveChannelName: raw.liveChannelName || 'OpenClient Live', liveSchedule };
   }
 

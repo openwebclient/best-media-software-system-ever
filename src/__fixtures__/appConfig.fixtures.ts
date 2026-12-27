@@ -1,5 +1,5 @@
 import { mockFactory } from 'shared-browser-client-components';
-import type { TargetConfig } from '../types.ts';
+import type { TargetConfig } from '#types';
 
 export const mockTargetConfig = (args: Partial<TargetConfig> = {}): TargetConfig =>
   mockFactory<TargetConfig>({

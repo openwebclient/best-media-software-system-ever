@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
-import { BEX_ERROR_CODES } from '../../src/bootstrap/bexGateMapper.ts';
+import { BEX_ERROR_CODES } from '#bootstrap/bexGateMapper';
 
 export const STREAM_LIMIT_CODE = BEX_ERROR_CODES.STREAM_LIMIT_REACHED;
 
@@ -56,15 +56,15 @@ function asEntitlements(value: unknown): MockEntitlements {
   if (!isRecord(value)) {
     return { isPremium: false, maxConcurrentStreams: 1, maxMaturityRating: 'TV-MA', countryCode: 'US' };
   }
-  const maxConcurrentStreams = typeof value.maxConcurrentStreams === 'number' && value.maxConcurrentStreams > 0
-    ? value.maxConcurrentStreams
+  const maxConcurrentStreams = typeof value['maxConcurrentStreams'] === 'number' && value['maxConcurrentStreams'] > 0
+    ? value['maxConcurrentStreams']
     : 1;
   return {
-    isPremium: Boolean(value.isPremium),
+    isPremium: Boolean(value['isPremium']),
     maxConcurrentStreams,
-    maxMaturityRating: typeof value.maxMaturityRating === 'string' ? value.maxMaturityRating : 'TV-MA',
-    countryCode: typeof value.countryCode === 'string' && value.countryCode.trim()
-      ? value.countryCode.trim().toUpperCase()
+    maxMaturityRating: typeof value['maxMaturityRating'] === 'string' ? value['maxMaturityRating'] : 'TV-MA',
+    countryCode: typeof value['countryCode'] === 'string' && value['countryCode'].trim()
+      ? value['countryCode'].trim().toUpperCase()
       : 'US',
   };
 }
@@ -108,7 +108,7 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
       const record: DeviceCodeRecord = {
         deviceCode,
         userCode,
-        deviceId: asString(body.deviceId),
+        deviceId: asString(body['deviceId']),
         status: 'PENDING',
         userId: null,
         entitlements: null,
@@ -128,17 +128,17 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
     }
 
     if (req.method === 'POST' && url.pathname === '/v1/device-auth/approve') {
-      const record = userCodes.get(asString(body.userCode).trim().toUpperCase());
+      const record = userCodes.get(asString(body['userCode']).trim().toUpperCase());
       if (!record) return sendJson(res, 404, 'NotFound', 'Unknown user code');
-      record.status = body.approve === false ? 'DENIED' : 'APPROVED';
-      record.userId = asString(body.userId);
-      record.entitlements = asEntitlements(body.entitlements);
+      record.status = body['approve'] === false ? 'DENIED' : 'APPROVED';
+      record.userId = asString(body['userId']);
+      record.entitlements = asEntitlements(body['entitlements']);
       sendJson(res, 200, 'Approved', 'Device approved', { approved: record.status === 'APPROVED' });
       return;
     }
 
     if (req.method === 'POST' && url.pathname === '/v1/device-auth/token') {
-      const record = deviceCodes.get(asString(body.deviceCode));
+      const record = deviceCodes.get(asString(body['deviceCode']));
       if (!record) return sendJson(res, 400, 'InvalidGrant', 'Expired token', { errorCode: 'EXPIRED_TOKEN' });
       if (record.status === 'PENDING') {
         return sendJson(res, 428, 'AuthorizationPending', 'Pending approval', { errorCode: 'AUTHORIZATION_PENDING' });
@@ -172,8 +172,8 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
     }
 
     if (req.method === 'POST' && url.pathname === '/v1/tokens/refresh') {
-      const fam = families.get(asString(body.familyId));
-      const presented = asString(body.refreshToken);
+      const fam = families.get(asString(body['familyId']));
+      const presented = asString(body['refreshToken']);
       if (!fam || fam.revoked || fam.previous.has(presented)) {
         if (fam) fam.revoked = true;
         sendJson(res, 401, 'Security Violation', 'Token reuse detected', { errorCode: BEX_ERROR_CODES.TOKEN_REUSE_REVOKED });
@@ -191,7 +191,7 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
       sendJson(res, 200, 'TokensRotated', 'Tokens rotated', {
         accessToken,
         refreshToken: fam.current,
-        familyId: asString(body.familyId),
+        familyId: asString(body['familyId']),
         generation: fam.generation,
         expiresInSec: 900,
       });
@@ -206,13 +206,13 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
       }
 
       const ent = session.entitlements;
-      if (body.requiresPremium && !ent.isPremium) {
+      if (body['requiresPremium'] && !ent.isPremium) {
         return sendJson(res, 403, 'Business Restriction', 'Active premium subscription required.', {
           errorCode: BEX_ERROR_CODES.PREMIUM_REQUIRED,
         });
       }
 
-      const reqRank = MATURITY_RANK[asString(body.maturityRating) || 'G'] ?? 1;
+      const reqRank = MATURITY_RANK[asString(body['maturityRating']) || 'G'] ?? 1;
       const maxRank = MATURITY_RANK[ent.maxMaturityRating] ?? 1;
       if (reqRank > maxRank) {
         return sendJson(res, 403, 'Business Restriction', 'Title exceeds profile maturity rating.', {
@@ -220,7 +220,7 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
         });
       }
 
-      const allowed = Array.isArray(body.allowedCountries) ? body.allowedCountries : [];
+      const allowed = Array.isArray(body['allowedCountries']) ? body['allowedCountries'] : [];
       if (allowed.length > 0 && !allowed.includes(ent.countryCode)) {
         return sendJson(res, 403, 'Business Restriction', 'Title is unavailable in this territory.', {
           errorCode: BEX_ERROR_CODES.GEO_LOCATION,
@@ -240,7 +240,7 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
       const leaseId = sameDevice?.[0] ?? crypto.randomUUID();
       leases.set(leaseId, session.deviceId);
       activeLeases.set(session.userId, leases);
-      const mediaId = asString(body.mediaId) || 'media-1';
+      const mediaId = asString(body['mediaId']) || 'media-1';
       sendJson(res, 200, 'PlaybackAuthorized', 'Lease granted', {
         leaseId,
         mediaId,
@@ -255,8 +255,8 @@ export async function startFallbackSecurityPlaneMock(): Promise<SecurityPlaneMoc
     }
 
     if (req.method === 'POST' && url.pathname === '/v1/playback/heartbeat') {
-      const leases = activeLeases.get(asString(body.userId));
-      const leaseId = asString(body.leaseId);
+      const leases = activeLeases.get(asString(body['userId']));
+      const leaseId = asString(body['leaseId']);
       if (!leases || !leases.has(leaseId)) return sendJson(res, 404, 'NotFound', 'Lease not found');
       sendJson(res, 200, 'HeartbeatOk', 'Lease renewed', { leaseId });
       return;
