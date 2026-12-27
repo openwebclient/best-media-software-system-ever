@@ -8,7 +8,7 @@ export const STATIC_ROUTE_TITLES: Readonly<Record<string, string>> = Object.free
   '/libraries': 'Libraries',
   '/calendar': 'Release Calendar',
   '/plans': 'Membership Plans',
-  '/books': 'Books & Comics',
+  '/comics': 'Comics & Manga',
   '/search': 'Search',
   '/watchlist': 'Watchlist',
   '/live-tv': 'Live TV',
@@ -68,14 +68,14 @@ export function buildItemSeoAndBody(
       `  <h1>${escapeSsrText(heading)}</h1>`,
       item.synopsis ? `  <p>${escapeSsrText(item.synopsis)}</p>` : '',
       genres,
-      `  <a href="./items/${encodeURIComponent(item.id)}">Details</a>`,
-      `  <a href="./watch/${encodeURIComponent(item.id)}">Play</a>`,
+      `  <a href="./details/${encodeURIComponent(item.id)}">Details</a>`,
+      `  <a href="./player/${encodeURIComponent(item.id)}">Play</a>`,
       '</main>',
     ].filter(Boolean).join('\n'),
   };
 }
 
-/** Builds SSR status, SEO metadata, and semantic HTML body for a `/libraries/:id` route. */
+/** Builds SSR status, SEO metadata, and semantic HTML body for a `/library/:id` route. */
 export function buildLibrarySsrSeoAndBody(
   libId: string,
   matchedName: string | null,

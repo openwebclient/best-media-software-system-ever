@@ -23,7 +23,7 @@ cd best-media-software-system-ever
 JELLYFIN_MEDIA_DIR=/path/to/your/media docker compose up -d
 ```
 
-1. Open **`http://localhost:8080`** in any browser (or pass `OPENCLIENT_UI_MODE=tv` for 10-foot Smart TV layout).
+1. Open **[http://localhost:8080](http://localhost:8080)** in any browser (or pass `OPENCLIENT_UI_MODE=tv` for 10-foot Smart TV layout).
 2. Complete Jellyfin's first-run wizard (if using a fresh volume) or sign in directly via **Password** or **6-digit QuickConnect**.
 3. To stop cleanly: `docker compose down` *(media and Jellyfin SQLite volumes are preserved)*.
 
@@ -83,7 +83,7 @@ Resolved at boot by `resolveRuntimeBootConfig()` (`src/bootstrap/runtimeConfig.t
 | `JELLYFIN_MEDIA_DIR` | Host path | `./.local-media` | Host directory mounted read-only (`:ro`) into Jellyfin at `/media`. |
 | `JELLYFIN_PORT` | TCP port | `8096` | Host port mapped to Jellyfin's native HTTP port `8096`. |
 | `OPENCLIENT_PORT` | TCP port | `8080` | Host port mapped to OpenClient's Nginx container port `80`. |
-| `JELLYFIN_UPSTREAM_URL` | Internal URL | `http://jellyfin:8096` | Upstream Jellyfin origin proxied under `/jellyfin/` by `docker/nginx.conf.template`. |
+| `JELLYFIN_UPSTREAM_URL` | Internal URL | Docker internal port `8096` (`jellyfin` service) | Upstream Jellyfin origin proxied under `/jellyfin/` by `docker/nginx.conf.template`. |
 | `JELLYFIN_PUBLIC_URL` | URL / path | `/jellyfin` | Value written to `openclient-config.js` `serverUrl` at container startup (no image rebuild required). |
 | `OPENCLIENT_UI_MODE` | `'web' \| 'tv'` | `web` | Value written to `openclient-config.js` `uiMode` at container startup; unknown values fall back to `'web'`. |
 

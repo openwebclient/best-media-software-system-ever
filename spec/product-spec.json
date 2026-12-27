@@ -8,15 +8,15 @@
       "category": "interaction",
       "surface": "shell-keyboard-lrud",
       "promise": "Global keyboard/LRUD listeners resolve Shadow DOM composedPath()[0] so typing in Shadow DOM inputs never triggers DevTools, Back navigation, or spatial focus steal.",
-      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "testFile": "src/views/__tests__/eventBinder.test.ts",
       "testTag": "[SPEC-INT-001]"
     },
     {
       "id": "SPEC-INT-002",
       "category": "interaction",
       "surface": "search-and-reader-views",
-      "promise": "Search, Books, and Live TV views reuse their mounted component across store updates so search input focus and reader/M3U state are never destroyed mid-interaction.",
-      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "promise": "Search, Comics, and Live TV views reuse their mounted component across store updates so search input focus and reader/M3U state are never destroyed mid-interaction.",
+      "testFile": "src/views/__tests__/renderActiveView.test.ts",
       "testTag": "[SPEC-INT-002]"
     },
     {
@@ -24,7 +24,7 @@
       "category": "visual",
       "surface": "photos-and-media-views",
       "promise": "Media views never reference dead example.com placeholder URLs and expose Comics & Manga and Sign In routes in primary navigation.",
-      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "testFile": "src/views/routes/__tests__/photosView.test.ts",
       "testTag": "[SPEC-VIS-001]"
     },
     {
@@ -40,7 +40,7 @@
       "category": "visual",
       "surface": "element-box-containment",
       "promise": "Zero horizontal viewport overflow and zero unintended text/card box escape across 390px, 768px, 1280px, and 1440px in live headless Chromium including Shadow DOM components.",
-      "testFile": "tests/e2eVisual.test.ts",
+      "testFile": "tests/e2e/e2eVisual.e2e.test.ts",
       "testTag": "[SPEC-VIS-003]"
     },
     {
@@ -56,7 +56,7 @@
       "category": "media",
       "surface": "gated-hero-preview",
       "promise": "Muted hero preview video is strictly gated on !prefersReducedMotion && !lowMemoryMode && !saveData && clientClass !== 'tv' and releases <video> cleanly on route change and unmount.",
-      "testFile": "src/views/__tests__/shadowDomLrudAndViewReuse.test.ts",
+      "testFile": "src/views/__tests__/renderActiveView.test.ts",
       "testTag": "[SPEC-MED-001]"
     },
     {
@@ -64,7 +64,7 @@
       "category": "visual",
       "surface": "switchable-display-themes",
       "promise": "Pre-JS Zero-FOUC script initializes data-theme before inline styles paint, and <sbc-side-nav> Lab utility menu (>=36px hit target, sbc-nav-utility toggle-theme) switches Dark <-> Light with localStorage persistence, dark-framed video player/hero contrast, and 0px desktop/mobile overflow while staying <=35.00KB TV shell gzip.",
-      "testFile": "tests/e2eVisual.test.ts",
+      "testFile": "tests/e2e/e2eVisual.e2e.test.ts",
       "testTag": "[SPEC-VIS-004]"
     }
   ]

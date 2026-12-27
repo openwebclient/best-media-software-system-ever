@@ -37,27 +37,18 @@ export function resolveRuntimeBootConfig(
   input: ResolveRuntimeBootConfigInput = {},
 ): ResolvedRuntimeBootConfig {
   const params = new URLSearchParams(input.search ?? '');
-  const origin = input.origin ?? '';
-  const injected = input.injectedConfig ?? null;
+  const origin = input.origin ?? '', injected = input.injectedConfig ?? null;
+  const gp = (k: string) => params.get(k)?.trim() || null;
 
-  const queryMode = params.get('backend')?.trim() || null;
-  const queryServer = params.get('server')?.trim() || null;
+  const queryMode = gp('backend'), queryServer = gp('server');
   const injectedMode = injected?.backendMode?.trim() || null;
   const injectedServer = injected?.serverUrl?.trim() || null;
 
-  const mode =
-    queryMode
-    || (queryServer ? 'jellyfin-live' : null)
-    || injectedMode
-    || (injectedServer ? 'jellyfin-live' : null)
-    || input.ssrBackendMode
-    || 'jellyfin';
-
+  const mode = queryMode || (queryServer ? 'jellyfin-live' : null) || injectedMode || (injectedServer ? 'jellyfin-live' : null) || input.ssrBackendMode || 'jellyfin';
   const serverUrl = normalizeServerUrl(queryServer ?? injectedServer, origin);
-  const rawUi = (params.get('ui') || injected?.uiMode || 'web').trim().toLowerCase();
-  const uiMode: 'web' | 'tv' = rawUi === 'tv' ? 'tv' : 'web';
+  const uiMode: 'web' | 'tv' = (params.get('ui') || injected?.uiMode || 'web').trim().toLowerCase() === 'tv' ? 'tv' : 'web';
 
-  return Object.freeze({ mode, serverUrl, uiMode });
+  return { mode, serverUrl, uiMode };
 }
 
 /** Renders a safe `openclient-config.js` payload for Docker runtime env injection or Jellyfin `--webdir` drop-ins. */

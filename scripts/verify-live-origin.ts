@@ -1,8 +1,12 @@
 #!/usr/bin/env node
-import { runChromeCdpSmoke } from './chromeCdpSmoke.ts';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { isRecord } from '#utils';
+import { runChromeCdpSmoke, type SmokeReport } from './chromeCdpSmoke.ts';
+import { resolveLiveVerifyDefaults } from './config/index.ts';
 
 /** CLI configuration for post-deploy live-origin SHA freshness and Chrome CDP hydration checks. */
-interface VerifyOptions {
+export interface VerifyOptions {
   readonly url: string;
   readonly expectedSha: string;
   readonly attempts: number;
@@ -10,33 +14,39 @@ interface VerifyOptions {
   readonly settleMs: number;
 }
 
-const DEFAULT_URL = 'https://openwebclient.github.io/best-media-software-system-ever/';
-
-function parseArgs(argv: readonly string[]): VerifyOptions {
+/** Parses CLI flags for live-origin verification using composition-root defaults. */
+export function parseVerifyArgs(
+  argv: readonly string[],
+  defaults = resolveLiveVerifyDefaults(),
+): VerifyOptions {
   const get = (flag: string, fallback: string): string => {
     const idx = argv.indexOf(flag);
-    return idx !== -1 && argv[idx + 1] ? argv[idx + 1]! : fallback;
+    const val = idx !== -1 ? argv[idx + 1] : undefined;
+    return val || fallback;
   };
 
   return {
-    url: get('--url', DEFAULT_URL).replace(/\/?$/, '/'),
-    expectedSha: get('--expected-sha', process.env['GITHUB_SHA'] || '').trim(),
+    url: get('--url', defaults.defaultUrl).replace(/\/?$/, '/'),
+    expectedSha: get('--expected-sha', defaults.expectedSha).trim(),
     attempts: Number(get('--attempts', '12')),
     intervalMs: Number(get('--interval-ms', '5000')),
     settleMs: Number(get('--settle-ms', '2500')),
   };
 }
 
-async function pollVersionManifest(
+/** Polls `version.json` on the live origin until `commitSha` matches `expectedSha`. */
+export async function pollVersionManifest(
   opts: VerifyOptions,
+  fetchFn: typeof fetch = fetch,
 ): Promise<{ attempt: number; manifest: Record<string, unknown> }> {
   let lastSeen: unknown = null;
 
   for (let i = 1; i <= opts.attempts; i += 1) {
     try {
-      const res = await fetch(`${opts.url}version.json?t=${Date.now()}`, { cache: 'no-store' });
+      const res = await fetchFn(`${opts.url}version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
-        const json = (await res.json()) as Record<string, unknown>;
+        const raw: unknown = await res.json();
+        const json = isRecord(raw) ? raw : {};
         lastSeen = json;
         const sha = typeof json['commitSha'] === 'string' ? json['commitSha'] : '';
         if (sha && (!opts.expectedSha || sha === opts.expectedSha || sha.startsWith(opts.expectedSha))) {
@@ -55,25 +65,32 @@ async function pollVersionManifest(
   );
 }
 
-async function main(): Promise<void> {
-  const opts = parseArgs(process.argv.slice(2));
-  const versionCheck = await pollVersionManifest(opts);
-  const smoke = await runChromeCdpSmoke(opts.url, opts.settleMs);
-
-  const ok =
+/** Evaluates whether a Chrome CDP smoke report passes all zero-error and containment invariants. */
+export function isSmokeReportPassing(smoke: SmokeReport): boolean {
+  return (
     smoke.consoleErrors.length === 0 &&
     smoke.pageExceptions.length === 0 &&
     smoke.failedAssets.length === 0 &&
     Boolean(smoke.dom.appNonEmpty) &&
     Boolean(smoke.dom.hasSideNav) &&
     smoke.layoutChecks.length > 0 &&
-    smoke.layoutChecks.every((c) => c.ok);
+    smoke.layoutChecks.every((c) => c.ok)
+  );
+}
+
+async function main(): Promise<void> {
+  const opts = parseVerifyArgs(process.argv.slice(2));
+  const versionCheck = await pollVersionManifest(opts);
+  const smoke = await runChromeCdpSmoke(opts.url, opts.settleMs);
+  const ok = isSmokeReportPassing(smoke);
 
   console.log(JSON.stringify({ ok, url: opts.url, versionCheck, ...smoke }, null, 2));
   if (!ok) process.exit(1);
 }
 
-main().catch((err: unknown) => {
-  console.error(err instanceof Error ? err.message : String(err));
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((err: unknown) => {
+    console.error(err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });
+}

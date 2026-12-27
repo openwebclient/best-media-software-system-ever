@@ -7,16 +7,19 @@ import {
 import type {
   ActivationPollResult, DeviceActivationChallenge, PlaybackAuthorizationResult, RefreshSessionResult,
   ZeroTrustSession, ZeroTrustSessionController, ZeroTrustSessionControllerOptions, ZeroTrustSessionEvent,
-} from './zeroTrustTypes.ts';
+} from './types/index.ts';
 
-export type * from './zeroTrustTypes.ts';
+export type * from './types/index.ts';
 
 /** Creates a live zero-trust auth & `BEX-*` playback lease controller wired to `OpenClientSecurityPlane`. */
 export function createZeroTrustSessionController(options: ZeroTrustSessionControllerOptions): ZeroTrustSessionController {
   const baseUrl = readStr(options?.baseUrl) || readStr(options?.env?.['SECURITY_PLANE_URL']);
   if (!options?.client && !baseUrl) throw new TypeError('baseUrl or client required.');
 
-  const client = options.client ?? createSecurityPlaneClient({ baseUrl, fetchImpl: options.fetchImpl });
+  const client = options.client ?? createSecurityPlaneClient({
+    baseUrl,
+    ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
+  });
   let session: ZeroTrustSession | null = options.initialSession ? { ...options.initialSession } : null;
   let pendingRefresh: Promise<RefreshSessionResult> | null = null;
 
@@ -76,7 +79,7 @@ export function createZeroTrustSessionController(options: ZeroTrustSessionContro
     return (pendingRefresh ??= runRefresh().finally(() => { pendingRefresh = null; }));
   }
 
-  return Object.freeze({
+  return {
     async startDeviceActivation(
       deviceId = readStr(options.deviceId, 'openclient-tv'),
       clientClass = readStr(options.clientClass, 'smart-tv'),
@@ -110,17 +113,15 @@ export function createZeroTrustSessionController(options: ZeroTrustSessionContro
     refreshSession,
 
     async authorizePlayback(request: Omit<SecurityPlanePlaybackRequest, 'accessToken'>): Promise<PlaybackAuthorizationResult> {
-      if (!session) return { authorized: false, statusCode: 401, message: 'Session required.' };
+      const deny = (statusCode: number, message: string, extra?: Partial<PlaybackAuthorizationResult>): PlaybackAuthorizationResult =>
+        ({ authorized: false, statusCode, message, ...extra });
+      if (!session) return deny(401, 'Session required.');
 
       let env = await client.authorizePlayback({ ...request, accessToken: session.accessToken });
       if (env.code === 401) {
         const rot = await refreshSession();
         if (rot.outcome !== 'refreshed' || !rot.session) {
-          return {
-            authorized: false, statusCode: rot.statusCode,
-            replayRevoked: rot.outcome === 'replay-revoked', transient: rot.outcome === 'transient-error',
-            message: rot.errorCode || 'Refresh failed.',
-          };
+          return deny(rot.statusCode, rot.errorCode || 'Refresh failed.', { replayRevoked: rot.outcome === 'replay-revoked', transient: rot.outcome === 'transient-error' });
         }
         env = await client.authorizePlayback({ ...request, accessToken: rot.session.accessToken });
       }
@@ -135,5 +136,5 @@ export function createZeroTrustSessionController(options: ZeroTrustSessionContro
     getSession: () => session,
     setSession: (next: ZeroTrustSession | null) => { session = next ? { ...next } : null; },
     signOut,
-  });
+  };
 }

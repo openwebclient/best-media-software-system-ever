@@ -6,7 +6,7 @@ import {
   type MediaItem,
   type SeoMetadataInput,
 } from 'shared-browser-client-components';
-import type { ComposedBackendAdapter, LibraryRecord, TargetConfig } from '../types.ts';
+import type { ComposedBackendAdapter, LibraryRecord, TargetConfig } from '#types';
 import type { SsrInitialStatePayload } from './hydrateInitialState.ts';
 import {
   STATIC_ROUTE_TITLES,
@@ -74,11 +74,11 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
   let hero: MediaItem | null = null;
   let rails: HomeFeedResult['rails'] = [];
 
-  const itemMatch = /^\/(items|watch)\/([^/]+)$/.exec(routePath);
-  const libMatch = /^\/libraries\/([^/]+)$/.exec(routePath);
+  const itemMatch = /^\/(details|player)\/([^/]+)$/.exec(routePath);
+  const libMatch = /^\/library\/([^/]+)$/.exec(routePath);
 
   if (itemMatch) {
-    const mode = itemMatch[1] === 'watch' ? 'watch' : 'details';
+    const mode = itemMatch[1] === 'player' ? 'watch' : 'details';
     const itemId = decodeURIComponent(itemMatch[2] || '');
     selectedItem = await backend.catalog.getItemDetails(itemId).catch(() => null);
     if (!selectedItem) {
@@ -112,7 +112,7 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
     };
 
     const links = (rails[0]?.items || []).slice(0, 6)
-      .map((it) => `<li><a href="./items/${encodeURIComponent(it.id)}">${escapeSsrText(it.title)}</a></li>`)
+      .map((it) => `<li><a href="./details/${encodeURIComponent(it.id)}">${escapeSsrText(it.title)}</a></li>`)
       .join('');
     bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(sectionTitle)}</h1>${hero ? `<p>${escapeSsrText(hero.title)}</p>` : ''}<ul>${links}</ul></main>`;
   } else {

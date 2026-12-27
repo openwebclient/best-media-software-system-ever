@@ -3,8 +3,30 @@ import {
   type PlaybackEngine, type PlaybackInfoResult, type ReactiveStore, type ResolveNetworkStreamOptions,
   type TelemetryPipeline, type createAdBreakManager,
 } from 'shared-browser-client-components';
-import { selectCatalogState, selectLiveTvState } from '../selectors/index.ts';
-import type { ComposedBackendAdapter, ComposerState, LibraryRecord } from '../types.ts';
+import { selectCatalogState, selectLiveTvState } from '#selectors';
+import type { ComposedBackendAdapter, ComposerState, LibraryRecord } from '#types';
+import { isRecord, readOptString, toRecordArray } from '#utils';
+
+/** Shared store-patch, notification, and telemetry helpers for media action controllers. */
+export function createControllerHelpers(
+  backend: Pick<ComposedBackendAdapter, 'id'>,
+  store: ReactiveStore<ComposerState>,
+  telemetry?: TelemetryPipeline | null,
+) {
+  return {
+    notify: (message: string): void => { store.dispatch('NOTIFICATION/PUSH', { message }); },
+    patch: (data: Record<string, unknown>): void => { store.dispatch('STATE/PATCH', data); },
+    track: (event: string, data: Record<string, unknown> = {}): void => { telemetry?.track(event, { ...data, backendId: backend.id }); },
+  };
+}
+
+/** Extracts optional `sessionToken` and `playSessionId` fields from resolved playback info. */
+export function playbackSessionTokens(info: PlaybackInfoResult | null | undefined): { sessionToken?: string; playSessionId?: string | null } {
+  return {
+    ...(info?.sessionToken !== undefined ? { sessionToken: info.sessionToken } : {}),
+    ...(info?.playSessionId !== undefined ? { playSessionId: info.playSessionId } : {}),
+  };
+}
 
 /** Result returned by `app.playNetworkUrl()` for VLC network streams and YouTube URLs. */
 export interface PlayNetworkUrlResult { resolved: ParsedNetworkStream; blocked: boolean; reason?: string; }
@@ -25,13 +47,13 @@ export function startInitialAdPod(
   playbackInfo: PlaybackInfoResult | null | undefined,
   adBreakManager: ReturnType<typeof createAdBreakManager> | null | undefined,
 ): void {
-  if (!Array.isArray(playbackInfo?.adBreaks) || playbackInfo.adBreaks.length === 0 || !adBreakManager?.startPod) return;
-  const pod = playbackInfo.adBreaks[0] as { id?: string; durationSec?: number; ads?: Array<{ id: string; durationSec: number }> };
-  adBreakManager.startPod(
-    Array.isArray(pod?.ads) && pod.ads.length > 0
-      ? { id: pod.id || 'pod-preroll', ads: pod.ads }
-      : { id: pod?.id || 'pod-preroll', ads: [{ id: pod?.id || 'ad-1', durationSec: pod?.durationSec || 15 }] },
+  const rawPod: unknown = playbackInfo?.adBreaks?.[0];
+  if (!isRecord(rawPod) || !adBreakManager?.startPod) return;
+  const rawId = readOptString(rawPod, 'id') ?? '', durationSec = typeof rawPod['durationSec'] === 'number' ? rawPod['durationSec'] : 15;
+  const ads = toRecordArray(rawPod['ads']).flatMap((a) =>
+    typeof a['id'] === 'string' && typeof a['durationSec'] === 'number' ? [{ id: a['id'], durationSec: a['durationSec'] }] : [],
   );
+  adBreakManager.startPod({ id: rawId || 'pod-preroll', ads: ads.length > 0 ? ads : [{ id: rawId || 'ad-1', durationSec }] });
 }
 
 /** Resolves any VLC-compatible network link or YouTube URL and loads it into the composer's playback state machine. */
@@ -48,7 +70,7 @@ export function createPlayNetworkUrlAction({ store, router, telemetry, announcer
     const itemId = resolved.youtube ? `yt-${resolved.youtube.videoId}` : `net-${resolved.protocol}`;
     const streamUrl = resolved.playableUrl ?? resolved.rawUrl;
     const isLive = Boolean(options.isLive ?? resolved.isLive);
-    const synopsis = isLive ? 'Live HLS broadcast stream.' : resolved.rawUrl;
+    const item = { id: itemId, title: label, kind: isLive ? 'LIVE' : 'VIDEO', isLive, streamUrl, synopsis: isLive ? 'Live HLS broadcast stream.' : resolved.rawUrl };
     const playbackInfo: PlaybackInfoResult = {
       itemId, streamUrl, format: resolved.format,
       playMethod: resolved.strategy === 'remux-gateway' ? 'RemuxGateway' : 'DirectStream',
@@ -56,12 +78,12 @@ export function createPlayNetworkUrlAction({ store, router, telemetry, announcer
     };
 
     onPlaybackInfo?.(playbackInfo);
-    playback.load({ id: itemId, title: label, kind: isLive ? 'LIVE' : 'VIDEO', isLive, streamUrl, synopsis }, { playbackInfo });
-    store.dispatch('HISTORY/RECORD', { id: itemId, title: label, kind: isLive ? 'LIVE' : 'VIDEO', isLive, streamUrl, synopsis });
+    playback.load(item, { playbackInfo });
+    store.dispatch('HISTORY/RECORD', item);
 
     telemetry.track('playback:network_start', { protocol: resolved.protocol, strategy: resolved.strategy, format: resolved.format });
     announcer.announce(`Opening network stream ${label}`);
-    router.navigate(`/watch/${encodeURIComponent(itemId)}`);
+    router.navigate(`/player/${encodeURIComponent(itemId)}`);
     return { resolved, blocked: false };
   };
 }
@@ -85,11 +107,20 @@ export async function resolveLibraryCollectionItems(
   const seen = new Set<string>();
   const out: Array<Record<string, unknown>> = [];
   for (const rail of selectCatalogState(state).rails) {
-    const rawItems = Array.isArray(rail['items']) ? (rail['items'] as Array<Record<string, unknown>>) : [];
+    const rawItems = toRecordArray(rail['items']);
     for (const it of rawItems) {
       const id = String(it['id'] ?? '');
       if (id && !seen.has(id) && (lib.id === 'all' || it['libraryId'] === lib.id)) { seen.add(id); out.push(it); }
     }
   }
   return out;
+}
+
+/** Normalizes raw season entries into `{ id, title }` objects for episode selector rendering. */
+export function normalizeSeasonList(raw: unknown): Array<{ id: string; title: string }> {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((s, i) => isRecord(s) ? [{
+    id: readOptString(s, 'id') || `season-${i + 1}`,
+    title: readOptString(s, 'title') ?? readOptString(s, 'name') ?? `Season ${i + 1}`,
+  }] : []);
 }

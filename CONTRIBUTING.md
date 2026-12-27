@@ -2,10 +2,10 @@
 
 # Contributing to `best-media-software-system-ever`
 
-**End-to-end onboarding for multi-target media composition — authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps), consuming `shared-browser-client-components@^0.1.15` (`@openwebclient/*`) from `npmjs.org`, GitHub Pages, and AWS CDK deployment.**
+**End-to-end onboarding for multi-target media composition — authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps), consuming `shared-browser-client-components@^0.1.21` (`@openwebclient/*`) from `npmjs.org`, GitHub Pages, and AWS CDK deployment.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![RFC Gate: v2.41 (78 Rules)](https://img.shields.io/badge/Standard-RFC%20v2.41%20(78%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
+[![RFC Gate: v2.49 (98 Rules)](https://img.shields.io/badge/Standard-RFC%20v2.49%20(98%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
 [![Live App](https://img.shields.io/badge/Demo-GitHub%20Pages%20Composer-22c55e.svg)](https://openwebclient.github.io/best-media-software-system-ever/)
 [![AWS CDK](https://img.shields.io/badge/AWS%20CDK-SPA%20%2B%20Unified%20Host-FF9900.svg)](#4-aws-onboarding--cdk-deployment)
 
@@ -36,10 +36,10 @@
 | :--- | :--- | :--- |
 | **Product Designer** | Zero overflow across `390px → 1920px`, crisp TV D-pad focus, cinema `<sbc-video-player>` HUD polish, and motion/RAM-gated hero previews. | Press `Shift+D` in the live app → toggle `Strict Binding`, test `TV 720p D-Pad`, scrub `0 → 1`, and click `Run 0→1 Sweep`. |
 | **Staff Engineer** | Maximum-strict TS authoring (JS + TS consumable), `<= 35.00 KB` gzip Smart TV shell (`34.86 KB` measured), `0` leaked listeners across 50 cycles, and clean DI boundaries. | `npm run typecheck && npm run lint && npm run bench:tv && npm run test:coverage:gate` |
-| **EM / PM** | Single-PR 7-platform delivery parity, ephemeral `/previews/pr-N/` QA URLs, and 1:1 `spec/product-spec.json` behavioral contract bindings. | Check PR preview URL + `npm run quality:check` + `npm run rfc:score` (`v2.41`, `78` rules). |
+| **EM / PM** | Single-PR 7-platform delivery parity, ephemeral `/previews/pr-N/` QA URLs, and 1:1 `spec/product-spec.json` behavioral contract bindings. | Check PR preview URL + `npm run quality:check` + `npm run rfc:score` (`v2.49`, `98` rules: `43` static / `55` semantic). |
 | **CTO** | Eliminating React/Vue rewrite cycles and backend lock-in via W3C Custom Elements, federated OIDC auth, and closed-loop post-deploy `version.json` live verification. | `npm run build:all-targets && npm run test:cdk` + post-merge live-origin verification. |
 | **Founder / CEO** | Shipping to 7 screens on a lean budget (`$0` GitHub Pages demo or zero-NAT AWS CDK OAC) with MIT IP ownership and dual Jellyfin/OTT monetization optionality. | `npm run build && npm run deploy:plan` + live GitHub Pages build. |
-| **Academic / CS Researcher** | Deterministic Display Matrix function `f(DeviceContext, ContainerDimensions, OverridePolicy)`, formal `v2.41` (`78`-rule) executable RFC scoring, and reproducible soak/WCAG/pixel-diff benchmarks. | `npm run bench:tv && npm run test:e2e && npm run rfc:score` |
+| **Academic / CS Researcher** | Deterministic Display Matrix function `f(DeviceContext, ContainerDimensions, OverridePolicy)`, formal `v2.49` (`98`-rule: `43` static / `55` semantic) executable RFC scoring, and reproducible soak/WCAG/pixel-diff benchmarks. | `npm run bench:tv && npm run test:e2e && npm run rfc:score` |
 
 ---
 
@@ -48,7 +48,7 @@
 After running `npm run build && npm run dev:edge` (or opening the **[live GitHub Pages app](https://openwebclient.github.io/best-media-software-system-ever/)**), verify UI craft manually in `< 60s`:
 
 1. **`Shift+D` 4-Control Layout Inspector:** Press **`Shift+D`** → click **`Strict Binding: ON`** to toggle **`OFF`** → click **`TV 720p D-Pad`** (and **`⇄ Rotate`**) → drag the **`0 → 1` continuous scale slider** (`320px → 1920px`) → click **`Run 0→1 Sweep`** and confirm `0px overflow`.
-2. **Cinema `<sbc-video-player>` (`shared-browser-client-components@^0.1.15`):** Open any title on `/watch/:id` → verify auto-hiding top/bottom HUD + caption glide, keyboard/TV-remote shortcuts (`Space`/`K` Play/Pause, `J`/`L` or `←`/`→` ±10s seek with BIF thumbnail preview, `M` Mute, `C` Captions, `F` Fullscreen, `I` live QoS/Stats overlay, `0–9` timeline jump), and the **`Open URL`** bar for HLS `.m3u8`/DASH `.mpd`/MP4 streams.
+2. **Cinema `<sbc-video-player>` (`shared-browser-client-components@^0.1.21`):** Open any title on `/watch/:id` → verify auto-hiding top/bottom HUD + caption glide, keyboard/TV-remote shortcuts (`Space`/`K` Play/Pause, `J`/`L` or `←`/`→` ±10s seek with BIF thumbnail preview, `M` Mute, `C` Captions, `F` Fullscreen, `I` live QoS/Stats overlay, `0–9` timeline jump), and the **`Open URL`** bar for HLS `.m3u8`/DASH `.mpd`/MP4 streams.
 
 ---
 
@@ -76,7 +76,7 @@ npm run quality:check
 npm run rfc:score
 ```
 
-- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.41`** (`78` rules, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
+- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.49`** (`98` total rules: `43` static mechanical / `55` semantic, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
 
 ---
 
@@ -105,15 +105,15 @@ NPM_REGISTRY_URL=http://127.0.0.1:4873 npm run registry:sync
 
 ---
 
-## 3. Engineering & Composer Standards (`RFC-001`–`RFC-005`, Manifest `v2.41`)
+## 3. Engineering & Composer Standards (`RFC-001`–`RFC-007`, Manifest `v2.49`)
 
 - **Authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps):** Never use `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, or `@ts-nocheck`; emit standard ES modules (`dist-lib/` + `./legacy` ES2017) with `.d.ts` declarations so plain JS and strict TS consumers work seamlessly.
 - **Zero React and zero Vue:** Compose `sbc-*` Custom Elements directly via standard DOM APIs and `CustomEvent` listeners.
 - **Zero re-implementation of upstream layers:**
-  - Reusable UI components, theme primitives, media/DRM/ad/QoE controllers, and backend adapters belong in `openwebclient/openwebclient`.
+  - Reusable UI components, theme primitives, media/DRM/ad/QoE controllers, and backend adapters belong in `openwebclient/` (published as `shared-browser-client-components` and `@openwebclient/*`).
   - Runtime base-path resolution, static stamping (`stamp-static`), npm publishing, and AWS CloudFront/S3 preview constructs belong in `build-once-spa/Build-Once-SPA-Platform`.
 - **Full interactive shell parity:** Every view must remain functional across all 4 theme presets (Golden Wind default + 3 live-swappable themes), all device targets (`Desktop`, `Mobile`, `10-Foot TV`), and both backend sources (`Jellyfin` and `Streaming OTT`).
-- **RFC-001 modularity & state hygiene:** Keep non-test source files `<= 150 LOC` soft (`<= 250 LOC` hard ceiling), expose `index.ts` barrels in every `src/` subdirectory, read store state exclusively through `src/selectors/`, keep `navigator.userAgent` out of `src/views/` and `src/controllers/`, and tear down every listener/plugin symmetrically on `unbind()` / `app.stop()`.
+- **RFC-001 `v2.49` modularity, imports & test mirroring (`#358`, `#359`, `#152`, `#150`):** Keep non-test source files `<= 150 LOC` soft (`<= 250 LOC` hard ceiling), expose `index.ts` barrels in every `src/` subdirectory, mirror behavioral modules 1:1 in `__tests__/<module>.test.ts` (deterministic exemptions for barrels, types, and pure static catalogs), use Node `package.json` `"imports"` (`#...`) with max relative depth `1`, declare composition-root defaults cleanly without `controllers/` reading `process.env`, keep package/repo docs synced (`#150`), read store state exclusively through `src/selectors/`, keep `navigator.userAgent` out of `src/views/` and `src/controllers/`, and tear down every listener/plugin symmetrically on `unbind()` / `app.stop()`.
 
 ---
 
@@ -130,7 +130,7 @@ npx aws-cdk bootstrap aws://<ACCOUNT_ID>/<REGION>
 
 ### B. CloudFront Verification & Free-Tier Guardrails
 
-- **New AWS Account CloudFront Unlock:** Fresh AWS accounts must complete CloudFront verification via AWS Support before deploying `OpenClientMediaSpa-*` or `OpenClientUnifiedMedia-*` CloudFront distributions. Until unlocked, GitHub Pages (`https://openwebclient.github.io/best-media-software-system-ever/`) deploys automatically at `$0`.
+- **New AWS Account CloudFront Unlock:** Fresh AWS accounts must complete CloudFront verification via AWS Support before deploying `OpenClientMediaSpa-*` or `OpenClientUnifiedMedia-*` CloudFront distributions. Until unlocked, [GitHub Pages](https://openwebclient.github.io/best-media-software-system-ever/) deploys automatically at `$0`.
 - **Zero-Idle-Cost Guardrails:** Stacks enforce zero NAT Gateways, private S3 buckets behind CloudFront OAC, S3 lifecycle expiry on preview prefixes, and idle auto-stop options for self-hosted Jellyfin compute.
 - **Git Hygiene:** Never commit `cdk.out/` or AWS credentials.
 
@@ -179,7 +179,7 @@ npm run quality:check
 npm run rfc:score
 ```
 
-- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.41`** (`78` rules, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
+- **Executable RFC Compliance Gate (RFC-001 Section 10.5 — Executable RFC Sync):** `.github/workflows/rfc-compliance.yml` scores every PR diff `0–100` against pinned **`v2.49`** (`98` total rules: `43` static mechanical / `55` semantic, overrideable via `vars.RFC_REPO` / `--rfc-source`) while enforcing `FM-1`..`FM-5` guardrails (pinned tags, non-blocking `--ai-advisory`, diff scoping, offline fallback, spec-to-manifest parity).
 
 Optional live/visual verification commands:
 
@@ -188,7 +188,7 @@ Optional live/visual verification commands:
 npm run test:e2e
 
 # Refresh intentional visual baselines after an approved UI redesign:
-UPDATE_VISUAL_BASELINES=1 node --test tests/e2eVisual.test.ts
+UPDATE_VISUAL_BASELINES=1 node --test tests/e2e/e2eVisual.e2e.test.ts
 
 # Run live wire tests against a real Jellyfin instance:
 JELLYFIN_LIVE_URL=http://127.0.0.1:8096 npm run test:jellyfin-live
@@ -212,5 +212,5 @@ AI assistants are welcome under [**RFC-004 — AI Usage, Agentic Governance & Ve
 
 ## Where to Go Next
 
-- **Status:** You now have local setup, 6-role verification standards, AWS CDK deployment, and `v2.41` (`78`-rule) RFC compliance requirements.
+- **Status:** You now have local setup, 6-role verification standards, AWS CDK deployment, and `v2.49` (`98`-rule) RFC compliance requirements.
 - **Next Logical Steps:** [**📖 Back to README →**](./README.md) &nbsp;·&nbsp; [**🎬 Visual Demo & Boundary Proof (`DEMO.md`) →**](./DEMO.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🧪 Testing & CI Guide →**](./docs/how-to/testing-and-ci.md)

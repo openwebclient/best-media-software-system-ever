@@ -37,13 +37,13 @@
 | :--- | :--- | :--- | :---: | :--- |
 | **Path 1 — Hybrid `$0/mo`** | GitHub Pages (`bbcawodu.github.io/best-media-software-system-ever/`) or AWS CloudFront Always-Free | Your existing Mac/PC/NAS exposed via **Cloudflare Tunnel** or **Tailscale Serve** | **`$0.00/mo`** | Zero media upload; watch your full existing home library from an HTTPS cloud client in 5 minutes |
 | **Path 2A — Completely Hosted (`$0/mo` Oracle ARM)** | GitHub Pages or AWS CloudFront Always-Free | Oracle Cloud Always-Free ARM Ampere VM (`4 OCPU / 24 GB RAM` + Docker Jellyfin + Caddy HTTPS) | **`$0.00/mo`** | 24/7 standalone cloud server with zero home-PC dependency |
-| **Path 2B — Completely Hosted (All-in-AWS Unified Stack)** | AWS CloudFront OAC (`UnifiedMediaPlatformStack`) | Private ARM64 EC2 (`JellyfinHostStack`, `$0` NAT GW, `$0` ALB, CloudFront VPC Origin, nightly auto-stop) | **`~$8–15/mo`** *(+ EBS media storage)* | Single-origin `https://<dist>.cloudfront.net/jellyfin/` with zero CORS, zero public EC2 IP, and enterprise IAM |
+| **Path 2B — Completely Hosted (All-in-AWS Unified Stack)** | AWS CloudFront OAC (`UnifiedMediaPlatformStack`) | Private ARM64 EC2 (`JellyfinHostStack`, `$0` NAT GW, `$0` ALB, CloudFront VPC Origin, nightly auto-stop) | **`~$8–15/mo`** *(+ EBS media storage)* | Single-origin CloudFront `/jellyfin/` proxy with zero CORS, zero public EC2 IP, and enterprise IAM |
 
 ---
 
 ## Path 1 — `$0/mo` Hosted Client + Local Jellyfin Over HTTPS
 
-Browsers block an `https://` client from calling a plain `http://192.168.x.x:8096` Jellyfin server (Mixed Content). Wrap port `8096` in a free TLS tunnel:
+Browsers block an HTTPS client from calling a plain HTTP LAN Jellyfin server (Mixed Content). Wrap port `8096` in a free TLS tunnel:
 
 ```bash
 # Option A: Public quick HTTPS tunnel (works on any browser or Smart TV)

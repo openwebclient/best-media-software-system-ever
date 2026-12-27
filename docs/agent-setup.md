@@ -26,7 +26,7 @@
 ## 2. Composer Invariants
 - **Shared-First Rule:** Reusable UI primitives belong in `@openwebclient/*`, not duplicated inside this composer.
 - **Multi-Target Verification:** Run `npm run typecheck && npm run lint && npm run build && npm run build:legacy && npm run build:all-targets && npm run test:coverage:gate`.
-- **Zero React/Vue & Canonical Origin:** Keep provider-neutral naming (`edgeSignedCookies`) and canonical origin `https://openwebclient-media.web.app/`.
+- **Zero React/Vue & Canonical Origin:** Keep provider-neutral naming (`edgeSignedCookies`) and canonical origin [https://openwebclient-media.web.app/](https://openwebclient-media.web.app/).
 - **Zone 1 Gate:** Never push to `main` or merge PRs without explicit human approval.
 
 End of setup file.

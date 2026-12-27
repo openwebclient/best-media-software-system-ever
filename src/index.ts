@@ -1,4 +1,4 @@
-export type * from './types.ts';
+export type * from './types/index.ts';
 export { APP_ROUTES, createMediaApp, type CreateMediaAppOptions } from './createMediaApp.ts';
 export * from './bootstrap/index.ts';
 export {

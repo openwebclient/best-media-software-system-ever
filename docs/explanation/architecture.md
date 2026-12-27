@@ -55,7 +55,7 @@ flowchart TD
 1. **Tier-A Config Validation:** Rejects missing required target configuration with explicit `TypeError` failures before booting.
 2. **Runtime Base Path (`initRuntimeBasePath.ts`):** Resolves hosted root, PR subpath (`/previews/pr-*`), or packaged `file://` origin via `@build-once-spa/runtime-base-path`.
 3. **Device Capabilities (`initDeviceInfo.ts`):** Builds `DeviceContext` and `VideoCapabilityProfile` from the target manifest and isolated platform detectors.
-4. **Router, Deep-Links & Page State (`initAppRouter.ts`, `createMediaServices.ts`):** Mounts `APP_ROUTES` (`src/routes.ts`), including `/`, `/browse`, `/libraries`, `/items/:id`, `/watch/:id`, `/end-slate`, `/live-tv`, `/live-countdown/:id`, `/syncplay`, `/downloads`, `/cast`, `/music`, `/books`, `/photos`, `/calendar`, `/lists`, `/community/:id`, `/servers`, `/metadata/:id`, `/wizard`, `/migrate`, `/soft-register`, `/search`, `/watchlist`, `/history`, `/profiles`, `/profile-customize`, `/plans`, `/settings`, `/admin`, `/auth`, `/tos`, `/force-update`, `/session-expired`, and `/onboarding`, backed by `createDeepLinkCoordinator`, `createPageStateSaver`, `createThemeManager`, `createConsentManager`, and `createIapBillingAdapter`.
+4. **Router, Deep-Links & Page State (`initAppRouter.ts`, `createMediaServices.ts`):** Mounts `APP_ROUTES` (`src/routes.ts`), including `/`, `/browse`, `/libraries`, `/library/:id`, `/details/:id`, `/player/:id`, `/open-media`, `/comics`, `/end-slate`, `/live-tv`, `/live-countdown/:id`, `/syncplay`, `/downloads`, `/cast`, `/music`, `/photos`, `/calendar`, `/lists`, `/community/:id`, `/servers`, `/metadata/:id`, `/wizard`, `/migration`, `/soft-register`, `/search`, `/watchlist`, `/history`, `/profiles`, `/profile-customize`, `/plans`, `/settings`, `/admin`, `/auth`, `/tos`, `/force-update`, `/session-expired`, `/onboarding`, and `/error`, backed by `createDeepLinkCoordinator`, `createPageStateSaver`, `createThemeManager`, `createConsentManager`, and `createIapBillingAdapter`.
 5. **Reactive Store & 7 EventBus Plugins (`initStoreAndPlugins.ts`):**
    - `app-analytics` (`createAppAnalyticsPlugin`)
    - `playback-analytics` (`createPlaybackAnalyticsPlugin`)
@@ -70,12 +70,12 @@ flowchart TD
 ## Views, Selectors & Lifecycle Transitions (`src/views/`, `src/selectors/`)
 
 - **Atomic Selectors (`src/selectors/`):** All view renderers read normalized catalog, watchlist, history, profiles, Live TV, and UI slices through memoized selectors.
-- **View Renderers (`src/views/renderers/`):** Pure DOM mount functions instantiate `sbc-*` Custom Elements for every route, including `renderEndSlateView` (`sbc-end-slate`) and `renderLiveCountdownView` (`sbc-live-countdown`).
+- **View Renderers (`src/views/routes/` & `src/views/renderers/`):** Strict 1-file-per-route DOM mount functions (`src/views/routes/*.ts`) + shared primitives (`src/views/renderers/`) instantiate `sbc-*` Custom Elements for every route, including `renderEndSlateView` (`sbc-end-slate`) and `renderLiveCountdownView` (`sbc-live-countdown`).
 - **Symmetric Event Wiring (`src/views/bindViewEvents.ts` + `bindEcosystemEvents.ts` + `bindJellyfinEvents.ts` + `bindConsumerWebEvents.ts`):**
   - Captures bubbling `CustomEvent` messages from all 60 Web Components and returns a clean `unbind()` teardown function.
   - Routes VOD completion (`sbc-player-ended`) to `/end-slate` and handles `sbc-endslate-action` (`play-next`, `replay`, `select-similar`, `back`).
   - Handles live broadcast completion (`sbc-live-ended`) by pushing a user notification and auto-exiting cleanly to `/live-tv`.
-  - Calls `app.stopPlayback()` automatically whenever navigating away from `/watch/:id`.
+  - Calls `app.stopPlayback()` automatically whenever navigating away from `/player/:id`.
 
 ---
 

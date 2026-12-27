@@ -1,5 +1,6 @@
 import type { SecurityPlaneEnvelope } from './createSecurityPlaneClient.ts';
-import type { PlaybackAuthorizationResult, ZeroTrustSession } from './zeroTrustTypes.ts';
+import type { PlaybackAuthorizationResult, ZeroTrustSession } from './types/index.ts';
+import { pickStrings, toStringRecord } from '#utils';
 
 /** Canonical Security Plane business-restriction and replay-revocation error codes. */
 export const BEX_ERROR_CODES = Object.freeze({
@@ -39,14 +40,14 @@ export interface BexUiGateState {
   readonly maxConcurrentStreams?: number;
 }
 
-type GateRow = readonly [403 | 429, string, BexGateAction, string, number?];
+type GateRow = readonly [BexErrorCode, 403 | 429, string, BexGateAction, string, number?];
 
-const BEX_TABLE: Readonly<Record<BexErrorCode, GateRow>> = {
-  'BEX-STREAM-LIMIT-REACHED': [429, 'Stream Limit Reached', 'release-other-stream', 'Release Stream'],
-  'BEX-PREMIUM-REQUIRED': [403, 'Premium Required', 'upgrade-plan', 'Upgrade Plan'],
-  'BEX-MATURED-CONTENT': [403, 'Maturity PIN Required', 'enter-maturity-pin', 'Enter PIN', 4],
-  'BEX-GEO-LOCATION': [403, 'Region Restricted', 'dismiss-geo-notice', 'Region Info'],
-};
+const BEX_ROWS: readonly GateRow[] = [
+  [BEX_ERROR_CODES.STREAM_LIMIT_REACHED, 429, 'Stream Limit Reached', 'release-other-stream', 'Release Stream'],
+  [BEX_ERROR_CODES.PREMIUM_REQUIRED, 403, 'Premium Required', 'upgrade-plan', 'Upgrade Plan'],
+  [BEX_ERROR_CODES.MATURED_CONTENT, 403, 'Maturity PIN Required', 'enter-maturity-pin', 'Enter PIN', 4],
+  [BEX_ERROR_CODES.GEO_LOCATION, 403, 'Region Restricted', 'dismiss-geo-notice', 'Region Info'],
+];
 
 /** Reads a trimmed non-empty string field or returns `fb`. */
 export const readStr = (v: unknown, fb = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : fb);
@@ -72,27 +73,21 @@ export function isTransientAuthStatus(code: number): boolean {
 /** Maps a Security Plane `BEX-*` error envelope into a frozen UI gate descriptor (`null` for non-BEX responses). */
 export function mapBexUiGate(env: SecurityPlaneEnvelope | null | undefined): BexUiGateState | null {
   const raw = extractSecurityErrorCode(env);
-  if (!raw || !(raw in BEX_TABLE)) return null;
+  const row = raw ? BEX_ROWS.find(([c]) => c === raw) : undefined;
+  if (!row) return null;
 
-  const code = raw as BexErrorCode;
-  const [httpStatus, title, ctaAction, ctaLabel, pinLength] = BEX_TABLE[code];
+  const [code, httpStatus, title, ctaAction, ctaLabel, pinLength] = row;
   const message = env?.message?.trim() || title;
   const isLimit = code === BEX_ERROR_CODES.STREAM_LIMIT_REACHED;
   const max = isLimit ? readNum(env?.data?.['maxConcurrentStreams'], Number(/\((\d+)\)/.exec(message)?.[1] ?? -1)) : -1;
   const active = isLimit ? readNum(env?.data?.['activeStreams'], max) : -1;
 
-  return Object.freeze({
-    blocked: true,
-    code,
-    httpStatus,
-    title,
-    message,
-    ctaAction,
-    ctaLabel,
+  return {
+    blocked: true, code, httpStatus, title, message, ctaAction, ctaLabel,
     ...(pinLength ? { requiresPin: true, pinLength } : {}),
     ...(active >= 0 ? { activeStreams: Math.floor(active) } : {}),
     ...(max >= 0 ? { maxConcurrentStreams: Math.floor(max) } : {}),
-  });
+  };
 }
 
 /** Parses a token-pair payload from `/v1/device-auth/token` or `/v1/tokens/refresh`. */
@@ -118,21 +113,13 @@ export function parseSession(
 export function mapPlayback(env: SecurityPlaneEnvelope): PlaybackAuthorizationResult {
   if (env.code === 200) {
     const d = env.data ?? {};
-    const opt = (k: string): string | undefined => readStr(d[k]) || undefined;
-    const rawCookies = d['edgeSignedCookies'] ?? d['cloudfrontCookies'];
-    const parsedCookies =
-      typeof rawCookies === 'object' && rawCookies !== null ? (rawCookies as Record<string, string>) : undefined;
-
+    const parsedCookies = toStringRecord(d['edgeSignedCookies'] ?? d['cloudfrontCookies']);
     return {
       authorized: true,
       statusCode: 200,
       message: env.message,
-      leaseId: opt('leaseId'),
-      signedManifestUrl: opt('signedManifestUrl'),
-      playbackToken: opt('playbackToken'),
-      drmLicenseToken: opt('drmLicenseToken'),
-      edgeSignedCookies: parsedCookies,
-      cloudfrontCookies: parsedCookies,
+      ...pickStrings(d, ['leaseId', 'signedManifestUrl', 'playbackToken', 'drmLicenseToken'], true),
+      ...(parsedCookies !== undefined ? { edgeSignedCookies: parsedCookies, cloudfrontCookies: parsedCookies } : {}),
     };
   }
 

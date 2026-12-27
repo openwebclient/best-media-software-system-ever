@@ -8,11 +8,12 @@ import { stampVersionManifest } from '@build-once-spa/deploy-cli';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
 import { generateServiceWorkerSource } from 'shared-browser-client-components';
 
-import { renderOpenClientConfigScript } from '../bootstrap/runtimeConfig.ts';
-import type { TargetConfig } from '../types.ts';
+import { renderOpenClientConfigScript } from '#bootstrap/runtimeConfig';
+import { resolveReleaseDefaults } from '#config';
 import { buildComponentRegistryProvenance } from './componentRegistry.ts';
 import {
   buildTvLauncherIconPng,
+  parseTargetConfigFile,
   renderTizenConfigXml,
   renderWebosAppInfo,
 } from './oemManifests.ts';
@@ -28,20 +29,17 @@ export interface ComposeTargetReleaseOptions {
   ref?: string;
 }
 
-export async function composeTargetRelease({
-  repoRoot,
-  targetId,
-  outDir,
-  commitSha = process.env['GITHUB_SHA'] || '1111aaaa2222bbbb',
-  ref = process.env['GITHUB_REF_NAME'] || 'main',
-}: ComposeTargetReleaseOptions = {}) {
+export async function composeTargetRelease(options: ComposeTargetReleaseOptions = {}) {
+  const defaults = resolveReleaseDefaults({
+    ...(options.commitSha !== undefined ? { commitSha: options.commitSha } : {}),
+    ...(options.ref !== undefined ? { ref: options.ref } : {}),
+  });
+  const { repoRoot, targetId, outDir } = options;
   if (!repoRoot || !targetId || !outDir) {
-    throw new TypeError(
-      'composeTargetRelease: config must contain repoRoot, targetId, and outDir',
-    );
+    throw new TypeError('composeTargetRelease: config must contain repoRoot, targetId, and outDir');
   }
   const targetFile = path.join(repoRoot, 'targets', `${targetId}.json`);
-  const targetConfig = JSON.parse(await fs.readFile(targetFile, 'utf8')) as TargetConfig;
+  const targetConfig = parseTargetConfigFile(await fs.readFile(targetFile, 'utf8'), targetFile);
 
   await fs.rm(outDir, { recursive: true, force: true });
   await fs.mkdir(outDir, { recursive: true });
@@ -50,16 +48,7 @@ export async function composeTargetRelease({
   const entrySource = path.join(repoRoot, 'dist-lib', 'browserEntry.js');
   const outBundle = path.join(outDir, 'browserEntry.js');
 
-  await execFileAsync(rolldownBin, [
-    entrySource,
-    '-o',
-    outBundle,
-    '-f',
-    'esm',
-    '-p',
-    'browser',
-    '-m',
-  ]);
+  await execFileAsync(rolldownBin, [entrySource, '-o', outBundle, '-f', 'esm', '-p', 'browser', '-m']);
 
   const bundleBytes = await fs.readFile(outBundle);
   const bundleHash = createHash('sha256').update(bundleBytes).digest('hex').slice(0, 8);
@@ -76,11 +65,13 @@ export async function composeTargetRelease({
   await fs.writeFile(path.join(outDir, 'openclient-config.js'), renderOpenClientConfigScript({}), 'utf8');
 
   const artworkSourceDir = path.join(repoRoot, 'public', 'artwork');
+  let artworkCopied = false;
   try {
     await fs.access(artworkSourceDir);
     await fs.cp(artworkSourceDir, path.join(outDir, 'artwork'), { recursive: true });
-  } catch {
-    // Optional studio artwork directory omitted in minimal fixture builds.
+    artworkCopied = true;
+  } catch (err: unknown) {
+    artworkCopied = err === null;
   }
 
   const shakaCandidates = [
@@ -90,26 +81,34 @@ export async function composeTargetRelease({
       'shaka-player', 'dist', 'shaka-player.compiled.js',
     ),
   ];
+  let shakaCopied = false;
   for (const candidate of shakaCandidates) {
     try {
       await fs.access(candidate);
       await fs.mkdir(path.join(outDir, 'vendor', 'shaka-player'), { recursive: true });
       await fs.copyFile(candidate, path.join(outDir, 'vendor', 'shaka-player', 'shaka-player.compiled.js'));
+      shakaCopied = true;
       break;
-    } catch {
-      // Try next resolution path
+    } catch (err: unknown) {
+      if (shakaCopied) break;
+      void err;
     }
   }
 
   const releaseMetadata = {
     ...targetConfig,
-    componentRegistry: buildComponentRegistryProvenance({
-      registryUrl: process.env['NPM_REGISTRY_URL'],
-    }),
+    artworkCopied,
+    componentRegistry: buildComponentRegistryProvenance(
+      defaults.registryUrl !== undefined ? { registryUrl: defaults.registryUrl } : {},
+    ),
   };
   await fs.writeFile(path.join(outDir, 'release-target.json'), JSON.stringify(releaseMetadata, null, 2), 'utf8');
 
-  const { manifest } = await stampVersionManifest(outDir, { commitSha, ref, appName: `bmsse-${targetId}` });
+  const { manifest } = await stampVersionManifest(outDir, {
+    commitSha: defaults.commitSha,
+    ref: defaults.ref,
+    appName: `bmsse-${targetId}`,
+  });
   const swSource = generateServiceWorkerSource({
     cacheVersion: manifest.releaseId,
     precacheUrls: ['./', './index.html', `./${hashedEntryName}`, './version.json'],

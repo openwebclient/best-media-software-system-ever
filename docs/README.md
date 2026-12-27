@@ -2,7 +2,7 @@
 
 # Best Media Software System Ever — Documentation Hub (Diataxis)
 
-**All 11 multi-target OTT & Jellyfin guides organized into Tutorials, How-To Guides, Reference Contracts, and Architectural Explanations.**
+**All multi-target OTT & Jellyfin guides organized into Tutorials, How-To Guides, Reference Contracts, and Architectural Explanations.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](../LICENSE)
 [![Live App](https://img.shields.io/badge/Live-Media%20App%20↗-22c55e.svg)](https://openwebclient-media.web.app/)
@@ -32,12 +32,12 @@
 
 ## The 4 Diataxis Quadrants
 
-| Quadrant | Guides |
-| :--- | :--- |
-| **Tutorials** | [**01 — Jellyfin Self-Host Quickstart**](./tutorials/01-jellyfin-self-host-quickstart.md) · [**02 — Live Streaming Broadcast Walkthrough**](./tutorials/02-live-streaming-broadcast-walkthrough.md) · [**Visual Demo (`DEMO.md`)**](../DEMO.md) |
-| **How-To Guides** | [**AI Operator Playbook (Single-Entrypoint & Teardown)**](./how-to/ai-assisted-development.md) · [**Agent Setup (`agent-setup.md`)**](./agent-setup.md) · [**Device Installation (LG/Samsung)**](./how-to/device-installation-guide.md) · [**Local-to-Hosted Jellyfin Migration**](./how-to/jellyfin-local-to-hosted-migration.md) · [**Testing & CI**](./how-to/testing-and-ci.md) · [**Localization & RTL**](./how-to/localization.md) |
-| **Reference** | [**Zero-Trust Session & `BEX-*` Contract**](./reference/zero-trust-session-contract.md) · [**Smart TV Device-Lab Hardening**](./reference/device-lab-hardening.md) · [**Directory Structure**](./reference/directory-structure.md) · [**Machine Index (`llms.txt`)**](../llms.txt) |
-| **Explanation** | [**Composer Architecture**](./explanation/architecture.md) · [**Anime Playback Engine (JASSUB/Trickplay)**](./explanation/anime-playback-engine.md) |
+| Quadrant | Landing Page | Guides |
+| :--- | :--- | :--- |
+| **Tutorials** | [**Tutorials Home →**](./tutorials/README.md) | [**01 — Jellyfin Self-Host Quickstart**](./tutorials/01-jellyfin-self-host-quickstart.md) · [**02 — Live Streaming Broadcast Walkthrough**](./tutorials/02-live-streaming-broadcast-walkthrough.md) · [**Visual Demo (`DEMO.md`)**](../DEMO.md) |
+| **How-To Guides** | [**How-To Home →**](./how-to/README.md) | [**AI Operator Playbook**](./how-to/ai-assisted-development.md) · [**Agent Setup (`agent-setup.md`)**](./agent-setup.md) · [**Device Installation (LG/Samsung)**](./how-to/device-installation-guide.md) · [**Local-to-Hosted Jellyfin Migration**](./how-to/jellyfin-local-to-hosted-migration.md) · [**Testing & CI**](./how-to/testing-and-ci.md) · [**Localization & RTL**](./how-to/localization.md) |
+| **Reference** | [**Reference Home →**](./reference/README.md) | [**Zero-Trust Session & `BEX-*` Contract**](./reference/zero-trust-session-contract.md) · [**Smart TV Device-Lab Hardening**](./reference/device-lab-hardening.md) · [**6-Role ROI & Walkthroughs**](./reference/stakeholder-roi-and-walkthrough.md) · [**Directory Structure**](./reference/directory-structure.md) · [**Machine Index (`llms.txt`)**](../llms.txt) |
+| **Explanation** | [**Explanation Home →**](./explanation/README.md) | [**Composer Architecture**](./explanation/architecture.md) · [**Anime Playback Engine (JASSUB/Trickplay)**](./explanation/anime-playback-engine.md) |
 
 ---
 

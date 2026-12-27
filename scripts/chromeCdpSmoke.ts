@@ -2,67 +2,19 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { BOX_CONTAINMENT_EVAL_EXPRESSION, LAYOUT_INSPECTOR_EVAL_EXPRESSION, THEME_RESTORE_EVAL_EXPRESSION, THEME_TOGGLE_EVAL_EXPRESSION, type LayoutInspectorCheck, type ThemeToggleCheck, type ViewportContainmentCheck } from './boxContainmentProbe.ts';
+import { isRecord, safeJsonParse } from '#utils';
+import { BOX_CONTAINMENT_EVAL_EXPRESSION, LAYOUT_INSPECTOR_EVAL_EXPRESSION, THEME_RESTORE_EVAL_EXPRESSION, THEME_TOGGLE_EVAL_EXPRESSION, type LayoutInspectorCheck, type ThemeToggleCheck } from './boxContainmentProbe.ts';
+import { findChromeBinary, findPageWsUrl, parseCdpMessage, recordCdpEvent, type CdpMessage, type SmokeReport } from './chromeCdpHelpers.ts';
 
-export type { BoxContainmentViolation, LayoutInspectorCheck, ThemeToggleCheck, ViewportContainmentCheck } from './boxContainmentProbe.ts';
+export { recordCdpEvent, type BoxContainmentViolation, type CdpMessage, type LayoutInspectorCheck, type SmokeReport, type ThemeToggleCheck, type ViewportContainmentCheck } from './chromeCdpHelpers.ts';
 
-/** Narrow Chrome DevTools Protocol message envelope handled during live smoke verification. */
-export interface CdpMessage {
-  readonly id?: number; readonly method?: string;
-  readonly result?: { readonly result?: { readonly value?: unknown } };
-  readonly error?: { readonly message?: string }; readonly params?: Record<string, unknown>;
-}
-
-/** Aggregated headless Chrome smoke & Display Matrix containment verification report for a live URL. */
-export interface SmokeReport {
-  readonly consoleErrors: string[]; readonly pageExceptions: string[];
-  readonly failedAssets: Array<{ readonly url: string; readonly status?: number; readonly error?: string }>;
-  readonly dom: { readonly appNonEmpty?: boolean; readonly hasSideNav?: boolean; readonly title?: string };
-  readonly layoutChecks: ViewportContainmentCheck[];
-  readonly inspectorCheck?: LayoutInspectorCheck;
-  readonly themeCheck?: ThemeToggleCheck;
-}
-
-const CHROME_BINS: readonly string[] = [
-  process.env['CHROME_PATH'] ?? '', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
-  '/usr/bin/chromium', '/usr/bin/chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-].filter(Boolean);
 const RESIZE_SEQUENCE: ReadonlyArray<readonly [number, number]> = [[1280, 800], [768, 1024], [390, 844], [1280, 800], [1480, 900]];
-
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-const asRec = (v: unknown): Record<string, unknown> | null => (v && typeof v === 'object' ? (v as Record<string, unknown>) : null);
-
-async function findChrome(): Promise<string> {
-  for (const bin of CHROME_BINS) { try { await fs.access(bin); return bin; } catch { continue; } }
-  throw new Error(`No Chrome executable found in: ${CHROME_BINS.join(', ')}`);
-}
-
-function recordCdpEvent(msg: CdpMessage, report: SmokeReport, onLoad: () => void): void {
-  const p = msg.params;
-  if (msg.method === 'Page.loadEventFired') { onLoad(); return; }
-  if (!p) return;
-
-  if (msg.method === 'Runtime.consoleAPICalled' && p['type'] === 'error') {
-    const args = Array.isArray(p['args']) ? p['args'] : [];
-    report.consoleErrors.push(args.map((a) => String(asRec(a)?.['value'] ?? asRec(a)?.['description'] ?? '')).join(' '));
-  } else if (msg.method === 'Log.entryAdded') {
-    const entry = asRec(p['entry']);
-    if (entry?.['level'] === 'error' && entry['source'] !== 'violation') report.consoleErrors.push(String(entry['text'] || 'Browser log error'));
-  } else if (msg.method === 'Runtime.exceptionThrown') {
-    const d = asRec(p['exceptionDetails']);
-    report.pageExceptions.push(String(asRec(d?.['exception'])?.['description'] || d?.['text'] || 'Uncaught exception'));
-  } else if (msg.method === 'Network.responseReceived') {
-    const r = asRec(p['response']);
-    if (typeof r?.['status'] === 'number' && r['status'] >= 400) report.failedAssets.push({ url: String(r['url'] ?? ''), status: r['status'] });
-  } else if (msg.method === 'Network.loadingFailed' && !p['canceled']) {
-    report.failedAssets.push({ url: String(p['requestId'] ?? ''), error: String(p['errorText'] || 'loadingFailed') });
-  }
-}
 
 /** Launches system headless Chrome via CDP and verifies 0 errors, hydrated DOM, and bidirectional box containment. */
 export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<SmokeReport> {
   const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bmsse-live-cdp-'));
-  const child = spawn(await findChrome(), [
+  const child = spawn(await findChromeBinary(), [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
     '--no-first-run', '--disable-background-networking', '--remote-debugging-port=0', `--user-data-dir=${userDataDir}`, 'about:blank',
   ], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -80,8 +32,7 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
       child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Chrome exited early (${String(code)}): ${buf}`)); });
     });
 
-    const targets = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as Array<{ type?: string; webSocketDebuggerUrl?: string }>;
-    const pageUrl = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl)?.webSocketDebuggerUrl;
+    const pageUrl = findPageWsUrl(await (await fetch(`http://127.0.0.1:${port}/json/list`)).json());
     if (!pageUrl) throw new Error('No CDP page target found');
 
     ws = new WebSocket(pageUrl);
@@ -95,9 +46,10 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
     const report: SmokeReport = { consoleErrors: [], pageExceptions: [], failedAssets: [], dom: {}, layoutChecks: [] };
 
     ws.addEventListener('message', (ev) => {
-      const msg = JSON.parse(String(ev.data)) as CdpMessage;
-      if (msg.id !== undefined && pending.has(msg.id)) {
-        const entry = pending.get(msg.id)!; pending.delete(msg.id);
+      const msg = parseCdpMessage(String(ev.data));
+      const entry = msg.id !== undefined ? pending.get(msg.id) : undefined;
+      if (msg.id !== undefined && entry) {
+        pending.delete(msg.id);
         if (msg.error) entry.reject(new Error(msg.error.message || JSON.stringify(msg.error)));
         else entry.resolve(msg.result);
         return;
@@ -119,29 +71,65 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
     while (!loadFired && Date.now() < deadline) await sleep(150);
     await sleep(settleMs);
 
-    const evalJson = async <T>(expression: string): Promise<T> =>
-      JSON.parse(String((await send('Runtime.evaluate', { expression, returnByValue: true }))?.result?.value ?? '{}')) as T;
-    const dom = await evalJson<SmokeReport['dom']>(`JSON.stringify({ appNonEmpty: Boolean(document.getElementById('app')?.innerHTML.trim()), hasSideNav: Boolean(document.querySelector('sbc-side-nav')), title: document.title })`);
+    const evalRec = async (expression: string): Promise<Record<string, unknown>> => {
+      const res = await send('Runtime.evaluate', { expression, returnByValue: true });
+      const parsed = safeJsonParse(String(res?.result?.value ?? '{}'));
+      return isRecord(parsed) ? parsed : {};
+    };
+    const domRec = await evalRec(`JSON.stringify({ appNonEmpty: Boolean(document.getElementById('app')?.innerHTML.trim()), hasSideNav: Boolean(document.querySelector('sbc-side-nav')), title: document.title })`);
+    const dom: SmokeReport['dom'] = {
+      appNonEmpty: Boolean(domRec['appNonEmpty']), hasSideNav: Boolean(domRec['hasSideNav']),
+      ...(typeof domRec['title'] === 'string' ? { title: domRec['title'] } : {}),
+    };
 
     for (const [width, height] of RESIZE_SEQUENCE) {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 640 });
       await sleep(180);
-      report.layoutChecks.push(await evalJson<ViewportContainmentCheck>(BOX_CONTAINMENT_EVAL_EXPRESSION));
+      const chk = await evalRec(BOX_CONTAINMENT_EVAL_EXPRESSION);
+      report.layoutChecks.push({
+        width: Number(chk['width'] ?? width), height: Number(chk['height'] ?? height),
+        layoutMode: typeof chk['layoutMode'] === 'string' ? chk['layoutMode'] : null,
+        navChrome: typeof chk['navChrome'] === 'string' ? chk['navChrome'] : null,
+        sideNavLayout: typeof chk['sideNavLayout'] === 'string' ? chk['sideNavLayout'] : null,
+        horizontalOverflowPx: Number(chk['horizontalOverflowPx'] ?? 0),
+        violations: Array.isArray(chk['violations']) ? chk['violations'] : [], ok: Boolean(chk['ok']),
+      });
     }
 
-    const inspectorCheck = await evalJson<LayoutInspectorCheck>(LAYOUT_INSPECTOR_EVAL_EXPRESSION);
+    const insp = await evalRec(LAYOUT_INSPECTOR_EVAL_EXPRESSION);
+    const inspectorCheck: LayoutInspectorCheck = {
+      present: Boolean(insp['present']), openedFromLabMenu: Boolean(insp['openedFromLabMenu']),
+      presetCount: Number(insp['presetCount'] ?? 0), strictUnlocked: Boolean(insp['strictUnlocked']),
+      tv720Mode: typeof insp['tv720Mode'] === 'string' ? insp['tv720Mode'] : null,
+      tv720Chrome: typeof insp['tv720Chrome'] === 'string' ? insp['tv720Chrome'] : null,
+      rotatedMode: typeof insp['rotatedMode'] === 'string' ? insp['rotatedMode'] : null,
+      sweepText: String(insp['sweepText'] ?? ''), strictRestored: Boolean(insp['strictRestored']),
+      closedOnEscape: Boolean(insp['closedOnEscape']),
+    };
 
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await sleep(160);
-    const t1 = await evalJson<ThemeToggleCheck>(THEME_TOGGLE_EVAL_EXPRESSION);
+    const t1 = await evalRec(THEME_TOGGLE_EVAL_EXPRESSION);
 
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await sleep(180);
-    const t2 = await evalJson<Partial<ThemeToggleCheck>>(THEME_RESTORE_EVAL_EXPRESSION);
+    const t2 = await evalRec(THEME_RESTORE_EVAL_EXPRESSION);
 
-    return { ...report, dom, inspectorCheck, themeCheck: { ...t1, ...t2 } };
+    const themeCheck: ThemeToggleCheck = {
+      present: Boolean(t1['present']), width: Number(t1['width'] ?? 0), height: Number(t1['height'] ?? 0),
+      initialTheme: typeof t1['initialTheme'] === 'string' ? t1['initialTheme'] : null,
+      toggledTheme: typeof t1['toggledTheme'] === 'string' ? t1['toggledTheme'] : null,
+      restoredTheme: typeof t2['restoredTheme'] === 'string' ? t2['restoredTheme'] : null,
+      initialBg: String(t1['initialBg'] ?? ''), toggledBg: String(t1['toggledBg'] ?? ''), restoredBg: String(t2['restoredBg'] ?? ''),
+      persistedTheme: typeof t1['persistedTheme'] === 'string' ? t1['persistedTheme'] : null,
+      desktopLightOverflowPx: Number(t1['desktopLightOverflowPx'] ?? 0), mobileLightOverflowPx: Number(t2['mobileLightOverflowPx'] ?? 0),
+    };
+
+    return { ...report, dom, inspectorCheck, themeCheck };
   } finally {
-    try { ws?.close(); } catch { /* ignore socket close error */ }
+    if (ws && ws.readyState === 1) {
+      try { ws.close(); } catch (err: unknown) { console.debug?.('[chromeCdpSmoke] WebSocket close failed:', err instanceof Error ? err.message : String(err)); }
+    }
     child.kill('SIGKILL');
     await fs.rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => undefined);
   }

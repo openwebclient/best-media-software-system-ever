@@ -167,7 +167,7 @@ describe('Smart TV Device-Lab Hardening Guards (Tizen / webOS / Safari / Console
 
     it('should emit navigate-back when Back is pressed on a non-root route', () => {
       const guard = createTvExitConfirmationGuard({ runtimeGlobal: {} });
-      const result = guard.handleBack('/items/feature-001/', false);
+      const result = guard.handleBack('/details/feature-001/', false);
       assert.deepEqual(result, { action: 'navigate-back', exitDialogOpen: false });
       assert.equal(guard.isExitDialogOpen(), false);
     });

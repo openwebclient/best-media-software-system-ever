@@ -1,3 +1,4 @@
+import { toNonNegInt } from './liveChatProtocol.ts';
 import type {
   IvsPlaybackTokenOptions, LiveChannelController, LiveChannelControllerOptions, LiveChannelRaidHandoff, LiveChannelState,
 } from './types.ts';
@@ -39,7 +40,7 @@ export function createLiveChannelController(options: LiveChannelControllerOption
   const threshold = Math.max(0.5, options.liveEdgeThresholdSec ?? DEFAULT_LIVE_EDGE_THRESHOLD_SEC);
   const listeners = new Set<(state: LiveChannelState) => void>();
 
-  let isLive = Boolean(options.isLive), viewerCount = Math.max(0, Math.floor(options.viewerCount ?? 0));
+  let isLive = Boolean(options.isLive), viewerCount = toNonNegInt(options.viewerCount ?? 0);
   let startedAtMs: number | null = isLive ? (options.startedAtMs ?? now()) : null;
   let following = Boolean(options.following), notificationsEnabled = following && Boolean(options.notificationsEnabled);
   let liveEdgeSec = 0, playheadSec = 0, playbackUrl = options.playbackUrl ?? null, raidTarget: LiveChannelRaidHandoff | null = null;
@@ -63,7 +64,7 @@ export function createLiveChannelController(options: LiveChannelControllerOption
       if (nextLive) raidTarget = null;
       return emit();
     },
-    setViewerCount: (n: number) => { viewerCount = Math.max(0, Math.floor(Number.isFinite(n) ? n : 0)); return emit(); },
+    setViewerCount: (n: number) => { viewerCount = toNonNegInt(n); return emit(); },
     toggleFollow: () => { following = !following; if (!following) notificationsEnabled = false; emit(); return following; },
     toggleNotifications: () => { notificationsEnabled = !notificationsEnabled; if (notificationsEnabled) following = true; emit(); return notificationsEnabled; },
     updatePlaybackPosition: (h: number, e: number) => {
@@ -73,12 +74,19 @@ export function createLiveChannelController(options: LiveChannelControllerOption
     },
     jumpToLiveEdge: () => { playheadSec = liveEdgeSec; options.onSeekToLiveEdge?.(liveEdgeSec); emit(); return liveEdgeSec; },
     triggerRaid: (target) => {
-      const targetChannelId = (typeof target === 'string' ? target : target.targetChannelId).trim();
+      const t = typeof target === 'string' ? { targetChannelId: target } : target;
+      const targetChannelId = t.targetChannelId.trim();
       if (!targetChannelId) throw new Error('targetChannelId is required.');
 
       isLive = false; startedAtMs = null;
-      raidTarget = { targetChannelId, targetTitle: typeof target === 'string' ? undefined : target.targetTitle, targetPlaybackUrl: typeof target === 'string' ? undefined : target.targetPlaybackUrl, triggeredAtMs: now() };
-      if (raidTarget.targetPlaybackUrl) playbackUrl = raidTarget.targetPlaybackUrl;
+      const nextRaid: LiveChannelRaidHandoff = {
+        targetChannelId,
+        ...(t.targetTitle !== undefined ? { targetTitle: t.targetTitle } : {}),
+        ...(t.targetPlaybackUrl !== undefined ? { targetPlaybackUrl: t.targetPlaybackUrl } : {}),
+        triggeredAtMs: now(),
+      };
+      raidTarget = nextRaid;
+      if (nextRaid.targetPlaybackUrl) playbackUrl = nextRaid.targetPlaybackUrl;
       return emit();
     },
     subscribe: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
