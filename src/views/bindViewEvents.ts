@@ -37,11 +37,14 @@ export function bindViewEvents(
     notify('Saved offline.');
   };
 
-  on<{ action?: string; item?: { id: string; title: string; collectionItems?: Array<{ id: string }> } }>('sbc-details-action', async (d) => {
+  on<{ action?: string; item?: { id: string; title: string; episodes?: MediaEpisode[]; collectionItems?: Array<{ id: string }> } }>('sbc-details-action', async (d) => {
     const it = d.item;
     if (!it) return;
-    if (d.action === 'play') await app.playItem(it.collectionItems?.[0]?.id || it.id);
-    else if (d.action === 'watchlist') await app.toggleWatchlist(it);
+    if (d.action === 'play') {
+      const firstEpisode = Array.isArray(it.episodes) && it.episodes.length > 0 ? it.episodes[0] : null;
+      if (firstEpisode) await app.playEpisode(it, firstEpisode);
+      else await app.playItem(it.collectionItems?.[0]?.id || it.id);
+    } else if (d.action === 'watchlist') await app.toggleWatchlist(it);
     else if (d.action === 'download') { await queueOffline(it); renderView(); }
   });
 
