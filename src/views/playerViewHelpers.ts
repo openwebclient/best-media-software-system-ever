@@ -1,8 +1,10 @@
 import { teardownAmbientVideo } from 'shared-browser-client-components';
 import { selectPlaybackState } from '#selectors';
 import type { ComposerApp, ComposerState } from '#types';
+import { hasPlayableSource } from '#utils';
 import type { PlayerMountContext } from "./types/index.ts";
 import { mountEl, renderPanelHeader } from './renderers/rendererPrimitives.ts';
+import { toErrorScreenInfo } from './routes/errorView.ts';
 
 /** Pauses and releases any mounted `<video>` / `<audio>` preview elements inside a view host container. */
 export function teardownHostVideos(viewHost: HTMLElement | null | undefined): void {
@@ -48,7 +50,17 @@ export function renderPlayerView(
 ): boolean {
   const pbInfo = app.getLastPlaybackInfo?.();
   const pbState = selectPlaybackState(app.playback);
+  const errorInfo = state.activeError ? toErrorScreenInfo(state.activeError, '') : null;
   let mountedNew = false;
+
+  if (errorInfo) {
+    if (playerContext.el) teardownPlayerContext(playerContext, app);
+    teardownHostVideos(viewHost);
+    viewHost.innerHTML = '';
+    viewHost.setAttribute?.('data-mounted-view', 'player-error');
+    mountEl(viewHost, 'sbc-error-screen', { errorInfo });
+    return true;
+  }
 
   if (!playerContext.el || !viewHost.contains(playerContext.el)) {
     teardownHostVideos(viewHost);
@@ -67,12 +79,14 @@ export function renderPlayerView(
   }
 
   const prev = playerContext.el.playerState;
+  const hasSource = hasPlayableSource(pbState, pbInfo);
   const keep = Boolean(playerContext.loadedStreamUrl && (!pbInfo?.streamUrl || playerContext.loadedStreamUrl === pbInfo.streamUrl)) ? prev : null;
   const resolvedSubTracks = keep?.subtitleTracks?.length ? keep.subtitleTracks : pbState.subtitleTracks;
   const resolvedSubTrack = keep?.subtitleTracks && !resolvedSubTracks.includes(pbState.subtitleTrack) ? (keep.subtitleTrack || 'off') : pbState.subtitleTrack;
 
   playerContext.el.playerState = {
     ...pbState,
+    status: !hasSource && pbState.status === 'playing' ? 'idle' : pbState.status,
     durationSec: keep?.durationSec && keep.durationSec > 0 && !pbState.isLive ? keep.durationSec : pbState.durationSec,
     audioTracks: keep?.audioTracks?.length ? keep.audioTracks : pbState.audioTracks,
     subtitleTracks: resolvedSubTracks,
@@ -82,7 +96,7 @@ export function renderPlayerView(
       : typeof keep?.autoplayNext === 'boolean' ? { autoplayNext: keep.autoplayNext } : {}),
   };
 
-  if (pbInfo?.streamUrl && playerContext.loadedStreamUrl !== pbInfo.streamUrl) {
+  if (hasSource && pbInfo?.streamUrl && playerContext.loadedStreamUrl !== pbInfo.streamUrl) {
     playerContext.loadedStreamUrl = pbInfo.streamUrl;
     void playerContext.el.loadMedia({
       streamUrl: pbInfo.streamUrl,

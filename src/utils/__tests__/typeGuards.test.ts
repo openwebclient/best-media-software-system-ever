@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { isRecord, pickStrings, readOptNumber, readOptString, safeJsonParse, toRecordArray, toStringRecord } from '../typeGuards.ts';
+import { hasPlayableSource, isRecord, pickStrings, readOptNumber, readOptString, safeJsonParse, toRecordArray, toStringRecord } from '../typeGuards.ts';
 
 describe('src/utils/typeGuards', () => {
   it('should distinguish plain object records from arrays, primitives, and null', () => {
@@ -26,4 +26,15 @@ describe('src/utils/typeGuards', () => {
     assert.deepEqual(pickStrings({ a: 'x', b: ' ', c: 1 }, ['a', 'b', 'c'], true), { a: 'x' });
     assert.deepEqual(pickStrings({ a: 'x', b: '' }, ['a', 'b']), { a: 'x', b: '' });
   });
+
+  it('detects playable source from playback state streamUrl or matching resolved playback info', () => {
+    const item = { id: 'ep-201', title: 'Episode' };
+    assert.equal(hasPlayableSource({ item: null, streamUrl: 'https://cdn.example/v.m3u8' }, null), false);
+    assert.equal(hasPlayableSource({ item, streamUrl: 'https://cdn.example/v.m3u8' }, null), true);
+    assert.equal(hasPlayableSource({ item, streamUrl: '   ' }, null), false);
+    assert.equal(hasPlayableSource({ item, streamUrl: null }, { itemId: 'ep-201', streamUrl: 'https://cdn.example/info.m3u8' }), true);
+    assert.equal(hasPlayableSource({ item, streamUrl: null }, { itemId: 'ep-202', streamUrl: 'https://cdn.example/info.m3u8' }), false);
+    assert.equal(hasPlayableSource({ item, streamUrl: null }, { itemId: 'ep-201', streamUrl: ' ' }), false);
+  });
+
 });

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createInMemoryBackendAdapter, type SbcVideoPlayer } from 'shared-browser-client-components';
 import { createMediaApp } from '#src/createMediaApp';
+import { selectPlaybackState } from '#selectors';
 import { createTargetConfigFixture, isRecord } from '#test-fixtures';
 import { renderPlayerView, teardownHostVideos, teardownPlayerContext } from '../playerViewHelpers.ts';
 import type { PlayerMountContext } from "../types/index.ts";
@@ -54,5 +55,125 @@ describe('playerViewHelpers', () => {
 
     renderPlayerView(app, app.store.getState(), viewHost, liveCtx);
     assert.deepEqual(playerEl.playerState.subtitleTracks, ['off']);
+  });
+});
+
+function mountDocument(requests: Array<Record<string, unknown>>, created: Array<Record<string, unknown>>) {
+  const prevDoc = globalThis.document;
+  Reflect.set(globalThis, 'document', {
+    createElement: (tag: string) => {
+      const el: Record<string, unknown> = {
+        tagName: tag.toUpperCase(),
+        setAttribute: () => {},
+        appendChild: (c: unknown) => c,
+        querySelectorAll: () => [],
+      };
+      if (tag === 'sbc-video-player') {
+        el['loadMedia'] = async (req: Record<string, unknown>) => { requests.push(req); };
+      }
+      created.push(el);
+      return el;
+    },
+  });
+  return () => { Reflect.set(globalThis, 'document', prevDoc); };
+}
+
+function createViewHost(children: Array<Record<string, unknown>>) {
+  return {
+    innerHTML: '',
+    contains: (n: unknown) => children.some((c) => c === n),
+    appendChild: (el: Record<string, unknown>) => { children.push(el); return el; },
+    setAttribute: () => {},
+    getAttribute: () => null,
+    querySelectorAll: () => [],
+  };
+}
+
+describe('playerViewHelpers cold route, error, and phantom-state guards', () => {
+  it('renders hydrated /player/ep-201 context and loads the resolved stream into sbc-video-player', async () => {
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+      runtimeGlobal: { location: { protocol: 'https:', pathname: '/player/ep-201' } },
+    });
+    await app.boot();
+
+    const requests: Array<Record<string, unknown>> = [];
+    const created: Array<Record<string, unknown>> = [];
+    const children: Array<Record<string, unknown>> = [];
+    const viewHostUnknown: unknown = createViewHost(children);
+    assert.ok(isHtmlElement(viewHostUnknown));
+    const restore = mountDocument(requests, created);
+    try {
+      const ctx: PlayerMountContext = { el: null, loadedStreamUrl: null };
+      renderPlayerView(app, app.store.getState(), viewHostUnknown, ctx);
+      assert.ok(isVideoPlayer(ctx.el));
+      assert.equal(ctx.el.playerState.item?.id, 'ep-201');
+      assert.equal(ctx.el.playerState.status, 'playing');
+      assert.ok(ctx.loadedStreamUrl && ctx.loadedStreamUrl.length > 0);
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0]?.['streamUrl'], app.getLastPlaybackInfo()?.streamUrl);
+      assert.equal(requests[0]?.['autoplay'], true);
+      const header = created.find((el) => el['className'] === 'bmsse-panel-header');
+      assert.match(String(header?.['innerHTML'] ?? ''), /Mad Scientist/);
+    } finally {
+      restore();
+    }
+  });
+
+  it('renders an explicit sbc-error-screen instead of a blank player for invalid player IDs', async () => {
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+      runtimeGlobal: { location: { protocol: 'https:', pathname: '/player/no-such-episode' } },
+    });
+    await app.boot();
+
+    const requests: Array<Record<string, unknown>> = [];
+    const created: Array<Record<string, unknown>> = [];
+    const children: Array<Record<string, unknown>> = [];
+    const viewHostUnknown: unknown = createViewHost(children);
+    assert.ok(isHtmlElement(viewHostUnknown));
+    const restore = mountDocument(requests, created);
+    try {
+      const ctx: PlayerMountContext = { el: null, loadedStreamUrl: null };
+      renderPlayerView(app, app.store.getState(), viewHostUnknown, ctx);
+      const errorEl = created.find((el) => el['tagName'] === 'SBC-ERROR-SCREEN');
+      assert.ok(errorEl);
+      const errorInfo = errorEl['errorInfo'];
+      assert.equal(isRecord(errorInfo) ? errorInfo['code'] : undefined, 'ERR_NOT_FOUND');
+      assert.match(String(isRecord(errorInfo) ? errorInfo['message'] : ''), /no-such-episode/);
+      assert.equal(created.some((el) => el['tagName'] === 'SBC-VIDEO-PLAYER'), false);
+      assert.equal(ctx.el, null);
+    } finally {
+      restore();
+    }
+  });
+
+  it('never displays phantom PLAYING when playback state has no source', async () => {
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+      runtimeGlobal: { location: { protocol: 'https:', pathname: '/' } },
+    });
+    await app.boot();
+    app.playback.load({ id: 'ghost-ep', title: 'Ghost Episode' });
+    assert.equal(selectPlaybackState(app.playback).status, 'playing');
+
+    const requests: Array<Record<string, unknown>> = [];
+    const created: Array<Record<string, unknown>> = [];
+    const children: Array<Record<string, unknown>> = [];
+    const viewHostUnknown: unknown = createViewHost(children);
+    assert.ok(isHtmlElement(viewHostUnknown));
+    const restore = mountDocument(requests, created);
+    try {
+      const ctx: PlayerMountContext = { el: null, loadedStreamUrl: null };
+      renderPlayerView(app, app.store.getState(), viewHostUnknown, ctx);
+      assert.ok(isVideoPlayer(ctx.el));
+      assert.equal(ctx.el.playerState.status, 'idle');
+      assert.equal(requests.length, 0);
+    } finally {
+      restore();
+    }
   });
 });

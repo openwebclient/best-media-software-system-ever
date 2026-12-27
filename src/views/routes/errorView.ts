@@ -6,7 +6,8 @@ const ERR_CATS: Readonly<Record<string, ErrorScreenInfo['category']>> = {
   network: 'network', auth: 'auth', drm: 'drm', media: 'media', storage: 'storage',
 };
 
-function toErrorScreenInfo(raw: unknown, fallbackPath: string): ErrorScreenInfo {
+/** Maps a stored `activeError` record or fallback path into `<sbc-error-screen>` info. */
+export function toErrorScreenInfo(raw: unknown, fallbackPath: string): ErrorScreenInfo {
   const message = readOptString(raw, 'message');
   if (isRecord(raw) && message !== undefined) {
     const cat = readOptString(raw, 'category');

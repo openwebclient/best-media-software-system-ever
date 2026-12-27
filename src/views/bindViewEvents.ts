@@ -1,6 +1,7 @@
 import type { MediaEpisode, SubtitleStyleOptions } from 'shared-browser-client-components';
 import { selectLibrariesFromStore, selectPlaybackState } from '#selectors';
 import type { ComposerApp } from '#types';
+import { hasPlayableSource } from '#utils';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
 import { createBinderActions, createEventBinder } from './eventBinder.ts';
 
@@ -52,7 +53,13 @@ export function bindViewEvents(
     'sbc-player-action',
     async (d) => {
       const cmd = d.command, pb = app.playback, cur = selectPlaybackState(pb);
-      if (cmd === 'toggle-play') (cur.status === 'playing' ? pb.pause : pb.play)();
+      if (cmd === 'toggle-play') {
+        if (!hasPlayableSource(cur, app.getLastPlaybackInfo?.())) {
+          tr('playback:toggle_blocked', { itemId: cur.item?.id ?? null });
+          return;
+        }
+        (cur.status === 'playing' ? pb.pause : pb.play)();
+      }
       else if (cmd === 'seek-back' || cmd === 'seek-forward') pb.seek(cur.positionSec + (cmd === 'seek-forward' ? 10 : -10));
       else if (cmd === 'seek' && typeof d.positionSec === 'number') pb.seek(d.positionSec);
       else if (cmd === 'set-subtitle' && d.subtitleTrack) pb.setSubtitleTrack(d.subtitleTrack);
@@ -119,6 +126,11 @@ export function bindViewEvents(
   on<{ action?: string }>('sbc-error-recovery', (d) => {
     tr('error:recovery', d);
     app.errorManager.clear();
+    if (d.action === 'retry') {
+      const route = app.router.getCurrent();
+      const itemId = route.matched?.view === 'player' ? route.params['id'] : undefined;
+      if (typeof itemId === 'string' && itemId) { void app.hydratePlayerRoute(itemId); return; }
+    }
     nav(d.action === 'reauth' ? '/auth' : '/');
   });
 

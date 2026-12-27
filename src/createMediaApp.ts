@@ -57,13 +57,21 @@ export function createMediaApp({
     const registeredTags = sbc.registerAllComponents();
     await hydrate();
     const stopRouter = router.start();
+    const initialRoute = router.getCurrent();
+    if (initialRoute.matched?.view === 'player') {
+      await actions.hydratePlayerRoute(initialRoute.params['id'] ?? '');
+    }
+
+    const unsubscribePlayerRoute = router.subscribe((route) => {
+      if (route.matched?.view === 'player') void actions.hydratePlayerRoute(route.params['id'] ?? '');
+    });
     const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
 
     recordStage('ready', { registeredComponentCount: registeredTags.length, initialRoute: router.getCurrent().path, backendId: activeBackend.id });
     services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
     eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
 
-    return { stop: () => { stopRouter(); services.pluginRegistry.destroyAll(); } };
+    return { stop: () => { unsubscribePlayerRoute(); stopRouter(); services.pluginRegistry.destroyAll(); } };
   }
 
   return Object.freeze({

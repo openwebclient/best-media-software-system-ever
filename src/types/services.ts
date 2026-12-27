@@ -7,6 +7,17 @@ import type {
 } from 'shared-browser-client-components';
 import type { ComposedBackendAdapter, ComposerState, TargetConfig } from './appState.ts';
 
+/** Failure reasons reported when direct-loading `/player/:id` cannot resolve playable media. */
+export type PlayerRouteHydrationReason =
+  | 'empty-id' | 'not-found' | 'stream-unavailable' | 'maturity-blocked' | 'load-failed';
+
+/** Result of hydrating player playback state from a direct-loaded route parameter. */
+export interface PlayerRouteHydrationResult {
+  readonly ok: boolean;
+  readonly itemId: string;
+  readonly reason?: PlayerRouteHydrationReason;
+}
+
 /** Aggregated singleton services instantiated for a composed media client runtime. */
 export interface MediaServicesBundle {
   store: ReactiveStore<ComposerState>;
@@ -52,6 +63,7 @@ export interface ComposerApp extends MediaServicesBundle {
   openItemDetails(itemId: string): Promise<unknown>;
   openLibraryDetails(libraryId: string): Promise<unknown>;
   playItem(itemId: string, opts?: { upNextItem?: Record<string, unknown> | null }): Promise<unknown>;
+  hydratePlayerRoute(itemId: string): Promise<PlayerRouteHydrationResult>;
   playEpisode(item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, episode: MediaEpisode | null | undefined): Promise<unknown>;
   playNetworkUrl(rawUrl: string, opts?: { streamGatewayUrl?: string | null; autoplay?: boolean; title?: string; isLive?: boolean }): Promise<unknown>;
   stopPlayback(): Promise<unknown>;
