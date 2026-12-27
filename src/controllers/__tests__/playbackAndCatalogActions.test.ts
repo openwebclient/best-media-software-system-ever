@@ -54,13 +54,15 @@ describe('playbackAndCatalogActions', () => {
     assert.equal(await app.playItem('missing-id'), null);
   });
 
-  it('should enqueue AUDIO items into audioQueue and emit audio:play when audioQueue capability is enabled', async () => {
+  it('should enqueue AUDIO items into audioQueue, record history, notify, and emit audio:play when audioQueue capability is enabled', async () => {
     app.backend.catalog.getItemDetails = async () =>
       normalizeMediaItem({ id: 'audio-track-1', title: 'Symphony No. 9', kind: 'AUDIO', rating: 'G', durationSec: 240 });
 
     const queueState = assertRecord(await app.playItem('audio-track-1'));
     assert.equal(assertRecord(queueState['currentTrack'])['id'], 'audio-track-1');
     assert.ok(events.some((e) => e.eventName === 'audio:play' && e.properties['itemId'] === 'audio-track-1'));
+    assert.equal(selectStoreState(app.store).watchHistory[0]?.['id'], 'audio-track-1');
+    assert.ok(selectStoreState(app.store).notifications.some((n) => String(n['message'] ?? '').includes('Symphony No. 9')));
   });
 
   it('should probe DRM key systems and start ad pods when playbackInfo includes DRM and adBreaks', async () => {
