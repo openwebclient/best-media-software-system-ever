@@ -18,6 +18,7 @@ function inferDetailsKind(raw: ContentDetailsItem): ContentDetailsKind {
   const kind = String(raw.kind ?? '').toUpperCase();
   const id = String(raw.id ?? '');
   const libId = String(raw['libraryId'] ?? '');
+  if (kind.includes('AUDIO') || kind.includes('MUSIC') || libId === 'lib-music') return 'audio';
   if (Boolean(raw['isLive']) || /LIVE|CHANNEL|BROADCAST/.test(kind)) return 'live';
 
   const hasSeasons = Array.isArray(raw.seasons) && raw.seasons.length > 0;
