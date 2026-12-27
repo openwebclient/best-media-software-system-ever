@@ -106,6 +106,25 @@ describe('bindViewEvents', () => {
     for (const set of root.listeners.values()) assert.equal(set.size, 0);
   });
 
+  it('should route the series primary CTA to the first episode and episode selection to that episode', async () => {
+    const root = createMockEventTarget();
+    const unbind = bindViewEvents(app, root, () => {});
+    const episode = { id: 'ep-201', title: 'E1: The Mad Scientist (1941)', kind: 'EPISODE', durationSec: 620 };
+    const series = { id: 'series-002', title: 'Fleischer Classics', episodes: [episode, { id: 'ep-202', title: 'E2', kind: 'EPISODE', durationSec: 615 }] };
+
+    await root.dispatch('sbc-details-action', { action: 'play', item: series });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(app.router.getCurrent().path, '/player/ep-201');
+
+    app.router.navigate('/details/series-002');
+    await root.dispatch('sbc-select-episode', { item: series, episode });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(app.router.getCurrent().path, '/player/ep-201');
+
+    unbind();
+    for (const set of root.listeners.values()) assert.equal(set.size, 0);
+  });
+
   it('should route VOD playback end, autoplayNext guards, end-slate actions, and ended live streams', async () => {
     const root = createMockEventTarget();
     const unbind = bindViewEvents(app, root, () => {});
