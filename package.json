@@ -106,7 +106,7 @@
   "devDependencies": {
     "@build-once-spa/cdk-spa-preview": "^0.1.3",
     "@build-once-spa/deploy-cli": "^0.5.14",
-    "@build-once-spa/governance": "^0.21.1",
+    "@build-once-spa/governance": "^0.22.0",
     "@build-once-spa/npm-publisher": "^0.1.5",
     "@build-once-spa/vite": "^0.1.3",
     "@types/node": "^22.10.2",
