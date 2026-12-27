@@ -3,7 +3,7 @@ import { beforeEach, describe, it } from 'node:test';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 import { selectCatalogState, selectStoreState } from '#selectors';
 import { createMediaApp } from '#src/createMediaApp';
-import { createTargetConfigFixture, requireHeroId } from '#test-fixtures';
+import { assertRecord, createTargetConfigFixture, requireHeroId } from '#test-fixtures';
 import type { ComposerApp } from '#types';
 import { bindViewEvents } from '../bindViewEvents.ts';
 
@@ -140,4 +140,36 @@ describe('bindViewEvents', () => {
     unbind();
     for (const set of root.listeners.values()) assert.equal(set.size, 0);
   });
+
+  it('blocks phantom toggle-play without a media source and retries failed player hydration', async () => {
+    const root = createMockEventTarget();
+    const unbind = bindViewEvents(app, root, () => {});
+
+    await root.dispatch('sbc-player-action', { command: 'toggle-play' });
+    const idle = app.playback.getState();
+    assert.equal(idle.status, 'idle');
+    assert.equal(idle.item, null);
+    assert.equal(idle.streamUrl, null);
+    assert.ok(tracked.includes('playback:toggle_blocked'));
+
+    const heroId = requireHeroId(selectCatalogState(app.store.getState()).hero);
+    await app.playItem(heroId);
+    await root.dispatch('sbc-player-action', { command: 'toggle-play' });
+    assert.equal(app.playback.getState().status, 'paused');
+
+    app.router.navigate('/player/missing-player');
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(assertRecord(selectStoreState(app.store).activeError)['code'], 'ERR_NOT_FOUND');
+    await root.dispatch('sbc-error-recovery', { action: 'retry' });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(app.router.getCurrent().path, '/player/missing-player');
+    assert.equal(assertRecord(selectStoreState(app.store).activeError)['code'], 'ERR_NOT_FOUND');
+
+    app.router.navigate('/browse');
+    await root.dispatch('sbc-error-recovery', { action: 'retry' });
+    assert.equal(app.router.getCurrent().path, '/');
+
+    unbind();
+  });
+
 });

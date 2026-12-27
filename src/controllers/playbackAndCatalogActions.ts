@@ -8,6 +8,7 @@ import {
 import type { ComposedBackendAdapter, ComposerState } from '#types';
 import { toRecordArray } from '#utils';
 import { createControllerHelpers, createPlayNetworkUrlAction, isMatureRatingBlocked, normalizeSeasonList, playbackSessionTokens, resolveLibraryCollectionItems, startInitialAdPod } from './playbackPolicyHelpers.ts';
+import { hydratePlayerRouteItem } from './playerRouteHydration.ts';
 
 /** Dependencies required to execute catalog navigation, search, DRM/ad-aware playback, and stop actions. */
 export interface PlaybackAndCatalogDeps {
@@ -85,18 +86,28 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
     }
 
     const playbackInfo = await backend.playback.resolvePlaybackInfo(item.id, { lowMemoryMode: deviceContext.playbackProfile.lowMemoryMode });
+    if (!playbackInfo || typeof playbackInfo.streamUrl !== 'string' || playbackInfo.streamUrl.trim().length === 0) {
+      lastPlaybackInfo = null;
+      track('playback:unavailable', { itemId: item.id, reason: 'stream-unavailable' });
+      return { blocked: true, reason: 'stream-unavailable', item };
+    }
     lastPlaybackInfo = playbackInfo;
-    if (playbackInfo?.drm && drm?.probeSupportedKeySystem) await drm.probeSupportedKeySystem().catch(() => null);
+    if (playbackInfo.drm && drm?.probeSupportedKeySystem) await drm.probeSupportedKeySystem().catch(() => null);
     startInitialAdPod(playbackInfo, adBreakManager);
 
     const state = playback.load(item, { playbackInfo, upNextItem });
     await backend.playback.reportProgress({ itemId: item.id, positionSec: state.positionSec, state: state.status, ...playbackSessionTokens(playbackInfo) });
 
     store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
+    store.dispatch('ERROR/SET', null);
     track('playback:start', { itemId: item.id, playMethod: state.playMethod, maxBitrateKbps: state.hardwareConfig.maxBitrateKbps });
     announcer.announce(`Playing ${item.title}`);
     router.navigate(`/player/${item.id}`);
     return state;
+  }
+
+  async function hydratePlayerRoute(itemId: string) {
+    return hydratePlayerRouteItem({ store, playback, telemetry, playItem }, itemId);
   }
 
   async function playEpisode(item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, ep: MediaEpisode | null | undefined) {
@@ -126,7 +137,7 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
 
   return {
     getLastPlaybackInfo: () => lastPlaybackInfo,
-    openItemDetails, openLibraryDetails, playItem, playEpisode, stopPlayback, searchCatalog,
+    openItemDetails, openLibraryDetails, playItem, playEpisode, hydratePlayerRoute, stopPlayback, searchCatalog,
     playNetworkUrl: createPlayNetworkUrlAction({ store, router, telemetry, announcer, playback, onPlaybackInfo: (info) => { lastPlaybackInfo = info; } }),
   };
 }

@@ -1,3 +1,5 @@
+import type { PlaybackInfoResult, PlaybackState } from 'shared-browser-client-components';
+
 /** Returns true when `value` is a non-null, non-array plain object record. */
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -52,4 +54,19 @@ export function pickStrings<K extends string>(
     if (typeof v === 'string' && (!nonEmpty || v.trim().length > 0)) out[k] = v;
   }
   return out;
+}
+
+/** Returns true when playback state has a real stream URL or matching resolved playback info. */
+export function hasPlayableSource(
+  state: Pick<PlaybackState, 'item' | 'streamUrl'>,
+  info?: Pick<PlaybackInfoResult, 'itemId' | 'streamUrl'> | null,
+): boolean {
+  if (!state.item) return false;
+  if (typeof state.streamUrl === 'string' && state.streamUrl.trim().length > 0) return true;
+  return Boolean(
+    info &&
+      info.itemId === state.item.id &&
+      typeof info.streamUrl === 'string' &&
+      info.streamUrl.trim().length > 0,
+  );
 }
