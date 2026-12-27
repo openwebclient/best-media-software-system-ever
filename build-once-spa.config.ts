@@ -4,12 +4,18 @@ export default defineGovernanceConfig({
   presets: ['rfc-001', 'spa-app'],
   lint: {
     noFrameworks: true,
+    structure: {
+      spaSrcTopology: {
+        mode: 'enforce',
+        roots: ['src'],
+      },
+    },
   },
   coverage: {
     minLines: 80,
     minBranches: 75,
     minFuncs: 80,
-    includes: ['src/**', 'scripts/**', 'infra/**'],
+    includes: ['src/**', 'server/**', 'scripts/**', 'infra/**'],
     excludes: ['**/__tests__/**', '**/__fixtures__/**'],
   },
   rfcScore: {

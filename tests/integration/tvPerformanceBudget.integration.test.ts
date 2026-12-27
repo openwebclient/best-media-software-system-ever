@@ -8,8 +8,8 @@ import { promisify } from 'node:util';
 import zlib from 'node:zlib';
 import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 import { createTargetConfigFixture } from "#test-fixtures";
-import { createMediaApp } from "#src/createMediaApp";
-import { bindViewEvents } from "#views/bindViewEvents";
+import { createMediaApp } from "#app/createMediaApp";
+import { bindViewEvents } from "#app/controllers/bindViewEvents";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
@@ -17,7 +17,7 @@ const execFileAsync = promisify(execFile);
 
 async function measureBundledTvShellGzipKb(): Promise<{ rawKb: number; gzipKb: number }> {
   const rolldownBin = path.join(REPO_ROOT, 'node_modules', '.bin', 'rolldown');
-  const entry = path.join(REPO_ROOT, 'dist-lib', 'browserEntry.js');
+  const entry = path.join(REPO_ROOT, 'dist-lib', 'src', 'main.js');
   const { stdout } = await execFileAsync(rolldownBin, [
     entry,
     '-f', 'esm',
@@ -66,7 +66,7 @@ describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () =>
 
     const clientLibSize = await measureComposerGzipKb(
       path.join(REPO_ROOT, 'dist-lib'),
-      new Set(['ssr', 'release']),
+      new Set(['server']),
     );
     assert.ok(
       clientLibSize.gzipKb > 0 && clientLibSize.gzipKb <= 45,

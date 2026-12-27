@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { createInMemoryBackendAdapter, type TelemetryEnvelope } from 'shared-browser-client-components';
-import { createMediaApp } from '#src/createMediaApp';
+import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture } from '#test-fixtures';
 import type { ComposedBackendAdapter } from '#types';
 
