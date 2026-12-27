@@ -1,7 +1,9 @@
 import type { ProfileRecord } from 'shared-browser-client-components';
 import type { ComposerApp } from '#types';
+import { runFeedbackAction } from './actionFeedback.ts';
 import { bindJellyfinEvents } from './bindJellyfinEvents.ts';
 import { createBinderActions, type EventBinder } from './eventBinder.ts';
+import { handleLiveCountdownAction, type LiveCountdownActionDetail } from './liveCountdownActions.ts';
 
 const AUDIO_METHODS: Readonly<Record<string, 'togglePlay' | 'next' | 'prev' | 'toggleShuffle' | 'cycleRepeat'>> = {
   'toggle-play': 'togglePlay', next: 'next', prev: 'prev', shuffle: 'toggleShuffle', repeat: 'cycleRepeat',
@@ -9,16 +11,46 @@ const AUDIO_METHODS: Readonly<Record<string, 'togglePlay' | 'next' | 'prev' | 't
 
 export function bindEcosystemEvents(app: ComposerApp, rootContainer: EventTarget, on: EventBinder['on'], renderView: () => void): void {
   const { tr, nav, notify } = createBinderActions(app);
+  const pending = new Set<string>();
 
   on<{ action?: string; channelId?: string; streamUrl?: string; programId?: string; timerId?: string; name?: string }>('sbc-livetv-action', async (d) => {
     if (d.action === 'tune' && d.streamUrl) {
       const title = d.name || d.channelId;
       tr('livetv:tune', { channelId: d.channelId, iptv: true });
       await app.playNetworkUrl(d.streamUrl, { ...(title !== undefined ? { title } : {}), isLive: true });
-    } else if (d.action === 'tune' && d.channelId) { tr('livetv:tune', d); await app.playItem(d.channelId); }
-    else if (d.action === 'record') await app.scheduleRecording(d);
-    else if (d.action === 'cancel-timer' && d.timerId) await app.cancelRecording(d.timerId);
-  }, true);
+      renderView();
+    } else if (d.action === 'tune' && d.channelId) {
+      tr('livetv:tune', d);
+      await app.playItem(d.channelId);
+      renderView();
+    } else if (d.action === 'record') {
+      await runFeedbackAction({
+        pending,
+        key: `livetv:record:${d.programId ?? ''}:${d.channelId ?? ''}`,
+        rootContainer,
+        target: {
+          tag: 'sbc-live-tv-guide',
+          selector: 'button[data-action="record"]',
+          ...(d.programId ? { matchAttr: 'data-program', matchValue: d.programId } : {}),
+        },
+        busyLabel: 'Scheduling…',
+        action: async () => { await app.scheduleRecording(d); },
+        onError: (message) => {
+          tr('livetv:record_failed', { programId: d.programId ?? null, channelId: d.channelId ?? null, reason: message });
+          notify(`Recording failed: ${message}`);
+        },
+        renderView,
+        focus: 'control',
+      });
+    } else if (d.action === 'cancel-timer' && d.timerId) {
+      await app.cancelRecording(d.timerId);
+      renderView();
+    }
+  }, false);
+
+  on<LiveCountdownActionDetail>('sbc-live-countdown-action', async (d) => {
+    await handleLiveCountdownAction(d, { app, rootContainer, pending, tr, nav, notify });
+  }, false);
 
   on<{ action?: string; groupId?: string }>('sbc-syncplay-action', async ({ action, groupId }) => {
     const sp = app.syncPlay;
@@ -43,7 +75,23 @@ export function bindEcosystemEvents(app: ComposerApp, rootContainer: EventTarget
     else if (d.action === 'command' && d.command) { await app.cast.sendCommand(d.command); tr('cast:command', d); }
   }, true);
 
-  on<{ action?: string }>('sbc-admin-action', async (d) => { if (d.action === 'refresh-library') await app.triggerLibraryScan(); }, true);
+  on<{ action?: string }>('sbc-admin-action', async (d) => {
+    if (d.action !== 'refresh-library') return;
+    await runFeedbackAction({
+      pending,
+      key: 'admin:refresh-library',
+      rootContainer,
+      target: { tag: 'sbc-admin-dashboard', selector: 'button[data-action="refresh-library"]' },
+      busyLabel: 'Scanning…',
+      action: async () => { await app.triggerLibraryScan(); },
+      onError: (message) => {
+        tr('admin:library_scan_failed', { error: message });
+        notify(`Library scan failed: ${message}`);
+      },
+      renderView,
+      focus: 'control',
+    });
+  }, false);
 
   on<{ action?: string; profileId?: string; profile?: ProfileRecord }>('sbc-profile-manage', async ({ action, profileId, profile }) => {
     if (action === 'select' && profileId) await app.selectProfile(profileId);
@@ -74,7 +122,27 @@ export function bindEcosystemEvents(app: ComposerApp, rootContainer: EventTarget
     renderView();
   });
 
-  on('sbc-iap-restore', async () => { tr('billing:iap_restore', { count: (await app.billing.restorePurchases()).length }); }, true);
+  on('sbc-iap-restore', async () => {
+    await runFeedbackAction({
+      pending,
+      key: 'billing:iap_restore',
+      rootContainer,
+      target: { tag: 'sbc-paywall-plans', selector: 'button[data-action="restore"]' },
+      busyLabel: 'Restoring…',
+      action: async () => {
+        const restored = await app.billing.restorePurchases();
+        const count = Array.isArray(restored) ? restored.length : 0;
+        tr('billing:iap_restore', { count });
+        notify(count > 0 ? `Restored ${count} purchase${count === 1 ? '' : 's'}.` : 'No purchases to restore');
+      },
+      onError: (message) => {
+        tr('billing:iap_restore', { count: 0, error: message });
+        notify(`Restore failed: ${message}`);
+      },
+      renderView,
+      focus: 'control',
+    });
+  }, false);
   on<{ action?: string; profileId?: string }>('sbc-profile-customize', async (d) => {
     tr('profile:customize', d);
     if ((d.action === 'delete' || d.action === 'downgrade-prune') && d.profileId) await app.removeProfile(d.profileId);
