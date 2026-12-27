@@ -1,7 +1,9 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import * as sbc from 'shared-browser-client-components';
 import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
-import { createMediaApp } from './createMediaApp.ts';
+import { createComposerApp } from './createComposerApp.ts';
+import { loadViewRenderer } from './lazyRouteLoaders.ts';
+import { APP_ROUTE_METADATA } from './routeTable.ts';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
 import type { ComposedBackendAdapter, TargetConfig } from '#types';
 import { isRecord, pickStrings, readOptString } from '#utils';
@@ -45,12 +47,14 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
   if (!cachedTargetConfig) return;
 
   activeMode = mode; activeServerOverride = serverOverride;
-  const app = createMediaApp({
+  const app = createComposerApp({
     targetConfig: cachedTargetConfig,
+    routes: APP_ROUTE_METADATA,
     backend: createSelectedBackend(mode, serverOverride),
     notificationAutoDismissMs: resolveNotificationAutoDismissMs(window.__OPENCLIENT_CONFIG__?.notificationAutoDismissMs),
   });
   stopApp = (await app.boot()).stop;
+  await loadViewRenderer(app.router.getCurrent().matched?.view || 'home');
 
   if (pendingSsrState?.backendMode === mode) {
     applySsrInitialState(app.store, pendingSsrState);

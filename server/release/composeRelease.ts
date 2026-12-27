@@ -47,13 +47,24 @@ export async function composeTargetRelease(options: ComposeTargetReleaseOptions 
   const rolldownBin = path.join(repoRoot, 'node_modules', '.bin', 'rolldown');
   const entrySource = path.join(repoRoot, 'dist-lib', 'src', 'main.js');
   const outBundle = path.join(outDir, 'browserEntry.js');
+  const rolledEntry = path.join(outDir, 'main.js');
 
-  await execFileAsync(rolldownBin, [entrySource, '-o', outBundle, '-f', 'esm', '-p', 'browser', '-m']);
+  await execFileAsync(rolldownBin, [entrySource, '-d', outDir, '-f', 'esm', '-p', 'browser', '-m']);
 
-  const bundleBytes = await fs.readFile(outBundle);
+  const bundleBytes = await fs.readFile(rolledEntry);
   const bundleHash = createHash('sha256').update(bundleBytes).digest('hex').slice(0, 8);
   const hashedEntryName = `browserEntry.${bundleHash}.js`;
+  await fs.rename(rolledEntry, outBundle);
   await fs.copyFile(outBundle, path.join(outDir, hashedEntryName));
+
+  for (const file of await fs.readdir(outDir)) {
+    if (!file.endsWith('.js') || file === 'main.js' || file === 'browserEntry.js' || file === hashedEntryName || file === 'sw.js') continue;
+    const chunkPath = path.join(outDir, file);
+    const content = await fs.readFile(chunkPath, 'utf8');
+    if (content.includes('./main.js')) {
+      await fs.writeFile(chunkPath, content.replaceAll('./main.js', `./${hashedEntryName}`), 'utf8');
+    }
+  }
 
   const rawHtml = await fs.readFile(path.join(repoRoot, 'public', 'index.html'), 'utf8');
   const bootstrapTag = `<script>${createViteRuntimeBootstrapScript()}</script>`;

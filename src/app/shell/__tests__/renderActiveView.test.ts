@@ -5,6 +5,7 @@ import { selectCatalogFromStore, selectStoreState } from '#selectors';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord, requireHeroId } from '#test-fixtures';
 import type { ComposerApp } from '#types';
+import { clearViewRendererCacheForTests, registerEagerViewRenderers } from '#app/lazyRouteLoaders';
 import { renderActiveView } from '../renderActiveView.ts';
 import type { PlayerMountContext } from "#types";
 
@@ -216,6 +217,43 @@ describe('renderActiveView', () => {
     } finally {
       Reflect.set(globalThis, 'document', prevDoc);
       Reflect.set(globalThis, 'window', prevWin);
+    }
+  });
+
+  it('guards async lazy route renders against stale out-of-order navigation', async () => {
+    clearViewRendererCacheForTests();
+    const baseApp = createMediaApp({ targetConfig: createTargetConfigFixture(), backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }) });
+    await baseApp.boot();
+    clearViewRendererCacheForTests();
+
+    const prevDoc = globalThis.document;
+    const mountedViews: string[] = [];
+    const viewHost: unknown = {
+      innerHTML: '',
+      getAttribute: () => null,
+      setAttribute: (_name: string, val: string) => { mountedViews.push(val); },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      appendChild: (el: unknown) => el,
+    };
+    assert.ok(isHtmlElement(viewHost));
+    Reflect.set(globalThis, 'document', {
+      createElement: (tag: string) => ({ tagName: tag.toUpperCase(), setAttribute: () => {}, appendChild: () => {}, shadowRoot: undefined }),
+    });
+
+    try {
+      const state = selectStoreState(baseApp.store);
+      const ctx: PlayerMountContext = { el: null, loadedStreamUrl: null };
+      renderActiveView({ app: baseApp, view: 'admin', route: { path: '/admin', params: {}, query: {}, matched: { path: '/admin', view: 'admin' } }, state, viewHost, playerContext: ctx });
+      registerEagerViewRenderers({ browse: () => { mountedViews.push('sync-browse'); } });
+      renderActiveView({ app: baseApp, view: 'browse', route: { path: '/browse', params: {}, query: {}, matched: { path: '/browse', view: 'browse' } }, state, viewHost, playerContext: ctx });
+
+      await new Promise((r) => setTimeout(r, 25));
+      assert.ok(mountedViews.includes('sync-browse'));
+      assert.equal(mountedViews.filter((v) => v === 'admin').length, 1);
+    } finally {
+      clearViewRendererCacheForTests();
+      Reflect.set(globalThis, 'document', prevDoc);
     }
   });
 });
