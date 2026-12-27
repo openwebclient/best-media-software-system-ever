@@ -6,6 +6,7 @@ import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload 
 import type { ComposedBackendAdapter, TargetConfig } from '#types';
 import { isRecord, pickStrings, readOptString } from '#utils';
 import { mountMediaViews } from './views/index.ts';
+import { resolveNotificationAutoDismissMs } from './views/notificationAutoDismiss.ts';
 
 declare global {
   interface Window { __OPENCLIENT_CONFIG__?: OpenClientRuntimeConfig; }
@@ -44,7 +45,11 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
   if (!cachedTargetConfig) return;
 
   activeMode = mode; activeServerOverride = serverOverride;
-  const app = createMediaApp({ targetConfig: cachedTargetConfig, backend: createSelectedBackend(mode, serverOverride) });
+  const app = createMediaApp({
+    targetConfig: cachedTargetConfig,
+    backend: createSelectedBackend(mode, serverOverride),
+    notificationAutoDismissMs: resolveNotificationAutoDismissMs(window.__OPENCLIENT_CONFIG__?.notificationAutoDismissMs),
+  });
   stopApp = (await app.boot()).stop;
 
   if (pendingSsrState?.backendMode === mode) {

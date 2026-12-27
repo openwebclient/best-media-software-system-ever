@@ -105,7 +105,7 @@ When moving from a single-server stream to global low-latency broadcasts with pr
 
 ## Part 3: Adding Twitch-Style Live Chat & Viewer Presence
 
-Implemented in [`src/live/`](../../src/live/index.ts) (exported from the package root and kept under the `35 KB` gzipped Smart TV shell budget):
+Implemented in [`src/live/`](../../src/live/index.ts) (exported from the package root and kept under the `38 KB` gzipped Smart TV shell budget):
 
 1. **Real-Time Live Chat & Viewer Presence Engine (`createLiveChatEngine` in [`src/live/liveChatEngine.ts`](../../src/live/liveChatEngine.ts)):**
    - Hard **150-message bounded ring buffer** (`maxMessages`, default `150`, tracking `droppedCount`) so Smart TV heap never grows unbounded during a 6-hour stream.

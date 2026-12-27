@@ -7,6 +7,7 @@ import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
 import { createMediaApp } from '#src/createMediaApp';
 import { assertRecord, createTargetConfigFixture, isRecord } from '#test-fixtures';
 import { mountMediaViews } from '../mountMediaViews.ts';
+import { selectStoreState } from '#selectors';
 
 function isHtmlElement(v: unknown): v is HTMLElement {
   return isRecord(v) && typeof v['tagName'] === 'string';
@@ -183,6 +184,30 @@ describe('mountMediaViews', () => {
     } finally {
       Reflect.deleteProperty(globalThis, 'document');
       Reflect.deleteProperty(globalThis, '__OPENCLIENT_AUTOMATION__');
+    }
+  });
+
+
+  it('auto-dismisses toasts after the configured timeout and clears timers on unmount', async () => {
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+      notificationAutoDismissMs: 12,
+    });
+    await app.boot();
+    const { doc, root, windowRef } = createMockMountHost();
+    const rootUnknown: unknown = root;
+    assert.ok(isHtmlElement(rootUnknown));
+    Reflect.set(globalThis, 'document', doc);
+    try {
+      const unmount = mountMediaViews(app, rootUnknown, { windowRef });
+      app.store.dispatch('NOTIFICATION/PUSH', { message: 'Auto dismiss test' });
+      assert.equal(selectStoreState(app.store).notifications.length, 1);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      assert.equal(selectStoreState(app.store).notifications.length, 0);
+      unmount();
+    } finally {
+      Reflect.deleteProperty(globalThis, 'document');
     }
   });
 

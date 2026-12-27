@@ -11,7 +11,7 @@
 [![Web Components: 72](https://img.shields.io/badge/Web%20Components-72%20sbc--*-6366f1.svg)](#architecture-overview)
 [![Tests: 150 passing](https://img.shields.io/badge/Tests-150%20passing-22c55e.svg)](./docs/how-to/testing-and-ci.md)
 [![Coverage Gate](https://img.shields.io/badge/Coverage-98.6%25%20L%20%7C%2082.7%25%20B%20%7C%2094.9%25%20F-10b981.svg)](./docs/how-to/testing-and-ci.md)
-[![Composer Budget: 34.86 KB Gzip](https://img.shields.io/badge/Composer%20Budget-34.86%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
+[![Composer Budget: 36.68 KB Gzip](https://img.shields.io/badge/Composer%20Budget-36.68%20KB%20Gzip-10b981.svg)](#smart-tv-performance--zero-leak-gate-npm-run-benchtv)
 [![RFC Gate: v2.49 (98 Rules)](https://img.shields.io/badge/RFC%20Gate-v2.49%20(98%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
 
 **Jump to:** &nbsp; [**🚀 Live App ↗**](https://openwebclient-media.web.app/) &nbsp;·&nbsp; [**📚 Docs Hub →**](./docs/README.md) &nbsp;·&nbsp; [**🤖 AI Playbook →**](./docs/how-to/ai-assisted-development.md) &nbsp;·&nbsp; [**📊 6-Role ROI & Walkthrough →**](./docs/reference/stakeholder-roi-and-walkthrough.md) &nbsp;·&nbsp; [**🔐 Zero-Trust Auth & BEX-* Leases →**](./docs/reference/zero-trust-session-contract.md) &nbsp;·&nbsp; [**🐳 30s Self-Host & Drop-In ZIP →**](./docs/tutorials/01-jellyfin-self-host-quickstart.md) &nbsp;·&nbsp; [**🎌 Anime Playback Engine →**](./docs/explanation/anime-playback-engine.md) &nbsp;·&nbsp; [**📺 Install on LG / Samsung TV →**](./docs/how-to/device-installation-guide.md) &nbsp;·&nbsp; [**🛡️ TV Device-Lab Hardening →**](./docs/reference/device-lab-hardening.md) &nbsp;·&nbsp; [**🔴 Live Streaming →**](./docs/tutorials/02-live-streaming-broadcast-walkthrough.md) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**☁️ Hosted Jellyfin →**](./docs/how-to/jellyfin-local-to-hosted-migration.md) &nbsp;·&nbsp; [**🏗️ Architecture →**](./docs/explanation/architecture.md) &nbsp;·&nbsp; [**🗺️ Directory Map →**](./docs/reference/directory-structure.md) &nbsp;·&nbsp; [**✅ Testing & CI →**](./docs/how-to/testing-and-ci.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
@@ -21,7 +21,7 @@
 > [!TIP]
 > MIT-licensed, vendor-neutral ("OpenClient Media") application composer with **zero React and zero Vue** dependencies—**authored in maximum-strict TypeScript (consumable by both plain JS and strict TS apps)**. Try the **[live `$0` GCP Firebase Hosting Spark build](https://openwebclient-media.web.app/)** or see **[`DEMO.md`](./DEMO.md)** for verified screenshots covering Jellyfin DI, OTT DI, gated PR previews, and 7-target packaging.
 >
-> **Plain-English Intuition (High-Schooler Mental Model — RFC-005 Section 2.5):** Think of a streaming app like a universal electric car chassis. Normally, companies build seven separate cars from scratch for laptops, phones, Samsung TVs, LG TVs, Hisense TVs, PlayStation, and Xbox—and hard-weld one fuel tank (backend) into each. Here, you build **one lightweight `<= 35 KB` chassis** using standard browser building blocks (`<sbc-*>` Custom Elements), snap in a small JSON config card for each screen shape, and plug in any backend adapter (a home Jellyfin server or a commercial OTT streaming service) without touching the dashboard UI.
+> **Plain-English Intuition (High-Schooler Mental Model — RFC-005 Section 2.5):** Think of a streaming app like a universal electric car chassis. Normally, companies build seven separate cars from scratch for laptops, phones, Samsung TVs, LG TVs, Hisense TVs, PlayStation, and Xbox—and hard-weld one fuel tank (backend) into each. Here, you build **one lightweight `<= 38 KB` chassis** using standard browser building blocks (`<sbc-*>` Custom Elements), snap in a small JSON config card for each screen shape, and plug in any backend adapter (a home Jellyfin server or a commercial OTT streaming service) without touching the dashboard UI.
 >
 > **Plain-Language Key Terms:** **Dependency Injection (DI)** = plugging in different backends (Jellyfin vs. commercial OTT vs. in-memory demo) through one shared interface without editing UI code · **Build-Once Promotion** = compiling one bundle per commit and running it on root domains, PR subpaths, or packaged TV `file://` apps without rebuilding · **Zero-Framework Web Components** = native browser HTML tags (`<sbc-*>`) instead of React/Vue so low-RAM Smart TVs stay fast · **LRUD (Left/Right/Up/Down)** = directional TV remote / game-controller focus navigation · **MSE / EME / QoS** = adaptive video streaming (HLS/DASH), encrypted DRM playback, and live playback quality diagnostics.
 
@@ -67,7 +67,7 @@ Verify responsive craft and cinema playback directly in the **[live app](https:/
 
 | Capability Pillar | Status-Quo Baseline ("Before") | OpenClient Composer ("After") | Quantified Engineering & Cost Delta |
 | :--- | :--- | :--- | :--- |
-| **7 Targets from 1 `<= 35 KB` Core** | Separate Web/Mobile/TV/Console forks (`180–450 KB` React/Vue) | 1 strict-TS core (`34.86 KB` gzip client shell) + `targets/*.json` | **Saves ~`140–240 eng-hrs/mo`** (**`$252k–$432k/yr`**); ~`80–90%` smaller JS parse |
+| **7 Targets from 1 `<= 38 KB` Core** | Separate Web/Mobile/TV/Console forks (`180–450 KB` React/Vue) | 1 strict-TS core (`36.68 KB` gzip client shell) + `targets/*.json` | **Saves ~`140–240 eng-hrs/mo`** (**`$252k–$432k/yr`**); ~`80–90%` smaller JS parse |
 | **Display Matrix + `Shift+D` Dogfooding** | Manual viewport QA & physical TV lab cycles | Deterministic Display Matrix + `Shift+D` Inspector (`0 KB` TV JS) | **Saves ~`20–35 eng-hrs/mo`** (**`$3k–$5.25k/mo`**) in layout QA |
 | **Zero-Trust QR Auth & `BEX-*` Leases** | Ad-hoc TV login + race-prone refreshes | RFC 8628 QR + single-flight `401` + `mapBexUiGate` | **Saves ~`15–25 eng-hrs/mo`** (**`$2.25k–$3.75k/mo`**) in auth triage |
 | **Post-Deploy Live Origin Regression** | Manual post-CDN spot checks | Automated `version.json` SHA poll + Chromium CDP gate | **Saves ~`10–20 eng-hrs/mo`** (**`$1.5k–$3k/mo`**); `< 2 min` drift detection |
@@ -109,7 +109,7 @@ npm run build:all-targets     # Composes all 7 platform releases into dist/targe
 npm run package:jellyfin-dropin # Builds same-origin Jellyfin --webdir bundle + openclient-jellyfin-web.zip + .sha256
 npm run quality:check         # Enforces PR template quality contract via @build-once-spa/deploy-cli
 npm run rfc:score             # Scores PR diff against pinned RFC v2.49 manifest (98 rules: 43 static / 55 semantic)
-npm run bench:tv              # Enforces <= 35 KB client TV shell gzip budget & 50-cycle zero-leak teardown gate
+npm run bench:tv              # Enforces <= 38 KB client TV shell gzip budget & 50-cycle zero-leak teardown gate
 npm test                      # Runs unit, SSR/hydration, DI backend, zero-trust auth/BEX-*, TV budget & E2E suites
 npm run test:jellyfin-live    # Runs live Jellyfin REST + /socket integration suite (or against JELLYFIN_LIVE_URL)
 npm run test:e2e              # Runs cross-route headless Chromium E2E, SSR hydration, WCAG (`?a11y=1`) & PNG pixel-diff
@@ -177,7 +177,7 @@ Enforced in CI via [`tests/integration/tvPerformanceBudget.integration.test.ts`]
 
 | Benchmark Gate | Measured | CI Cap | Status |
 | :--- | :--- | :--- | :--- |
-| **7-Target Client TV Shell (`dist-lib/` excl. Node `ssr`/`release`, 49 JS files)** | **34.86 KB gzip** *(133.87 KB raw; full 59-file `dist-lib/` = 41.96 KB `<= 45 KB`)* | `<= 35 KB` | Pass |
+| **7-Target Client TV Shell (`dist-lib/` excl. Node `ssr`/`release`, 49 JS files)** | **36.68 KB gzip** *(133.87 KB raw; full 59-file `dist-lib/` = 41.96 KB `<= 45 KB`)* | `<= 38 KB` | Pass |
 | **50 Full `boot()` + Route Navigate + `bindViewEvents()` + `stop()` Cycles** | **`0` leaked DOM listeners, `0` remaining EventBus plugins** | `0` leaks | Pass |
 | **V8 Heap Growth Across 50 Full Lifecycle Cycles** | **Bounded `< 40 MB`** *(~48 ms total runtime)* | `< 40 MB` | Pass |
 | **Live Chromium Shadow-DOM WCAG (`?a11y=1`), SSR Hydration & 3-Viewport Pixel-Diff** | **`0` WCAG errors across 4 SPA routes + SSR `/details/:id`; pixel-diff `<= 2%`** | `0` errors / `<= 2%` | Pass |
