@@ -56,6 +56,7 @@ export interface ComposerApp extends MediaServicesBundle {
   pluginRegistry: PluginRegistry;
   inputManager: InputManager;
   router: ClientRouter;
+  notificationAutoDismissMs: number;
   boot(): Promise<{ stop(): void }>;
   hydrateFromBackend(): Promise<void>;
   resolveAsset(assetPath: string): string;

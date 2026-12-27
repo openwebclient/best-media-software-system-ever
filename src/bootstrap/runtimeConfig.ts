@@ -3,6 +3,8 @@ export interface OpenClientRuntimeConfig {
   readonly backendMode?: string;
   readonly serverUrl?: string;
   readonly uiMode?: 'web' | 'tv';
+  /** Optional toast auto-dismiss timeout in ms; defaults to the shared composer constant. */
+  readonly notificationAutoDismissMs?: number;
 }
 
 /** Resolved runtime backend mode, UI layout mode (`web` | `tv`), and optional live server URL for browser bootstrap. */

@@ -6,6 +6,7 @@ import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
 import { APP_ROUTES } from './routes.ts';
+import { resolveNotificationAutoDismissMs } from './views/notificationAutoDismiss.ts';
 import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';
 
 export { APP_ROUTES };
@@ -17,6 +18,8 @@ export interface CreateMediaAppOptions {
   runtimeGlobal?: RuntimeGlobalLike & ResolveBasePathOptions['runtimeGlobal'] & CreateClientRouterOptions['runtimeGlobal'];
   telemetrySinks?: ReadonlyArray<(envelope: TelemetryEnvelope) => void>;
   lifecycle?: Partial<DeviceLifecycleHooks>;
+  /** Toast auto-dismiss timeout in milliseconds (default `DEFAULT_NOTIFICATION_AUTO_DISMISS_MS`; `0` disables). */
+  notificationAutoDismissMs?: number;
 }
 
 export function createMediaApp({
@@ -25,6 +28,7 @@ export function createMediaApp({
   runtimeGlobal,
   telemetrySinks = [],
   lifecycle = {},
+  notificationAutoDismissMs,
 }: CreateMediaAppOptions = {}): ComposerApp {
   if (!targetConfig?.targetId) throw new TypeError('Missing targetId');
 
@@ -80,7 +84,7 @@ export function createMediaApp({
   }
 
   return Object.freeze({
-    targetConfig, backend: activeBackend, runtimeSnapshot, deviceContext, eventBus,
+    targetConfig, backend: activeBackend, runtimeSnapshot, deviceContext, eventBus, notificationAutoDismissMs: resolveNotificationAutoDismissMs(notificationAutoDismissMs),
     ...services, ...actions, inputManager, router, boot, hydrateFromBackend: hydrate,
     resolveAsset: (assetPath: string) => resolveStaticAssetUrl(assetPath, runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
     getBootStages: () => bootStages.slice(),

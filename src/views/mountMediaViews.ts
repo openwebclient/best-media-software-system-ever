@@ -7,6 +7,7 @@ import { readOptString } from '#utils';
 import { bindViewEvents } from './bindViewEvents.ts';
 import { bindContainerDisplayMatrix } from './displayMatrix.ts';
 import { createShellKeyHandler, pushNotification } from './eventBinder.ts';
+import { createNotificationAutoDismiss } from './notificationAutoDismiss.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { createComposerOpsSignals, queryComposerShellRefs } from './mountShellHelpers.ts';
 import { renderActiveView, teardownHostVideos, teardownPlayerContext } from './renderActiveView.ts';
@@ -48,6 +49,10 @@ export function mountMediaViews(
   const unbindModality = typeof doc?.addEventListener === 'function'
     ? sbc.bindInputModalityDom({ targetDocument: doc, inputManager: app.inputManager, eventBus: app.eventBus })
     : null;
+  const notificationAutoDismiss = createNotificationAutoDismiss({
+    timeoutMs: app.notificationAutoDismissMs,
+    dispatch: (id) => { app.store.dispatch('NOTIFICATION/DISMISS', id); },
+  });
   const getMem = () => ({ ...sbc.getComponentMemoryStats(), ...sbc.getDefaultViewportReclaimer().getStats() });
   const opsSignals = createComposerOpsSignals(APP_ID, app, rootContainer);
 
@@ -102,6 +107,7 @@ export function mountMediaViews(
 
     mainEl?.setAttribute?.('data-active-view', view);
     if (refs.notifsEl) refs.notifsEl.notifications = state.notifications;
+    notificationAutoDismiss.sync(state.notifications);
     if (refs.audioBar) refs.audioBar.queueState = selectAudioQueueState(app.audioQueue);
     if (tourSlot && mainEl && tourSlot.parentNode === viewHost) mainEl.insertBefore?.(tourSlot, viewHost);
 
@@ -132,6 +138,7 @@ export function mountMediaViews(
   renderView(false);
 
   return () => {
+    notificationAutoDismiss.destroy();
     for (const [el, ev, fn] of listeners) el?.removeEventListener?.(ev, fn);
     teardownPlayerContext(playerContext, app);
     teardownHostVideos(viewHost);
