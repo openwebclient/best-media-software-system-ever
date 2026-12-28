@@ -110,7 +110,7 @@ export function bindJellyfinEvents(app: ComposerApp, rootContainer: EventTarget,
       tag: 'sbc-metadata-editor',
       selector: action === 'identify' || action === 'refresh-images' ? `button[data-action="${action}"]` : 'button[type="submit"]',
     };
-    const busyLabel = action === 'save' ? 'Saving…' : action === 'identify' ? 'Identifying…' : action === 'refresh-images' ? 'Refreshing images…' : 'Working…';
+    const busyLabel = ({ save: 'Saving…', identify: 'Identifying…', 'refresh-images': 'Refreshing images…' })[action] ?? 'Working…';
 
     await runFeedbackAction({
       pending,
@@ -128,8 +128,7 @@ export function bindJellyfinEvents(app: ComposerApp, rootContainer: EventTarget,
         if (action === 'refresh-images') {
           if (!itemId) { fail('missing-id', 'Image refresh failed: missing item ID.'); return; }
           const refreshFn: unknown = meta ? Reflect.get(meta, 'refreshImages') : null;
-
-          if (!meta || typeof refreshFn !== 'function') {
+          if (typeof refreshFn !== 'function') {
             fail('unsupported', 'Refresh images is not supported by this server.');
             return;
           }

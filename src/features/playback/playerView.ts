@@ -1,4 +1,4 @@
-import { teardownAmbientVideo } from 'shared-browser-client-components';
+import { teardownAmbientVideo } from '@openwebclient/ui-kit';
 import { selectPlaybackState } from '#selectors';
 import type { ComposerApp, ComposerState } from '#types';
 import { hasPlayableSource } from '#utils';

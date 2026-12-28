@@ -1,8 +1,15 @@
 import type {
-  BackendCapabilities, CastBackendLike, ClientState, DeviceContext, DownloadBackendLike, EventBus,
-  HomeFeedResult, JellyfinAdminAndMetadataApi, JellyfinSocketClient, MediaEpisode, MediaItem,
-  PlaybackInfoResult, ProfileRecord, SyncPlayBackendLike, VideoCapabilityProfile, WebSocketLike,
-} from 'shared-browser-client-components';
+  BackendCapabilities,
+  HomeFeedResult,
+  MediaEpisode,
+  MediaItem,
+  PlaybackInfoResult,
+  ProfileRecord,
+} from '@openwebclient/backend-contract';
+import type { JellyfinAdminAndMetadataApi, JellyfinSocketClient, WebSocketLike } from '@openwebclient/backend-jellyfin';
+import type { ClientState, EventBus } from '@openwebclient/core';
+import type { CastBackendLike, DownloadBackendLike, SyncPlayBackendLike } from '@openwebclient/media-core';
+import type { DeviceContext, VideoCapabilityProfile } from '@openwebclient/platform';
 
 /** OEM packaging descriptor for packaged Smart TV targets (Tizen `.wgt` / webOS `.ipk`). */
 export interface TargetPackagingConfig {

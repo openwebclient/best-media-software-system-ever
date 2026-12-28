@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
 import { createMediaApp } from '#app/createMediaApp';
 import { assertRecord, createTargetConfigFixture, isRecord } from '#test-fixtures';
 import { mountMediaViews } from '../mountMediaViews.ts';

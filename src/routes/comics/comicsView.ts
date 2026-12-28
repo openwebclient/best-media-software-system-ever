@@ -1,4 +1,4 @@
-import { OPEN_COMICS_AND_MANGA_LIBRARY } from 'shared-browser-client-components';
+import { OPEN_COMICS_AND_MANGA_LIBRARY } from '@openwebclient/backend-contract';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/comics` RTL Manga and LTR Comics reader view. */

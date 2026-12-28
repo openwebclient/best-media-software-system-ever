@@ -1,4 +1,6 @@
-import type { BackendCapabilities, I18nInstance, SideNavItem } from 'shared-browser-client-components';
+import type { BackendCapabilities } from '@openwebclient/backend-contract';
+import type { I18nInstance } from '@openwebclient/core/i18n';
+import type { SideNavItem } from '@openwebclient/ui-kit';
 
 /**
  * Builds the capability-driven primary navigation rail based on the

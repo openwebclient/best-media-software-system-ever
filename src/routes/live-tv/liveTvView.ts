@@ -1,4 +1,4 @@
-import { DEFAULT_EPG, DEFAULT_LIVE_CHANNELS } from 'shared-browser-client-components';
+import { DEFAULT_EPG, DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-contract';
 import { selectLiveTvState } from '#selectors';
 import { readOptString } from '#utils';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';

@@ -67,7 +67,7 @@ export function getCachedViewRenderer(view: string): ComposerViewRenderer | null
 
 /** Checks whether `view` belongs to the canonical `ComposerViewId` table. */
 export function isKnownComposerView(view: string): view is ComposerViewId {
-  return Object.prototype.hasOwnProperty.call(LAZY_VIEW_LOADERS, view);
+  return Object.hasOwn(LAZY_VIEW_LOADERS, view);
 }
 
 /** Loads, caches, and deduplicates in-flight chunk imports for a composer view identifier. */
@@ -75,7 +75,7 @@ export async function loadViewRenderer(
   view: string,
   loaders: Readonly<Record<string, LazyViewLoader>> = LAZY_VIEW_LOADERS,
 ): Promise<ComposerViewRenderer> {
-  if (!Object.prototype.hasOwnProperty.call(loaders, view)) return renderErrorView;
+  if (!Object.hasOwn(loaders, view)) return renderErrorView;
   const cached = cachedRenderers.get(view);
   if (cached) return cached;
 

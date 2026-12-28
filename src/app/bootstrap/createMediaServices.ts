@@ -1,53 +1,58 @@
-import * as sbc from 'shared-browser-client-components';
-import type { DeviceContext, EventBus, TelemetryEnvelope } from 'shared-browser-client-components';
+import { createServerRegistry } from '@openwebclient/backend-contract';
+import * as core from '@openwebclient/core';
+import * as media from '@openwebclient/media-core';
+import { createDrmController } from '@openwebclient/media-shaka';
+import * as plat from '@openwebclient/platform';
+import { setComponentTranslator } from '@openwebclient/ui-kit';
 import type { ComposedBackendAdapter, ComposerState, MediaServicesBundle, TargetConfig } from '#types';
 
 /** Target, backend, device, and telemetry inputs used to construct the media services bundle. */
 export interface CreateMediaServicesOptions {
   targetConfig: TargetConfig;
   backend: ComposedBackendAdapter;
-  deviceContext: DeviceContext;
-  eventBus: EventBus;
-  telemetrySinks?: ReadonlyArray<(envelope: TelemetryEnvelope) => void>;
+  deviceContext: plat.DeviceContext;
+  eventBus: core.EventBus;
+  telemetrySinks?: ReadonlyArray<(envelope: core.TelemetryEnvelope) => void>;
 }
 
 export function createMediaServices({
   targetConfig, backend, deviceContext, eventBus, telemetrySinks = [],
 }: CreateMediaServicesOptions): MediaServicesBundle {
   const initialState: ComposerState = {
-    ...sbc.createDefaultClientState(),
+    ...core.createDefaultClientState(),
     featureFlags: { ...(targetConfig.featureFlags || {}) },
     libraries: [], liveTv: { channels: [], programs: [], timers: [] },
     adminInfo: null, maturityUnlocked: false, privacy: { doNotSell: false }, selectedPlanId: 'free',
   };
 
-  const store = sbc.createReactiveStore<ComposerState>({ initialState, eventBus });
-  const i18n = sbc.createI18n({ locale: 'en-US', eventBus });
-  sbc.setComponentTranslator((key, params) => i18n.t(key, params));
+  const store = core.createReactiveStore<ComposerState>({ initialState, eventBus });
+  const i18n = core.createI18n({ locale: 'en-US', eventBus });
+  setComponentTranslator((key, params) => i18n.t(key, params));
 
-  const storage = sbc.createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
+  const storage = core.createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
+  const eb = { eventBus }, be = { backend, eventBus }, de = { deviceContext, eventBus };
 
   return {
     store, i18n, storage,
-    featureFlags: sbc.createFeatureFlags({ defaults: { multiProfile: true, skipIntro: true, upNext: true, 'displayMatrix.strictBinding': true }, platformOverrides: targetConfig.featureFlags || {}, eventBus }),
-    telemetry: sbc.createTelemetryPipeline({ deviceContext, sinks: telemetrySinks, eventBus, initialContext: { backendId: backend.id } }),
-    announcer: sbc.createAccessibilityAnnouncer({ eventBus }),
-    errorManager: sbc.createErrorManager({ eventBus, store }),
-    drm: sbc.createDrmController({ deviceContext, eventBus }),
-    adBreakManager: sbc.createAdBreakManager({ eventBus }),
-    playback: sbc.createPlaybackEngine({ deviceContext, eventBus, store }),
-    audioQueue: sbc.createAudioQueue({ eventBus }),
-    syncPlay: sbc.createSyncPlayController({ backend, eventBus }),
-    downloads: sbc.createDownloadManager({ backend, eventBus }),
-    cast: sbc.createCastController({ backend, eventBus }),
-    deepLinks: sbc.createDeepLinkCoordinator({ eventBus }),
-    pageState: sbc.createPageStateSaver(),
-    billing: sbc.createIapBillingAdapter({ targetId: targetConfig.targetId }),
-    seo: sbc.createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' }),
-    serverRegistry: sbc.createServerRegistry({ storage }),
-    themeManager: sbc.createThemeManager({ themeId: 'jellyfin-dark' }),
-    consentManager: sbc.createConsentManager({ eventBus }),
-    pwa: sbc.createPwaManager({ eventBus }),
-    tts: sbc.createTtsEngine({ enabled: Boolean(deviceContext.isTTSEnabled), locale: i18n.getLocale(), eventBus }),
+    featureFlags: core.createFeatureFlags({ defaults: { multiProfile: true, skipIntro: true, upNext: true, 'displayMatrix.strictBinding': true }, platformOverrides: targetConfig.featureFlags || {}, eventBus }),
+    telemetry: core.createTelemetryPipeline({ deviceContext, sinks: telemetrySinks, eventBus, initialContext: { backendId: backend.id } }),
+    announcer: core.createAccessibilityAnnouncer(eb),
+    errorManager: core.createErrorManager({ eventBus, store }),
+    drm: createDrmController(de),
+    adBreakManager: media.createAdBreakManager(eb),
+    playback: media.createPlaybackEngine({ deviceContext, eventBus, store }),
+    audioQueue: media.createAudioQueue(eb),
+    syncPlay: media.createSyncPlayController(be),
+    downloads: media.createDownloadManager(be),
+    cast: media.createCastController(be),
+    deepLinks: core.createDeepLinkCoordinator(eb),
+    pageState: core.createPageStateSaver(),
+    billing: plat.createIapBillingAdapter({ targetId: targetConfig.targetId }),
+    seo: core.createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' }),
+    serverRegistry: createServerRegistry({ storage }),
+    themeManager: core.createThemeManager({ themeId: 'jellyfin-dark' }),
+    consentManager: core.createConsentManager(eb),
+    pwa: core.createPwaManager(eb),
+    tts: plat.createTtsEngine({ enabled: Boolean(deviceContext.isTTSEnabled), locale: i18n.getLocale(), eventBus }),
   };
 }

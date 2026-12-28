@@ -1,32 +1,27 @@
 import {
   TV_BACK_KEY_CODES,
-  bindAppVisibilityLifecycle as bindSharedVisibilityLifecycle,
+  bindAppVisibilityLifecycle,
   createTvExitConfirmationGuard as createSharedTvExitConfirmationGuard,
   type TvRuntimeGlobalLike as SharedTvRuntimeGlobalLike,
 } from '@openwebclient/app-kit/shell';
 import { DEFAULT_TIZEN_MEDIA_KEYS } from '@openwebclient/platform';
 import { isRecord } from '#utils';
 import type {
-  AppVisibilityLifecycleHandle, AppVisibilityLifecycleOptions, RegisterTizenHardwareKeysOptions,
+  RegisterTizenHardwareKeysOptions,
   TizenHardwareKeysHandle, TizenKeyRegistrationMode, TizenTvInputDeviceLike, TvExitConfirmationGuard,
   TvExitConfirmationGuardOptions, TvRuntimeGlobalLike,
 } from './types/index.ts';
 
-export { DEFAULT_TIZEN_MEDIA_KEYS, TV_BACK_KEY_CODES };
+export { DEFAULT_TIZEN_MEDIA_KEYS, TV_BACK_KEY_CODES, bindAppVisibilityLifecycle };
 export type * from './types/index.ts';
 
 const runGuarded = (action: () => void, onError?: (err: unknown, key?: string) => void, key?: string): boolean => {
   try { action(); return true; } catch (error: unknown) { onError?.(error, key); return false; }
 };
 
-function wrapBatchFn(target: Record<string, unknown>, key: string): ((keys: string[]) => void) | undefined {
+function wrapMethod<A extends unknown[]>(target: Record<string, unknown>, key: string): ((...args: A) => void) | undefined {
   const fn = target[key];
-  return typeof fn === 'function' ? (keys: string[]) => { Reflect.apply(fn, target, [keys]); } : undefined;
-}
-
-function wrapSingleFn(target: Record<string, unknown>, key: string): ((keyName: string) => void) | undefined {
-  const fn = target[key];
-  return typeof fn === 'function' ? (keyName: string) => { Reflect.apply(fn, target, [keyName]); } : undefined;
+  return typeof fn === 'function' ? (...args: A) => { Reflect.apply(fn, target, args); } : undefined;
 }
 
 function resolveTizenTvInputDevice(override?: TvRuntimeGlobalLike): TizenTvInputDeviceLike | undefined {
@@ -38,11 +33,11 @@ function resolveTizenTvInputDevice(override?: TvRuntimeGlobalLike): TizenTvInput
   const tvinputdevice = isRecord(tizen) ? tizen['tvinputdevice'] : undefined;
   if (!isRecord(tvinputdevice)) return undefined;
 
-  const registerKey = wrapSingleFn(tvinputdevice, 'registerKey');
-  const unregisterKey = wrapSingleFn(tvinputdevice, 'unregisterKey');
+  const registerKey = wrapMethod<[string]>(tvinputdevice, 'registerKey');
+  const unregisterKey = wrapMethod<[string]>(tvinputdevice, 'unregisterKey');
 
-  const registerKeyBatch = wrapBatchFn(tvinputdevice, 'registerKeyBatch');
-  const unregisterKeyBatch = wrapBatchFn(tvinputdevice, 'unregisterKeyBatch');
+  const registerKeyBatch = wrapMethod<[string[]]>(tvinputdevice, 'registerKeyBatch');
+  const unregisterKeyBatch = wrapMethod<[string[]]>(tvinputdevice, 'unregisterKeyBatch');
 
   return {
     ...(registerKey ? { registerKey } : {}),
@@ -59,16 +54,7 @@ function adaptTvRuntimeGlobal(runtimeGlobal?: TvRuntimeGlobalLike): SharedTvRunt
   const platformBack = runtimeGlobal.webOS?.platformBack;
 
   return {
-    ...(getCurrentApp ? {
-      tizen: {
-        application: {
-          getCurrentApplication: () => {
-            const handle = getCurrentApp();
-            return handle ? { ...(handle.exit ? { exit: handle.exit } : {}) } : undefined;
-          },
-        },
-      },
-    } : {}),
+    ...(getCurrentApp ? { tizen: { application: { getCurrentApplication: () => getCurrentApp() ?? undefined } } } : {}),
     ...(platformBack ? { webOS: { platformBack } } : {}),
   };
 }
@@ -122,7 +108,3 @@ export function createTvExitConfirmationGuard(options: TvExitConfirmationGuardOp
   });
 }
 
-/** Binds W3C `visibilitychange` and `pagehide` to deduplicate media suspend/resume with idempotent `destroy()`. */
-export function bindAppVisibilityLifecycle(options: AppVisibilityLifecycleOptions): AppVisibilityLifecycleHandle {
-  return bindSharedVisibilityLifecycle(options);
-}

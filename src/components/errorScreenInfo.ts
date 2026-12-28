@@ -1,4 +1,4 @@
-import type { ErrorScreenInfo } from 'shared-browser-client-components';
+import type { ErrorScreenInfo } from '@openwebclient/ui-catalog';
 import { isRecord, readOptString } from '#utils';
 
 const ERR_CATS: Readonly<Record<string, ErrorScreenInfo['category']>> = {

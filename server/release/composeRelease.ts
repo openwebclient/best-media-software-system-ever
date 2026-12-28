@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { stampVersionManifest } from '@build-once-spa/deploy-cli';
 import { transformAppShellHtml } from '@build-once-spa/runtime-base-path';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
-import { generateServiceWorkerSource } from 'shared-browser-client-components';
+import { generateServiceWorkerSource } from '@openwebclient/core';
 
 import { renderOpenClientConfigScript } from '../../src/app/bootstrap/runtimeConfig.ts';
 import { resolveReleaseDefaults } from './config/index.ts';
@@ -92,7 +92,7 @@ export async function composeTargetRelease(options: ComposeTargetReleaseOptions 
   const shakaCandidates = [
     path.join(repoRoot, 'node_modules', 'shaka-player', 'dist', 'shaka-player.compiled.js'),
     path.join(
-      repoRoot, 'node_modules', 'shared-browser-client-components', 'node_modules',
+      repoRoot, 'node_modules', '@openwebclient', 'media-shaka', 'node_modules',
       'shaka-player', 'dist', 'shaka-player.compiled.js',
     ),
   ];

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mockFactory } from 'shared-browser-client-components';
+import { mockFactory } from '@openwebclient/core';
 import type { TargetConfig } from "#types";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));

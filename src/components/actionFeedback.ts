@@ -40,37 +40,27 @@ function callMethod(target: Record<string, unknown>, name: string, ...args: unkn
 }
 
 function getAttr(el: Record<string, unknown>, name: string): string | null {
-  const fn = el['getAttribute'];
-  if (typeof fn === 'function') {
-    const value: unknown = Reflect.apply(fn, el, [name]);
-    return typeof value === 'string' ? value : null;
-  }
-  const direct = el[name];
-  return typeof direct === 'string' ? direct : null;
+  const value = typeof el['getAttribute'] === 'function' ? callMethod(el, 'getAttribute', name) : el[name];
+  return typeof value === 'string' ? value : null;
 }
 
 function setAttr(el: Record<string, unknown>, name: string, value: string): void {
-  const fn = el['setAttribute'];
-  if (typeof fn === 'function') Reflect.apply(fn, el, [name, value]);
+  if (typeof el['setAttribute'] === 'function') callMethod(el, 'setAttribute', name, value);
   else Reflect.set(el, name, value);
 }
 
 function removeAttr(el: Record<string, unknown>, name: string): void {
-  const fn = el['removeAttribute'];
-  if (typeof fn === 'function') Reflect.apply(fn, el, [name]);
+  if (typeof el['removeAttribute'] === 'function') callMethod(el, 'removeAttribute', name);
   else Reflect.deleteProperty(el, name);
 }
 
 function readLabel(el: Record<string, unknown>): string {
-  const text = el['textContent'];
-  if (typeof text === 'string') return text;
-  const inner = el['innerText'];
-  return typeof inner === 'string' ? inner : '';
+  const text = el['textContent'] ?? el['innerText'];
+  return typeof text === 'string' ? text : '';
 }
 
 function focusControl(control: Record<string, unknown>): void {
-  const fn = control['focus'];
-  if (typeof fn === 'function') Reflect.apply(fn, control, [{ preventScroll: true }]);
+  callMethod(control, 'focus', { preventScroll: true });
 }
 
 function queryControl(rootContainer: EventTarget, spec: FeedbackButtonSpec): ControlRef | null {
@@ -129,8 +119,7 @@ function clearBusy(ref: ControlRef): void {
 /** Moves focus to the mounted route view host so route navigation never strands focus on `<body>`. */
 export function focusViewContainer(rootContainer: EventTarget): void {
   if (!isRecord(rootContainer)) return;
-  let target = callMethod(rootContainer, 'querySelector', '#bmsse-view');
-  if (!isRecord(target)) target = callMethod(rootContainer, 'querySelector', 'main');
+  const target = callMethod(rootContainer, 'querySelector', '#bmsse-view') ?? callMethod(rootContainer, 'querySelector', 'main');
   if (!isRecord(target)) return;
   if (getAttr(target, 'tabindex') === null) setAttr(target, 'tabindex', '-1');
   focusControl(target);
@@ -144,11 +133,8 @@ export function claimPending(pending: Set<string>, key: string): boolean {
 }
 
 /** Returns a concise user-facing message for an unknown thrown value. */
-export function errorMessage(error: unknown): string {
-  if (error instanceof Error && error.message) return error.message;
-  const text = String(error);
-  return text || 'unknown error';
-}
+export const errorMessage = (error: unknown): string =>
+  (error instanceof Error && error.message) || String(error) || 'unknown error';
 
 /** Enters busy/disabled/label feedback synchronously on the matching shadow button. */
 export function beginPendingFeedback(rootContainer: EventTarget, spec: FeedbackButtonSpec, busyLabel: string): PendingFeedback {
@@ -161,15 +147,8 @@ export function beginPendingFeedback(rootContainer: EventTarget, spec: FeedbackB
     },
     focus(): void {
       const current = queryControl(rootContainer, spec) ?? initial;
-      if (!current) {
-        focusViewContainer(rootContainer);
-        return;
-      }
-      if (current.button['isConnected'] === false) {
-        focusViewContainer(rootContainer);
-        return;
-      }
-      focusControl(current.button);
+      if (!current || current.button['isConnected'] === false) focusViewContainer(rootContainer);
+      else focusControl(current.button);
     },
   };
 }

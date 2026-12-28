@@ -1,4 +1,5 @@
-import type { KeyEventLike, SbcSideNav } from 'shared-browser-client-components';
+import type { KeyEventLike } from '@openwebclient/platform';
+import type { SbcSideNav } from '@openwebclient/ui-kit';
 import type { ComposerApp } from '#types';
 import { isRecord } from '#utils';
 

@@ -1,9 +1,10 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
+import { DEFAULT_LIVE_CHANNELS, type PlaybackInfoResult } from '@openwebclient/backend-contract';
+import type { AccessibilityAnnouncer, ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
 import {
-  DEFAULT_LIVE_CHANNELS, resolveNetworkStream, type AccessibilityAnnouncer, type ParsedNetworkStream,
-  type PlaybackEngine, type PlaybackInfoResult, type ReactiveStore, type ResolveNetworkStreamOptions,
-  type TelemetryPipeline, type createAdBreakManager,
-} from 'shared-browser-client-components';
+  resolveNetworkStream, type ParsedNetworkStream, type PlaybackEngine,
+  type ResolveNetworkStreamOptions, type createAdBreakManager,
+} from '@openwebclient/media-core';
 import { selectCatalogState, selectLiveTvState } from '#selectors';
 import type { ComposedBackendAdapter, ComposerState, LibraryRecord } from '#types';
 import { isRecord, readOptString, toRecordArray } from '#utils';

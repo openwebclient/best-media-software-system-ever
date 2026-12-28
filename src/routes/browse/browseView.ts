@@ -4,7 +4,7 @@ import {
   inferCatalogCategory,
   readClosestDataAttr,
 } from '@openwebclient/app-kit/catalog';
-import { DEFAULT_SEED_ITEMS, buildLoadTestCatalog } from 'shared-browser-client-components';
+import { DEFAULT_SEED_ITEMS, buildLoadTestCatalog } from '@openwebclient/backend-contract';
 import { collectSeedCatalog, toCatalogCard, toRecordList } from '../../features/catalog/index.ts';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 

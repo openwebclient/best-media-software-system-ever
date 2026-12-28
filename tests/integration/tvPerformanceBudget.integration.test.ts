@@ -6,7 +6,7 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import zlib from 'node:zlib';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
 import { createTargetConfigFixture } from "#test-fixtures";
 import { createMediaApp } from "#app/createMediaApp";
 import { bindViewEvents } from "#app/controllers/bindViewEvents";

@@ -1,6 +1,6 @@
 import type {
   GlossaryDictionary, GlossaryEntry, GuidedTourStep, PersonaLensEntry, PersonaLensMetric,
-} from 'shared-browser-client-components';
+} from '@openwebclient/ui-chrome';
 import { isRecord, pickStrings, readOptNumber, readOptString, toRecordArray } from '#utils';
 
 /** Static RFC-005 §4 surface payloads hydrated from `#bmsse-surface-data` in `index.html`. */

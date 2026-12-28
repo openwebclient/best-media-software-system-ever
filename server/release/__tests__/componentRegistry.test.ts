@@ -11,23 +11,30 @@ import {
 } from '@build-once-spa/npm-publisher';
 import {
   COMPONENT_PACKAGE_SCOPE,
-  COMPONENT_PACKAGE_SPECS,
-  buildComponentPackageManifest,
-} from 'shared-browser-client-components';
-import {
   buildComponentRegistryProvenance,
+  loadComposerComponentPackageSpecs,
   renderComposerNpmrc,
   resolveComposerComponentRegistry,
 } from '../componentRegistry.ts';
 
+const COMPOSER_SPECS = loadComposerComponentPackageSpecs();
+
 async function emitTempComponentPackages(rootDir: string, version = '0.1.0') {
-  for (const spec of COMPONENT_PACKAGE_SPECS) {
+  for (const spec of COMPOSER_SPECS) {
     const pkgDir = path.join(rootDir, spec.dirName);
     const distDir = path.join(pkgDir, 'dist');
     await fs.mkdir(distDir, { recursive: true });
     await fs.writeFile(path.join(distDir, 'index.js'), 'export {};\n', 'utf8');
     await fs.writeFile(path.join(distDir, 'index.d.ts'), 'export {};\n', 'utf8');
-    const manifest = buildComponentPackageManifest(spec, version);
+    const manifest = {
+      name: spec.name,
+      version,
+      type: 'module',
+      main: './dist/index.js',
+      types: './dist/index.d.ts',
+      exports: { '.': { types: './dist/index.d.ts', import: './dist/index.js' } },
+      license: 'MIT',
+    };
     await fs.writeFile(path.join(pkgDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   }
 }
@@ -55,13 +62,13 @@ describe('Composer Integration with Published @openwebclient Component Packages 
     const customRegistryUrl = `http://127.0.0.1:${address.port}/`;
 
     try {
-      // 1. Before publishing, composer registry verification reports all 14 missing
+      // 1. Before publishing, composer registry verification reports all consumed @openwebclient/* packages missing
       const before = await resolveComposerComponentRegistry({
         registryUrl: customRegistryUrl,
         verifyOnRegistry: true,
       });
       assert.equal(before.ok, false);
-      assert.equal(before.missingOnRegistry.length, 14);
+      assert.equal(before.missingOnRegistry.length, COMPOSER_SPECS.length);
 
       // 2. Publish all 14 component packages in topological order via @build-once-spa/npm-publisher
       const plan = await buildPublishPlan({
@@ -80,7 +87,7 @@ describe('Composer Integration with Published @openwebclient Component Packages 
       });
       assert.equal(publishReport.ok, true);
 
-      // 3. Composer resolves & verifies all 14 packages against the injected custom registry
+      // 3. Composer resolves & verifies all packages against the injected custom registry
       const after = await resolveComposerComponentRegistry({
         registryUrl: customRegistryUrl,
         verifyOnRegistry: true,
@@ -90,7 +97,7 @@ describe('Composer Integration with Published @openwebclient Component Packages 
       assert.equal(after.dependencies['@openwebclient/core'], '^0.1.0');
       assert.equal(after.dependencies['@openwebclient/ui-kit'], '^0.1.0');
       assert.equal(after.dependencies['@openwebclient/ui-player'], '^0.1.0');
-      assert.equal(after.dependencies['@openwebclient/ui-ecosystem'], '^0.1.0');
+      assert.equal(after.dependencies['@openwebclient/ui-live'], '^0.1.0');
       assert.ok(after.npmrc.includes(`@openwebclient:registry=${customRegistryUrl}`));
 
       // 4. Local-file offline mode and provenance helpers work cleanly
@@ -106,7 +113,7 @@ describe('Composer Integration with Published @openwebclient Component Packages 
 
       const provenance = buildComponentRegistryProvenance({ registryUrl: customRegistryUrl });
       assert.equal(provenance.scope, '@openwebclient');
-      assert.equal(provenance.packages.length, 14);
+      assert.equal(provenance.packages.length, COMPOSER_SPECS.length);
     } finally {
       await new Promise<void>((resolve) => { server.close(() => resolve()); });
       await fs.rm(tempPackagesDir, { recursive: true, force: true });

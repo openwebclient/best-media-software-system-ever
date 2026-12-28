@@ -1,4 +1,4 @@
-import { mockFactory } from 'shared-browser-client-components';
+import { mockFactory } from '@openwebclient/core';
 import type { TargetConfig } from '#types';
 
 export const mockTargetConfig = (args: Partial<TargetConfig> = {}): TargetConfig =>

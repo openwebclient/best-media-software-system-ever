@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord } from '#test-fixtures';
 import type { ComposerApp } from '#types';

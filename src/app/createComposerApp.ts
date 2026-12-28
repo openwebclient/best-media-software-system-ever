@@ -1,6 +1,8 @@
 import { createClientRouter, type CreateClientRouterOptions, type RouteDefinition } from '@build-once-spa/client-router';
 import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
-import { assertMediaBackendContract, createEventBus, createInMemoryBackendAdapter, type DeviceLifecycleHooks, type RuntimeGlobalLike, type TelemetryEnvelope } from 'shared-browser-client-components';
+import { assertMediaBackendContract, createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createEventBus, type TelemetryEnvelope } from '@openwebclient/core';
+import type { DeviceLifecycleHooks, RuntimeGlobalLike } from '@openwebclient/platform';
 import { ensureComposerComponentsForView, registerComponentGroup } from './lazyComponentGroups.ts';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';

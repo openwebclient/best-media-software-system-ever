@@ -1,5 +1,8 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
-import * as sbc from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createStreamingOttBackendAdapter } from '@openwebclient/backend-ott';
+import { runA11yAudit } from '@openwebclient/core';
+import { applyDeviceTargetPresentation, applyTheme, DEFAULT_THEME_ID } from '@openwebclient/ui-tokens';
 import { createHydratedJellyfinBackend } from './bootstrap/hydrateJellyfinAdapter.ts';
 import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
 import { createComposerApp } from './createComposerApp.ts';
@@ -46,8 +49,8 @@ export function createSelectedBackend(mode: string, serverUrl: string | null): C
       connection: saved && (!serverUrl || saved.serverUrl === serverUrl) ? saved : { serverUrl: serverUrl || 'http://localhost:8096' },
     });
   }
-  if (mode === 'ott-live') return sbc.createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' });
-  return sbc.createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
+  if (mode === 'ott-live') return createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' });
+  return createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
 }
 
 async function startWithMode(mode: string, serverOverride: string | null = null, announceKind?: 'target' | 'backend' | 'fallback', navigateTo?: string): Promise<void> {
@@ -78,7 +81,7 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
     pendingSsrState = null;
   }
 
-  const pres = sbc.applyDeviceTargetPresentation(app.deviceContext);
+  const pres = applyDeviceTargetPresentation(app.deviceContext);
   if (announceKind) {
     app.store.dispatch('NOTIFICATION/PUSH', {
       message: announceKind === 'fallback' ? 'Jellyfin offline; demo mode.'
@@ -103,7 +106,7 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
   if (new URLSearchParams(window.location.search).get('a11y') === '1') {
     const el = document.getElementById('openclient-a11y-report') ?? Object.assign(document.createElement('pre'), { id: 'openclient-a11y-report', hidden: true });
     if (!el.parentNode) document.body.appendChild(el);
-    el.textContent = JSON.stringify(sbc.runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true }));
+    el.textContent = JSON.stringify(runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true }));
   }
 }
 
@@ -122,7 +125,7 @@ async function bootstrapBrowserApp(): Promise<void> {
     injectedConfig: window.__OPENCLIENT_CONFIG__ ?? null, ssrBackendMode: pendingSsrState?.backendMode ?? null,
   });
 
-  sbc.applyTheme(sp.get('theme') || sbc.DEFAULT_THEME_ID);
+  applyTheme(sp.get('theme') || DEFAULT_THEME_ID);
   const reqTarget = sp.get('target');
   if (reqTarget && cachedTargetConfig) cachedTargetConfig = withTarget(cachedTargetConfig, reqTarget);
   else if (boot.uiMode === 'tv' && cachedTargetConfig?.targetId === 'desktop-web') cachedTargetConfig = withTarget(cachedTargetConfig, 'tizen');

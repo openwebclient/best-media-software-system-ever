@@ -1,4 +1,5 @@
-import type { HomeFeedResult, MediaItem, ReactiveStore } from 'shared-browser-client-components';
+import type { HomeFeedResult, MediaItem } from '@openwebclient/backend-contract';
+import type { ReactiveStore } from '@openwebclient/core';
 import type { ComposerState, LibraryRecord, TargetConfig } from '#types';
 import { isRecord } from '#utils';
 import { parseSsrLibraries, parseSsrRails, parseSsrTargetConfig, toSsrMediaItem } from './ssrStateParsers.ts';

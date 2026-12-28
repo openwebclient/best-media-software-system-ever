@@ -3,12 +3,11 @@ import { beforeEach, describe, it } from 'node:test';
 import {
   createDefaultClientState,
   createEventBus,
-  createPlaybackEngine,
   createReactiveStore,
   type EventBus,
-  type PlaybackEngine,
   type ReactiveStore,
-} from 'shared-browser-client-components';
+} from '@openwebclient/core';
+import { createPlaybackEngine, type PlaybackEngine } from '@openwebclient/media-core';
 import { selectStoreState } from '#selectors';
 import type { ComposerState } from '#types';
 import { createJellyfinPushPlugin } from '../createJellyfinPushPlugin.ts';

@@ -7,10 +7,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import {
-  createJellyfinBackendAdapter,
-  createServerRegistry,
-} from 'shared-browser-client-components';
+import { createServerRegistry } from '@openwebclient/backend-contract';
+import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");

@@ -1,4 +1,5 @@
-import type { MediaEpisode, SubtitleStyleOptions } from 'shared-browser-client-components';
+import type { MediaEpisode } from '@openwebclient/backend-contract';
+import type { SubtitleStyleOptions } from '@openwebclient/media-core';
 import { selectLibrariesFromStore, selectPlaybackState } from '#selectors';
 import type { ComposerApp } from '#types';
 import { hasPlayableSource } from '#utils';

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createCapabilityMap, createI18n } from 'shared-browser-client-components';
+import { createCapabilityMap } from '@openwebclient/backend-contract';
+import { createI18n } from '@openwebclient/core/i18n';
 import { buildNavItems } from '#app/navItems';
 import { renderPhotosView } from '../photosView.ts';
 import { createRouteTestHarness } from '../../../__tests__/routeTestHelper.ts';

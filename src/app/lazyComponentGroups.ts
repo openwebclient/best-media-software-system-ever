@@ -1,82 +1,58 @@
+import { createLazyComponentRegistry, type ComponentGroupEntry, type CustomElementsRegistryLike } from '@openwebclient/ui-kit/lazy-registry';
+
 /** Domain group keys supported by lazy composer Custom Element loaders. */
 export type ComponentGroupId = 'shell' | 'discovery' | 'account' | 'player' | 'ecosystem';
 
 /** Structural `CustomElementRegistry` subset accepted by lazy component loaders. */
-export interface ComposerCustomElementsRegistry {
-  get(name: string): CustomElementConstructor | undefined;
-  define(name: string, constructor: CustomElementConstructor): void;
-}
+export type ComposerCustomElementsRegistry = CustomElementsRegistryLike;
 
-type Entry = readonly [string, CustomElementConstructor];
 const GRP: ReadonlyArray<readonly [ComponentGroupId, string]> = [
-  ['discovery', ' home browse details search watchlist library libraries calendar lists history community '],
-  ['player', ' player open-media live-tv '],
-  ['ecosystem', ' live-tv comics music photos downloads admin wizard community syncplay live-countdown cast '],
-  ['account', ' profiles profile-customize settings auth plans servers error end-slate metadata migration soft-register tos force-update session-expired onboarding '],
+  ['discovery', 'home browse details search watchlist library libraries calendar lists history community'],
+  ['player', 'player open-media live-tv'],
+  ['ecosystem', 'live-tv comics music photos downloads admin wizard community syncplay live-countdown cast'],
+  ['account', 'profiles profile-customize settings auth plans servers error end-slate metadata migration soft-register tos force-update session-expired onboarding'],
 ];
 
-const isEl = (v: unknown): v is CustomElementConstructor => typeof v === 'function';
-
-async function loadEl(p: Promise<Record<string, unknown>>): Promise<ReadonlyArray<Entry>> {
-  const out: Entry[] = [];
-  for (const [k, v] of Object.entries(await p)) {
-    if (k.startsWith('Sbc') && isEl(v)) out.push([k.replace('DevTools', 'Devtools').replace('SyncPlay', 'Syncplay').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(), v]);
-  }
-  return out;
-}
+const loadEl = async (p: Promise<Record<string, unknown>>): Promise<ReadonlyArray<ComponentGroupEntry>> =>
+  Object.entries(await p).filter((kv): kv is [string, CustomElementConstructor] => kv[0].startsWith('Sbc') && typeof kv[1] === 'function')
+    .map(([k, v]) => [k.replace('SyncPlay', 'Syncplay').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(), v]);
 
 const cat = () => loadEl(import('@openwebclient/ui-catalog'));
-const LOADERS: Readonly<Record<ComponentGroupId, () => Promise<ReadonlyArray<Entry>>>> = {
-  shell: () => loadEl(import('@openwebclient/ui-kit')), discovery: cat, account: cat,
-  player: () => loadEl(import('@openwebclient/ui-player')), ecosystem: () => loadEl(import('@openwebclient/ui-ecosystem')),
-};
+const ply = () => loadEl(import('@openwebclient/ui-player'));
+const eco = (): Promise<ReadonlyArray<ComponentGroupEntry>> => Promise.all([
+  loadEl(import('@openwebclient/ui-live')),
+  loadEl(import('@openwebclient/ui-books')),
+  loadEl(import('@openwebclient/ui-music')),
+  loadEl(import('@openwebclient/ui-admin')),
+  cat(),
+  ply(),
+]).then((xs) => xs.flat());
 
-const pending = new WeakMap<ComposerCustomElementsRegistry, Map<ComponentGroupId, Promise<string[]>>>();
-const done = new WeakMap<ComposerCustomElementsRegistry, Set<ComponentGroupId>>();
-const defReg = (): ComposerCustomElementsRegistry | null => (typeof customElements < 'u' ? customElements : null);
+const viewGroups: Record<string, ComponentGroupId[]> = {};
+for (const [id, views] of GRP) for (const v of views.split(' ')) (viewGroups[v] ??= ['shell']).push(id);
+
+const registry = createLazyComponentRegistry<ComponentGroupId>({
+  loaders: { shell: () => loadEl(import('@openwebclient/ui-kit')), discovery: cat, account: cat, player: ply, ecosystem: eco },
+  viewGroups,
+  tagGroupMap: {},
+  defaultViewGroups: ['shell'],
+});
 
 /** Registers one domain group idempotently into `registry` using direct package chunk imports. */
-export async function registerComponentGroup(g: ComponentGroupId, reg: ComposerCustomElementsRegistry | null = defReg()): Promise<string[]> {
-  if (!reg || typeof reg.define !== 'function') return [];
-  let m = pending.get(reg);
-  if (!m) { m = new Map(); pending.set(reg, m); }
-  const hit = m.get(g);
-  if (hit) return hit;
-
-  const task = (async (): Promise<string[]> => {
-    const entries = await LOADERS[g]();
-    const tags: string[] = [];
-
-    for (const [t, c] of entries) if (!reg.get(t)) { reg.define(t, c); tags.push(t); }
-
-    let s = done.get(reg);
-    if (!s) { s = new Set(); done.set(reg, s); }
-    s.add(g);
-
-    return tags;
-  })().catch((e: unknown) => { m.delete(g); throw e; });
-
-  m.set(g, task);
-  return task;
-}
+export const registerComponentGroup = (g: ComponentGroupId, reg?: ComposerCustomElementsRegistry | null): Promise<string[]> =>
+  registry.registerComponentGroup(g, reg);
 
 /** Resolves the ordered component domain groups required to render `view`. */
-export const resolveComponentGroupsForView = (view: string): readonly ComponentGroupId[] => {
-  const out: ComponentGroupId[] = ['shell'];
-  for (const [id, views] of GRP) if (views.includes(` ${view} `)) out.push(id);
-  return out;
-};
+export const resolveComponentGroupsForView = (view: string): readonly ComponentGroupId[] => viewGroups[view] ?? ['shell'];
 
 /** Returns `true` when every component group required by `view` is registered in `registry`. */
-export function areComposerComponentsLoadedForView(view: string, reg: ComposerCustomElementsRegistry | null = defReg()): boolean {
-  const s = reg ? done.get(reg) : null;
-  return !reg || Boolean(s && resolveComponentGroupsForView(view).every((g) => s.has(g)));
-}
+export const areComposerComponentsLoadedForView = (view: string, reg?: ComposerCustomElementsRegistry | null): boolean =>
+  registry.areComponentsLoadedForView(view, reg);
 
 /** Ensures all Custom Element domain groups required by `view` are loaded and registered. */
-export const ensureComposerComponentsForView = async (view: string, reg: ComposerCustomElementsRegistry | null = defReg()): Promise<string[]> =>
-  (await Promise.all(resolveComponentGroupsForView(view).map((g) => registerComponentGroup(g, reg)))).flat();
+export const ensureComposerComponentsForView = (view: string, reg?: ComposerCustomElementsRegistry | null): Promise<string[]> =>
+  registry.ensureComponentsForView(view, reg);
 
 /** Ensures `<sbc-audio-mini-player>` is registered on demand once an audio queue track is active. */
-export const ensureAudioMiniPlayerRegistered = (reg: ComposerCustomElementsRegistry | null = defReg()): Promise<string[]> =>
-  registerComponentGroup('ecosystem', reg);
+export const ensureAudioMiniPlayerRegistered = (reg?: ComposerCustomElementsRegistry | null): Promise<string[]> =>
+  registry.registerComponentGroup('ecosystem', reg);

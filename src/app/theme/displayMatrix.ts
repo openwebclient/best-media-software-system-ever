@@ -128,7 +128,7 @@ export function bindContainerDisplayMatrix(
     rawController: inner,
     getCurrent: () => cur,
     refresh: () => sync(inner.refresh()),
-    setStrictBinding: (b) => (b ? applyInner(inner.setStrictBinding(b)) : sync(inner.setStrictBinding(b))),
+    setStrictBinding: (b) => { const r = inner.setStrictBinding(b); return b ? applyInner(r) : sync(r); },
     setOverrideMode: (m) => applyInner(inner.setOverrideMode(m)),
     setOverrideScale: (s) => applyInner(inner.setOverrideScale(s), s),
     setSimulation: (sim) => {

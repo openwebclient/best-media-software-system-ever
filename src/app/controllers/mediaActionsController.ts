@@ -1,4 +1,4 @@
-import type { I18nInstance, ReactiveStore, TelemetryPipeline } from 'shared-browser-client-components';
+import type { I18nInstance, ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
 import { selectIsItemInWatchlistFromStore, selectLiveTvFromStore } from '#selectors';
 import type { ComposedBackendAdapter, ComposerState } from '#types';
 import { createAccountAndPrivacyActions, type AccountAndPrivacyDeps } from './accountAndPrivacyActions.ts';

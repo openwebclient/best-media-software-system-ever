@@ -1,10 +1,7 @@
-import {
-  selectDeviceContext as selectBaseDeviceContext,
-  type DeviceStateLike,
-  type PlaybackEngine,
-  type ProfileRecord,
-  type ReactiveStore,
-} from 'shared-browser-client-components';
+import type { ProfileRecord } from '@openwebclient/backend-contract';
+import type { ReactiveStore } from '@openwebclient/core';
+import type { PlaybackEngine } from '@openwebclient/media-core';
+import { selectDeviceContext as selectBaseDeviceContext, type DeviceStateLike } from '@openwebclient/platform';
 import type { ComposerApp, ComposerState, LiveTvSlice } from '#types';
 
 type StoreReader = Pick<ReactiveStore<ComposerState>, 'getState'>;

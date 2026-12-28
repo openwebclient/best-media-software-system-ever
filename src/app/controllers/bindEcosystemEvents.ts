@@ -1,4 +1,4 @@
-import type { ProfileRecord } from 'shared-browser-client-components';
+import type { ProfileRecord } from '@openwebclient/backend-contract';
 import type { ComposerApp } from '#types';
 import { runFeedbackAction } from '../../components/actionFeedback.ts';
 import { bindJellyfinEvents } from './bindJellyfinEvents.ts';

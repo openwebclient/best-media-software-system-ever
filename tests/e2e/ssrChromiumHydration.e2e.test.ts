@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { findSystemChromeExecutable } from '@build-once-spa/deploy-cli';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
 import { createSsrHttpServer } from "#ssr";
 
 const execFileAsync = promisify(execFile);

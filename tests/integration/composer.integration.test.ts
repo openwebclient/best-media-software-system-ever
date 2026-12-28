@@ -9,11 +9,9 @@ import {
   buildDeployPlan,
   checkRepoQualityContract,
 } from '@build-once-spa/deploy-cli';
-import {
-  createInMemoryBackendAdapter,
-  createJellyfinBackendAdapter,
-  createStreamingOttBackendAdapter,
-} from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
+import { createStreamingOttBackendAdapter } from '@openwebclient/backend-ott';
 
 import { createMediaApp } from "#src/index";
 import { composeTargetRelease } from "#release/composeRelease";
@@ -47,7 +45,11 @@ describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packagin
   assert.equal('react' in allDeps, false);
   assert.equal('vue' in allDeps, false);
   // Industry-standard dependency hygiene: runtime packages in dependencies; IaC/bundler/CI/publish tools in devDependencies
-  assert.ok('shared-browser-client-components' in runtimeDeps);
+  assert.equal('shared-browser-client-components' in allDeps, false);
+  assert.ok('@openwebclient/core' in runtimeDeps);
+  assert.ok('@openwebclient/ui-kit' in runtimeDeps);
+  assert.ok('@openwebclient/ui-player' in runtimeDeps);
+  assert.ok('@openwebclient/ui-catalog' in runtimeDeps);
   assert.ok('@build-once-spa/runtime-base-path' in runtimeDeps);
   assert.equal('@build-once-spa/vite' in runtimeDeps, false);
   assert.equal('@build-once-spa/cdk-spa-preview' in runtimeDeps, false);

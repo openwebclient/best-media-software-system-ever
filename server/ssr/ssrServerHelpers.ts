@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { BuiltInThemeId } from 'shared-browser-client-components';
+import type { BuiltInThemeId } from '@openwebclient/core';
 
 /** Static file MIME content-type lookup table for the reference SSR HTTP server. */
 export const MIME_BY_EXT: Readonly<Record<string, string>> = Object.freeze({
