@@ -30,7 +30,7 @@ function mountConnect(el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
     const auth = pw ? `<form>${fld('Username', 'username', '', user)}${fld('Password', 'password', 'password')}<button class="jf-a"${busy ? ' disabled' : ''}>Sign In</button></form>` : `${row(`${bt('q', 'Generate Code', true)}${qc ? bt('p', 'Verify') : ''}`)}${qc ? `<div class="jf-k">${e(qc.code)}</div>` : ''}`;
     const hdr = `<b>Jellyfin</b><span>${sum.connected ? `${e(sum.serverName ?? '')} (${e(sum.username || 'User')}) ${bt('d', 'Disconnect')}` : 'Offline'}${modal ? ` ${bt('c', 'Close')}` : ''}</span>`;
     const body = `<section class="jf-c" role="${modal ? 'dialog' : 'region'}">${row(hdr, true)}${svs}${fld('Server URL', 'serverUrl', 'url', url)}${row(bt('t', 'Test'))}${row(`${bt('mp', 'Password', pw)}${bt('mq', 'Quick Connect', !pw)}`)}${auth}${status ? `<div role="status" class="${tone}">${e(status)}</div>` : ''}</section>`;
-    el.innerHTML = modal ? `<div class="jf-bd" data-op="c">${body}</div>` : body;
+    el.innerHTML = modal ? `<div class="jf-bd" data-op="b">${body}</div>` : body;
   };
 
   const say = (m: unknown, t = '', idle = false) => { if (idle) busy = false; status = sanitizeJellyfinDiagnostic(m instanceof Error ? m.message : String(m)); tone = t; draw(); };
@@ -76,13 +76,14 @@ function mountConnect(el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
 
   on('click', (ev) => {
     const t = typeof Element < 'u' && ev.target instanceof Element ? ev.target : null;
-    const op = t?.closest('[data-op]')?.getAttribute('data-op');
-    if (!op) return;
+    const hit = t?.closest('[data-op]');
+    const op = hit?.getAttribute('data-op');
+    if (!op || (op === 'b' && hit !== t)) return;
 
     if (op === 't') void withServer('...', async (_u, p) => say(p.message, 'jf-ok', true), true);
     else if (op === 'q') { stop(); void withServer('...', async (u) => { const r = await jf(u).auth.initiateQuickConnect(); qc = { code: r.code, secret: r.secret, url: u }; say(`Code ${r.code}`, '', true); sched(); }); }
     else if (op === 'p') void pollQc();
-    else if (op === 'c') { fire('close'); if (modal) el.remove?.(); }
+    else if (op === 'c' || op === 'b') { fire('close'); if (modal) el.remove?.(); }
     else if (op === 'd') { stop(); store.disconnect(); say('Offline'); fire('disconnect'); }
     else if (op[0] === 'm') { url = q('serverUrl').trim() || url; pw = op !== 'mq'; draw(); }
     else if (op[0] === 's') { const r = store.switchServer(op.slice(1)); if (r) { url = r.serverUrl; r.accessToken ? fire('complete', { connection: r }) : say(r.serverName); } }

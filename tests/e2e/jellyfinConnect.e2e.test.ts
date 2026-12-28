@@ -113,6 +113,14 @@ describe('Jellyfin Connect Headless Chromium E2E', () => {
       await cdp.evalJs(`document.querySelector('[data-action="open-jellyfin-connect"]').click()`);
 
       await waitFor(() => cdp!.evalJs(`Boolean(document.querySelector('openclient-jellyfin-connect [name=serverUrl]'))`), 'Lazy Connect modal');
+      for (const sel of ['[name=serverUrl]', '[name=username]', '[name=password]', 'section[role="dialog"]']) {
+        const stillOpen = await cdp.evalJs(`(() => {
+          const el = document.querySelector('openclient-jellyfin-connect ' + ${JSON.stringify(sel)});
+          el?.click();
+          return Boolean(document.querySelector('openclient-jellyfin-connect [name=serverUrl]'));
+        })()`);
+        assert.equal(stillOpen, true, `Expected Connect modal to stay open after clicking ${sel}`);
+      }
       await cdp.evalJs(`(() => {
         const c = document.querySelector('openclient-jellyfin-connect');
         c.querySelector('[name=serverUrl]').value = ${JSON.stringify(mockJf.baseUrl)};
@@ -125,7 +133,7 @@ describe('Jellyfin Connect Headless Chromium E2E', () => {
         const c = document.querySelector('openclient-jellyfin-connect');
         c.querySelector('[name=username]').value = 'alex';
         c.querySelector('[name=password]').value = 'demo';
-        c.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        c.querySelector('form button.jf-a').click();
       })()`);
 
       const deepText = `(function t(n){let s='';if(n.nodeType===3)return n.textContent||'';if(n.shadowRoot)s+=t(n.shadowRoot);for(const c of n.childNodes||[])s+=' '+t(c);return s;})(document.body)`;
@@ -163,6 +171,9 @@ describe('Jellyfin Connect Headless Chromium E2E', () => {
       await cdp.evalJs(`document.querySelector('openclient-jellyfin-connect [data-op="d"]').click()`);
 
       await waitFor(() => cdp!.evalJs(`!JSON.parse(localStorage.getItem('openclient:jellyfin-connection') || '{}').activeServerUrl`), 'Disconnect cleared active server');
+      await cdp.evalJs(`document.querySelector('openclient-jellyfin-connect .jf-bd')?.click()`);
+      const dismissedByBackdrop = await cdp.evalJs(`document.querySelector('openclient-jellyfin-connect') === null`);
+      assert.equal(dismissedByBackdrop, true, 'Clicking the modal backdrop directly should dismiss the dialog');
       assert.deepEqual(cdp.errors, []);
     } finally {
       cdp?.close();

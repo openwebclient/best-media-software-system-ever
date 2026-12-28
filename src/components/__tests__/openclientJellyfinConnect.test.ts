@@ -186,6 +186,15 @@ describe('OpenClientJellyfinConnect', () => {
       host.trigger('click', new MockDomNode('rhttps://nas.example.invalid'));
       assert.equal(store.getConnection(), null);
 
+      const backdrop = new MockDomNode('b');
+      const innerInput = new MockDomNode();
+      innerInput.parentNodeRef = backdrop;
+      host.trigger('click', innerInput);
+      assert.equal(host.removed, false, 'Clicking an inner modal element must not close via backdrop');
+
+      host.trigger('click', backdrop);
+      assert.equal(host.removed, true);
+      host.removed = false;
       host.trigger('click', new MockDomNode('c'));
       assert.equal(host.removed, true);
       assert.ok(host.events.some((e) => e.type === 'jellyfin-connect-close'));
