@@ -37,6 +37,11 @@ function readKeyTarget(event: Event) {
   };
 }
 
+/** Posts an offline media cache control message to the active service worker when available. */
+export const postSw = (type: string, url?: string | null): void => {
+  if (url && typeof navigator < 'u') navigator.serviceWorker?.controller?.postMessage?.({ type, url });
+};
+
 /** Pushes a user-visible toast notification through the composer reactive store. */
 export function pushNotification(app: Pick<ComposerApp, 'store'>, message: string): void {
   app.store.dispatch('NOTIFICATION/PUSH', { message });

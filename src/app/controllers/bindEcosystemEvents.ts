@@ -2,7 +2,7 @@ import type { ProfileRecord } from '@openwebclient/backend-contract';
 import type { ComposerApp } from '#types';
 import { createFeedbackRunner } from '../../components/actionFeedback.ts';
 import { bindJellyfinEvents } from './bindJellyfinEvents.ts';
-import { createBinderActions, type EventBinder } from './eventBinder.ts';
+import { createBinderActions, postSw, type EventBinder } from './eventBinder.ts';
 import { handleLiveCountdownAction, type LiveCountdownActionDetail } from './liveCountdownActions.ts';
 
 const AUDIO_METHODS: Readonly<Record<string, 'togglePlay' | 'next' | 'prev' | 'toggleShuffle' | 'cycleRepeat'>> = {
@@ -57,7 +57,12 @@ export function bindEcosystemEvents(app: ComposerApp, rootContainer: EventTarget
   }, true);
 
   on<{ action?: string; itemId?: string }>('sbc-download-action', (d) => {
-    if (d.action === 'remove' && d.itemId) { app.downloads.removeDownload(d.itemId); tr('downloads:remove', d); }
+    if (d.action === 'remove' && d.itemId) {
+      const url = app.downloads.list().find((x) => x.id === d.itemId)?.downloadUrl;
+      app.downloads.removeDownload(d.itemId);
+      postSw('REMOVE_OFFLINE_MEDIA', url);
+      tr('downloads:remove', d);
+    }
   }, true);
 
   on<{ action?: string; sessionId?: string; command?: string }>('sbc-cast-action', async (d) => {

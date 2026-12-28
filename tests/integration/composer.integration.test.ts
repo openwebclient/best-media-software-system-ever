@@ -60,6 +60,7 @@ describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packagin
   assert.ok('@build-once-spa/deploy-cli' in devDeps);
   assert.ok('@build-once-spa/npm-publisher' in devDeps);
   assert.ok('./legacy' in (pkg.exports || {}));
+  assert.ok('./package.json' in (pkg.exports || {}));
 
   const hostingMod: unknown = await import(
     pathToFileURL(path.join(REPO_ROOT, 'infra', 'createMediaHostingStack.mjs')).href

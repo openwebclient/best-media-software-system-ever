@@ -9,6 +9,7 @@ import { selectActiveProfile, selectStoreState } from '#selectors';
 import type { ComposerApp, ComposerState } from '#types';
 import { readOptString } from '#utils';
 import { bindViewEvents } from '../controllers/bindViewEvents.ts';
+import { bindMobileTouchGestures, lockPlaybackOrientation } from '../controllers/mobileTouchGestures.ts';
 import { bindContainerDisplayMatrix } from '../theme/displayMatrix.ts';
 import { createShellKeyHandler, pushNotification } from '../controllers/eventBinder.ts';
 import { createNotificationAutoDismiss } from './notificationAutoDismiss.ts';
@@ -114,6 +115,9 @@ export function mountMediaViews(
     if (tourSlot && mainEl && tourSlot.parentNode === viewHost) mainEl.insertBefore?.(tourSlot, viewHost);
 
     const mountedNewDom = renderActiveView({ app, view, route, state, viewHost, playerContext });
+    if (view === 'player' ? mountedNewDom && (app.deviceContext.supportsTouch || app.deviceContext.targetId === 'mobile-web') : lastRecordedRoute.startsWith('/player/')) {
+      void lockPlaybackOrientation(view === 'player' ? 'landscape' : 'unlock');
+    }
     repositionHomeTourSlot(view, viewHost, tourSlot);
     if (mediaGlossaryDict && mountedNewDom) bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true, hoverOpenDelayMs: 220, hoverCloseDelayMs: 140 });
 
@@ -137,6 +141,13 @@ export function mountMediaViews(
   ];
   for (const [el, ev, fn] of listeners) el?.addEventListener?.(ev, fn);
 
+  const unbindTouchGestures = bindMobileTouchGestures(
+    shellEl,
+    viewHost,
+    (open) => { if (navEl && /drawer|bar/.test(navEl.layout)) navEl[open ? 'openMenu' : 'closeMenu'](); },
+    (delta) => { if (playerContext.el) rootContainer.dispatchEvent?.(new CustomEvent('sbc-player-action', { detail: { command: delta < 0 ? 'seek-back' : 'seek-forward' } })); },
+    () => viewHost.getBoundingClientRect?.().width || 390,
+  );
   const unbindEvents = bindViewEvents(app, rootContainer, () => renderView(false));
   const unsubRouter = app.router.subscribe(() => renderView(false)), unsubStore = app.store.subscribe(() => renderView(true));
   renderView(false);
@@ -151,6 +162,6 @@ export function mountMediaViews(
     displayMatrix.cleanup();
     devTools.teardown();
 
-    for (const cleanup of [unbindModality, unbindEvents, unsubRouter, unsubStore]) cleanup?.();
+    for (const cleanup of [unbindModality, unbindTouchGestures, unbindEvents, unsubRouter, unsubStore]) cleanup?.();
   };
 }
