@@ -77,8 +77,8 @@ jobs:
       artifact-name: composer-dist-${{ github.sha }}
       dist-dir: dist
       channel-id: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
-      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.5.14
-      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.6.1
+      gov-cli: npx --yes @build-once-spa/governance@0.24.0
       verify-expect-selector: sbc-side-nav
     secrets:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
@@ -95,8 +95,8 @@ jobs:
       firebase-site-id: openwebclient-media
       dist-dir: dist
       channel-id: ${{ format('pr-{0}', github.event.pull_request.number) }}
-      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.5.14
-      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.6.1
+      gov-cli: npx --yes @build-once-spa/governance@0.24.0
     secrets:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
@@ -115,8 +115,8 @@ jobs:
       base-path: /best-media-software-system-ever/
       verify-live-url: https://openwebclient.github.io/best-media-software-system-ever/
       verify-expect-selector: sbc-side-nav
-      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.5.14
-      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      deploy-cli: npx --yes @build-once-spa/deploy-cli@0.6.1
+      gov-cli: npx --yes @build-once-spa/governance@0.24.0
     secrets:
       GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
       GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
@@ -140,7 +140,7 @@ jobs:
   pr-quality-and-changeset-gate:
     name: pr-quality-and-changeset-gate
     needs: [typecheck-and-lint, coverage-and-e2e-gate, deploy-firebase]
-    if: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+    if: ${{ always() && github.event_name == 'pull_request' && github.event.action != 'closed' && needs.typecheck-and-lint.result == 'success' && needs.coverage-and-e2e-gate.result == 'success' && (needs.deploy-firebase.result == 'success' || needs.deploy-firebase.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
