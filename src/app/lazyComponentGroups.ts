@@ -15,24 +15,33 @@ const GRP: ReadonlyArray<readonly [ComponentGroupId, string]> = [
 
 const loadEl = async (p: Promise<Record<string, unknown>>): Promise<ReadonlyArray<ComponentGroupEntry>> =>
   Object.entries(await p).filter((kv): kv is [string, CustomElementConstructor] => kv[0].startsWith('Sbc') && typeof kv[1] === 'function')
-    .map(([k, v]) => [k.replace('SyncPlay', 'Syncplay').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(), v]);
+    .map(([k, v]) => [k.replace('DevTools', 'Devtools').replace('SyncPlay', 'Syncplay').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(), v]);
 
+const loadAll = (...ps: Array<Promise<ReadonlyArray<ComponentGroupEntry>>>): Promise<ReadonlyArray<ComponentGroupEntry>> =>
+  Promise.all(ps).then((xs) => xs.flat());
+const kit = () => loadEl(import('@openwebclient/ui-kit'));
+const chr = () => loadEl(import('@openwebclient/ui-chrome'));
 const cat = () => loadEl(import('@openwebclient/ui-catalog'));
 const ply = () => loadEl(import('@openwebclient/ui-player'));
-const eco = (): Promise<ReadonlyArray<ComponentGroupEntry>> => Promise.all([
-  loadEl(import('@openwebclient/ui-live')),
-  loadEl(import('@openwebclient/ui-books')),
-  loadEl(import('@openwebclient/ui-music')),
-  loadEl(import('@openwebclient/ui-admin')),
-  cat(),
-  ply(),
-]).then((xs) => xs.flat());
 
 const viewGroups: Record<string, ComponentGroupId[]> = {};
 for (const [id, views] of GRP) for (const v of views.split(' ')) (viewGroups[v] ??= ['shell']).push(id);
 
 const registry = createLazyComponentRegistry<ComponentGroupId>({
-  loaders: { shell: () => loadEl(import('@openwebclient/ui-kit')), discovery: cat, account: cat, player: ply, ecosystem: eco },
+  loaders: {
+    shell: () => loadAll(kit(), chr()),
+    discovery: cat,
+    account: cat,
+    player: ply,
+    ecosystem: () => loadAll(
+      loadEl(import('@openwebclient/ui-live')),
+      loadEl(import('@openwebclient/ui-books')),
+      loadEl(import('@openwebclient/ui-music')),
+      loadEl(import('@openwebclient/ui-admin')),
+      cat(),
+      ply(),
+    ),
+  },
   viewGroups,
   tagGroupMap: {},
   defaultViewGroups: ['shell'],

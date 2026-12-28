@@ -109,7 +109,7 @@
     "@openwebclient/client-env-config": "^0.1.2",
     "@openwebclient/core": "^0.1.14",
     "@openwebclient/data-types": "^0.1.0",
-    "@openwebclient/media-core": "^0.1.11",
+    "@openwebclient/media-core": "^0.1.12",
     "@openwebclient/media-shaka": "^0.1.14",
     "@openwebclient/platform": "^0.1.12",
     "@openwebclient/ui-admin": "^0.1.0",
