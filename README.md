@@ -202,11 +202,17 @@ Only browser runtime packages (`@build-once-spa/runtime-base-path`, `shared-brow
 ## Connecting to a Live Local Jellyfin Server
 
 ```bash
+# Option 1 (Hosted HTTPS App -> HTTP-only LAN Jellyfin via openclient-bridge):
+npx @openwebclient/middleware --target http://<lan-jellyfin-host>:8096 --port 8787
+# Enter http://127.0.0.1:8787 (or click "Use Bridge") in Settings -> Connect Jellyfin
+
+# Option 2 (Local Docker + Edge Dev):
 docker compose -f docker-compose.jellyfin.yml up -d
 JELLYFIN_LIVE_URL=http://localhost:8096 npm run test:jellyfin-live
 npm run build && npm run dev:edge
-# Open http://127.0.0.1:4173/?backend=jellyfin-live&server=http://localhost:8096
 ```
+
+For cross-device HTTPS via Cloudflare Tunnel, Tailscale Serve, or Caddy, see the [Local-to-Hosted Jellyfin Migration Guide](./docs/how-to/jellyfin-local-to-hosted-migration.md).
 
 ---
 

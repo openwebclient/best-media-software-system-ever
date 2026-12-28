@@ -1,8 +1,11 @@
 import { pickStrings } from '#utils';
 import { mountEl, type ViewRendererContext } from '../../components/index.ts';
 
-/** Renders the `/servers` multi-server connection switcher view. */
+/** Renders the `/servers` multi-server connection switcher and Connect Jellyfin Server view. */
 export function renderServersView({ app, viewHost }: ViewRendererContext): void {
+  void import('../../components/openclientJellyfinConnect.ts').then((m) => m.registerJellyfinConnectElement());
+  viewHost.appendChild(document.createElement('openclient-jellyfin-connect'));
+
   const saved = app.serverRegistry.listServers();
   const fl = (f?: string): 'ott' | 'jellyfin' => (f === 'ott' ? 'ott' : 'jellyfin');
   mountEl(viewHost, 'sbc-server-switcher', {

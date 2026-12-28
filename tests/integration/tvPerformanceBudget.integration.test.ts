@@ -28,7 +28,7 @@ async function collectExternalSpecifiers(): Promise<string[]> {
       if (entry.isDirectory()) { await scanDir(full); continue; }
       if (!entry.name.endsWith('.js')) continue;
       const src = await fs.readFile(full, 'utf8');
-      for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"]([^./#][^'"]+)['"]/g)) {
+      for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"`]([^./#][^'"`]+)['"`]/g)) {
         const spec = m[1];
         if (spec && depNames.some((dep) => spec === dep || spec.startsWith(`${dep}/`))) externals.add(spec);
       }

@@ -103,16 +103,13 @@ export function bindJellyfinEvents(app: ComposerApp, rootContainer: EventTarget,
   on<{ action?: string; id?: string; title?: string; overview?: string; collectionName?: string; item?: unknown }>('sbc-metadata-action', async (d) => {
     tr('metadata:action', d);
     const action = d.action || 'save';
-    const itemId = readOptString(d.item, 'id') ?? d.id;
-    const title = readOptString(d.item, 'title') ?? d.title;
-    const overview = readOptString(d.item, 'overview') ?? d.overview;
-    const collectionName = readOptString(d.item, 'collectionName') ?? d.collectionName;
+    const pick = (k: string) => readOptString(d.item, k) ?? readOptString(d, k);
+    const itemId = pick('id'), title = pick('title'), overview = pick('overview'), collectionName = pick('collectionName');
 
-    const target: FeedbackButtonSpec = action === 'identify'
-      ? { tag: 'sbc-metadata-editor', selector: 'button[data-action="identify"]' }
-      : action === 'refresh-images'
-        ? { tag: 'sbc-metadata-editor', selector: 'button[data-action="refresh-images"]' }
-        : { tag: 'sbc-metadata-editor', selector: 'button[type="submit"]' };
+    const target: FeedbackButtonSpec = {
+      tag: 'sbc-metadata-editor',
+      selector: action === 'identify' || action === 'refresh-images' ? `button[data-action="${action}"]` : 'button[type="submit"]',
+    };
     const busyLabel = action === 'save' ? 'Saving…' : action === 'identify' ? 'Identifying…' : action === 'refresh-images' ? 'Refreshing images…' : 'Working…';
 
     await runFeedbackAction({

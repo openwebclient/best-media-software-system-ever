@@ -74,6 +74,8 @@ export interface DisplayMatrixController {
 export interface MountMediaViewsOptions {
   onSwitchBackend?: ((nextMode: string) => void) | null;
   onSwitchTarget?: ((nextTargetId: string) => void) | null;
+  onConnectJellyfin?: (() => void | Promise<void>) | null;
+  onDisconnectJellyfin?: (() => void | Promise<void>) | null;
   windowRef?: Pick<Window, 'addEventListener' | 'removeEventListener'> | null;
 }
 

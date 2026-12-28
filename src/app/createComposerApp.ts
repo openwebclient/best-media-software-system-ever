@@ -1,11 +1,10 @@
 import { createClientRouter, type CreateClientRouterOptions, type RouteDefinition } from '@build-once-spa/client-router';
 import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
 import { assertMediaBackendContract, createEventBus, createInMemoryBackendAdapter, type DeviceLifecycleHooks, type RuntimeGlobalLike, type TelemetryEnvelope } from 'shared-browser-client-components';
-import { registerComponentGroup } from '@openwebclient/all/lazy-registry';
+import { ensureComposerComponentsForView, registerComponentGroup } from './lazyComponentGroups.ts';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
-import { ensureComposerComponentsForView } from './lazyComponentGroups.ts';
 import { APP_ROUTE_METADATA } from './routeTable.ts';
 import { resolveNotificationAutoDismissMs } from './shell/notificationAutoDismiss.ts';
 import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';

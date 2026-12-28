@@ -3,50 +3,26 @@ import type { RouteState } from '@build-once-spa/client-router';
 import {
   SHELL_LAYOUT_MODE_OPTIONS,
   handleShellNavUtilityAction,
-  resolveSideNavBinding,
   syncShellDisplayLayout as syncUiKitShellDisplayLayout,
   type DevToolsLayoutControl,
   type SbcSideNav,
-  type ShellContainerElementLike,
 } from '@openwebclient/ui-kit';
 import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
 import type { ComposerApp, ComposerState, DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from '#types';
 
-export { resolveSideNavBinding, SHELL_LAYOUT_MODE_OPTIONS };
-
-const COMPOSER_MODE_TUPLES: ReadonlyArray<readonly [DisplayLayoutMode | 'auto', string]> = [
-  ['auto', 'Auto (Matrix)'], ['mobile-compact', 'Mobile Compact'], ['tablet-split', 'Tablet Split'],
-  ['desktop-standard', 'Desktop Standard'], ['desktop-wide', 'Desktop Wide'], ['tv-compact', 'TV Compact'], ['tv-10ft', 'TV 10ft'],
-];
+const isComposerMode = (
+  opt: { readonly id: string; readonly label: string },
+): opt is { readonly id: DisplayLayoutMode | 'auto'; readonly label: string } => opt.id !== 'mobile-landscape';
 
 /** Selectable Display Matrix modes surfaced inside the DevTools drawer, derived from `@openwebclient/ui-kit`. */
 export const COMPOSER_LAYOUT_MODES: ReadonlyArray<{ readonly id: DisplayLayoutMode | 'auto'; readonly label: string }> = Object.freeze(
-  COMPOSER_MODE_TUPLES.map(([id, fallback]) => ({ id, label: SHELL_LAYOUT_MODE_OPTIONS.find((opt) => opt.id === id)?.label ?? fallback })),
+  SHELL_LAYOUT_MODE_OPTIONS.filter(isComposerMode),
 );
-
-function createShellContainerProxy(shellEl: HTMLElement): ShellContainerElementLike {
-  return {
-    style: {
-      set maxWidth(value: string) { shellEl.style?.setProperty?.('max-width', value); },
-      get maxWidth() { return shellEl.style?.maxWidth ?? ''; },
-      set marginInline(value: string) { shellEl.style?.setProperty?.('margin-inline', value); },
-      get marginInline() { return shellEl.style?.marginInline ?? ''; },
-      removeProperty: (prop: string) => { shellEl.style?.removeProperty?.(prop); },
-    },
-    setAttribute: (name: string, value: string) => { shellEl.setAttribute?.(name, value); },
-    removeAttribute: (name: string) => { shellEl.removeAttribute?.(name); },
-  };
-}
 
 /** Projects resolved Display Matrix layout chrome and dogfood container bounds onto shell & nav. */
 export function syncShellDisplayLayout(shellEl: HTMLElement, navEl: SbcSideNav | null, l: ResolvedDisplayLayout): void {
-  syncUiKitShellDisplayLayout(createShellContainerProxy(shellEl), navEl, {
-    navChrome: l.navChrome,
-    strictBinding: l.strictBinding,
-    overrideSource: l.overrideSource,
-    isOverridden: l.isOverridden,
-    containerWidth: l.width,
-  });
+  const el = shellEl.style ? shellEl : { style: { maxWidth: '', marginInline: '', removeProperty() {} }, setAttribute() {}, removeAttribute() {} };
+  syncUiKitShellDisplayLayout(el, navEl, { ...l, containerWidth: l.width });
 }
 
 /** Builds the `DevToolsLayoutControl` snapshot from the active Display Matrix controller. */
@@ -67,13 +43,7 @@ export const readThemeMode = (docEl: HTMLElement | null): 'dark' | 'light' =>
 export function applyComposerDisplayTheme(docEl: HTMLElement | null, mode: 'dark' | 'light', persist = false): void {
   docEl?.setAttribute?.('data-theme', mode);
   if (docEl?.style) docEl.style.colorScheme = mode;
-
-  if (persist) {
-    try { localStorage.setItem(sbc.DEFAULT_DISPLAY_THEME_STORAGE_KEY, mode); } catch (err: unknown) {
-      console.debug?.(err);
-    }
-    sbc.applyDisplayTheme(mode, sbc.DEFAULT_DISPLAY_THEME_STORAGE_KEY);
-  }
+  if (persist) sbc.applyDisplayTheme(mode, sbc.DEFAULT_DISPLAY_THEME_STORAGE_KEY);
   sbc.applyTheme(sbc.getActiveTheme().id, undefined, docEl);
 }
 

@@ -90,12 +90,12 @@ describe('Composer Integration with Published @openwebclient Component Packages 
       assert.equal(after.dependencies['@openwebclient/core'], '^0.1.0');
       assert.equal(after.dependencies['@openwebclient/ui-kit'], '^0.1.0');
       assert.equal(after.dependencies['@openwebclient/ui-player'], '^0.1.0');
-      assert.equal(after.dependencies['@openwebclient/all'], '^0.1.0');
+      assert.equal(after.dependencies['@openwebclient/ui-ecosystem'], '^0.1.0');
       assert.ok(after.npmrc.includes(`@openwebclient:registry=${customRegistryUrl}`));
 
       // 4. Local-file offline mode and provenance helpers work cleanly
       const localMode = await resolveComposerComponentRegistry({ mode: 'local-file' });
-      assert.ok(localMode.dependencies['@openwebclient/all']?.startsWith('file:'));
+      assert.ok(localMode.dependencies['@openwebclient/ui-player']?.startsWith('file:'));
 
       const npmrc = renderComposerNpmrc({
         registryUrl: 'https://npm.pkg.github.com',

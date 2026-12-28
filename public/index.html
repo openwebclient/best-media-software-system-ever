@@ -169,6 +169,17 @@
       .bmsse-panel-header h1 { margin: 0 0 .25rem; font-family: var(--sbc-font-display, system-ui, sans-serif); font-size: 1.42rem; font-weight: 900; letter-spacing: -.02em; color: var(--sbc-text); }
       .bmsse-panel-header p { margin: 0; color: var(--sbc-text-muted); font-size: .9rem; }
       .bmsse-empty-card { background: var(--sbc-surface); border: 1px dashed var(--sbc-border-strong); border-radius: var(--sbc-radius-md, 14px); padding: 2rem; text-align: center; color: var(--sbc-text-secondary); }
+      .jf-bd { position: fixed; inset: 0; z-index: 90; background: rgba(4, 6, 12, 0.76); display: grid; place-items: center; padding: 1rem; overflow-y: auto; }
+      .jf-c { background: var(--sbc-surface, #14161d); color: var(--sbc-text, #f5f7fa); border: 1px solid var(--sbc-border-strong); border-radius: 14px; padding: 1rem; display: grid; gap: 0.75rem; width: min(540px, 100%); text-align: start; }
+      .jf-c form { display: grid; gap: 0.5rem; }
+      .jf-c input { width: 100%; min-height: 40px; padding: 0.45rem 0.75rem; border-radius: 8px; border: 1px solid var(--sbc-border-strong); background: var(--sbc-surface-deep, #0c0e14); color: var(--sbc-text, #f5f7fa); }
+      .jf-c button, .jf-p { min-height: 40px; padding: 0.45rem 0.85rem; border-radius: 999px; border: 1px solid var(--sbc-border-strong); background: var(--sbc-surface-alt, #1c202b); color: var(--sbc-text, #f5f7fa); font-weight: 700; cursor: pointer; }
+      .jf-c button.jf-a, .jf-p.jf-a { background: var(--sbc-primary, #e50914); border-color: transparent; color: #fff; }
+      .jf-k { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.25em; font-family: ui-monospace, monospace; }
+      .jf-r { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .jf-sb { justify-content: space-between; }
+      .jf-ok { color: #4ade80; }
+      .jf-err { color: #fca5a5; }
       .bmsse-filter-row, .bmsse-comic-picker {
         display: flex;
         flex-wrap: wrap;

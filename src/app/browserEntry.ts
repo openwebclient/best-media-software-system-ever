@@ -1,10 +1,12 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import * as sbc from 'shared-browser-client-components';
+import { createHydratedJellyfinBackend } from './bootstrap/hydrateJellyfinAdapter.ts';
 import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
 import { createComposerApp } from './createComposerApp.ts';
 import { ensureComposerComponentsForView } from './lazyComponentGroups.ts';
 import { loadViewRenderer } from './lazyRouteLoaders.ts';
 import { APP_ROUTE_METADATA } from './routeTable.ts';
+import { jellyfinConnectionStore } from '../shared/state/jellyfinConnectionStore.ts';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
 import type { ComposedBackendAdapter, TargetConfig } from '#types';
 import { isRecord, pickStrings, readOptString } from '#utils';
@@ -22,7 +24,7 @@ let activeMode = 'jellyfin', activeServerOverride: string | null = null;
 
 export function parseTargetConfigPayload(raw: unknown): TargetConfig {
   const targetId = readOptString(raw, 'targetId');
-  if (!isRecord(raw) || !targetId) throw new TypeError('Invalid target manifest JSON: missing targetId.');
+  if (!isRecord(raw) || !targetId) throw new TypeError('missing targetId');
   const featureFlags = isRecord(raw['featureFlags']) ? raw['featureFlags'] : undefined;
   return {
     targetId,
@@ -38,31 +40,39 @@ export function withTarget(base: TargetConfig, targetId: string): TargetConfig {
 }
 
 export function createSelectedBackend(mode: string, serverUrl: string | null): ComposedBackendAdapter {
-  if (mode === 'jellyfin-live') return sbc.createJellyfinBackendAdapter({ serverUrl: serverUrl || 'http://localhost:8096' });
+  if (mode === 'jellyfin-live') {
+    const saved = jellyfinConnectionStore.getConnection();
+    return createHydratedJellyfinBackend({
+      connection: saved && (!serverUrl || saved.serverUrl === serverUrl) ? saved : { serverUrl: serverUrl || 'http://localhost:8096' },
+    });
+  }
   if (mode === 'ott-live') return sbc.createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' });
   return sbc.createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
 }
 
-async function startWithMode(mode: string, serverOverride: string | null = null, announceKind?: 'target' | 'backend'): Promise<void> {
+async function startWithMode(mode: string, serverOverride: string | null = null, announceKind?: 'target' | 'backend' | 'fallback', navigateTo?: string): Promise<void> {
   unmountViews?.(); stopApp?.();
-  if (!cachedTargetConfig) return;
+  const targetConfig = cachedTargetConfig;
+  if (!targetConfig) return;
 
   activeMode = mode; activeServerOverride = serverOverride;
   const app = createComposerApp({
-    targetConfig: cachedTargetConfig,
-    routes: APP_ROUTE_METADATA,
-    backend: createSelectedBackend(mode, serverOverride),
+    targetConfig, routes: APP_ROUTE_METADATA, backend: createSelectedBackend(mode, serverOverride),
     notificationAutoDismissMs: resolveNotificationAutoDismissMs(window.__OPENCLIENT_CONFIG__?.notificationAutoDismissMs),
   });
-  stopApp = (await app.boot()).stop;
 
+  try {
+    stopApp = (await app.boot()).stop;
+  } catch (err: unknown) {
+    if (mode === 'jellyfin-live') return startWithMode('jellyfin', null, 'fallback', navigateTo);
+    throw err;
+  }
+
+  if (navigateTo) app.router.navigate(navigateTo);
   const initialView = app.router.getCurrent().matched?.view || 'home';
-  await Promise.all([
-    loadViewRenderer(initialView),
-    ensureComposerComponentsForView(initialView),
-  ]);
+  await Promise.all([loadViewRenderer(initialView), ensureComposerComponentsForView(initialView)]);
 
-  if (pendingSsrState?.backendMode === mode) {
+  if (pendingSsrState?.backendMode === activeMode) {
     applySsrInitialState(app.store, pendingSsrState);
     if (document.documentElement) document.documentElement.dataset['ssrHydrated'] = '1';
     pendingSsrState = null;
@@ -71,7 +81,9 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
   const pres = sbc.applyDeviceTargetPresentation(app.deviceContext);
   if (announceKind) {
     app.store.dispatch('NOTIFICATION/PUSH', {
-      message: announceKind === 'target' ? `Device target: ${pres.summary}` : `Switched source: ${mode === 'ott' ? 'Streaming OTT' : 'Jellyfin Server'}`,
+      message: announceKind === 'fallback' ? 'Jellyfin offline; demo mode.'
+        : announceKind === 'target' ? `Device target: ${pres.summary}`
+          : `Switched source: ${activeMode === 'ott' ? 'Streaming OTT' : 'Jellyfin Server'}`,
     });
   }
 
@@ -80,6 +92,11 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
     unmountViews = mountMediaViews(app, root, {
       onSwitchBackend: (m) => { void startWithMode(m, null, 'backend'); },
       onSwitchTarget: (t) => { if (!cachedTargetConfig) return; cachedTargetConfig = withTarget(cachedTargetConfig, t); void startWithMode(activeMode, activeServerOverride, 'target'); },
+      onConnectJellyfin: () => {
+        const c = jellyfinConnectionStore.getConnection();
+        if (c) void startWithMode('jellyfin-live', c.serverUrl, 'backend', app.router.getCurrent().path !== '/' ? '/' : undefined);
+      },
+      onDisconnectJellyfin: () => { void startWithMode('jellyfin', null, 'backend'); },
     });
   }
 
@@ -94,30 +111,29 @@ async function bootstrapBrowserApp(): Promise<void> {
   pendingSsrState = readSsrInitialState();
   if (pendingSsrState?.targetConfig) cachedTargetConfig = pendingSsrState.targetConfig;
   else {
-    const targetUrl = resolveStaticAssetUrl('/release-target.json');
-    const res = await fetch(targetUrl);
-    if (!res.ok) throw new Error(`Failed to load target manifest from ${targetUrl} (${res.status})`);
+    const res = await fetch(resolveStaticAssetUrl('/release-target.json'));
+    if (!res.ok) throw new Error(`Target manifest HTTP ${res.status}`);
     cachedTargetConfig = parseTargetConfigPayload(await res.json());
   }
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const bootConfig = resolveRuntimeBootConfig({
+  const sp = new URLSearchParams(window.location.search);
+  const boot = resolveRuntimeBootConfig({
     search: window.location.search, origin: window.location.origin,
     injectedConfig: window.__OPENCLIENT_CONFIG__ ?? null, ssrBackendMode: pendingSsrState?.backendMode ?? null,
   });
 
-  sbc.applyTheme(urlParams.get('theme') || sbc.DEFAULT_THEME_ID);
-  const requestedTarget = urlParams.get('target');
-  if (requestedTarget && cachedTargetConfig) cachedTargetConfig = withTarget(cachedTargetConfig, requestedTarget);
-  else if (bootConfig.uiMode === 'tv' && cachedTargetConfig?.targetId === 'desktop-web') cachedTargetConfig = withTarget(cachedTargetConfig, 'tizen');
+  sbc.applyTheme(sp.get('theme') || sbc.DEFAULT_THEME_ID);
+  const reqTarget = sp.get('target');
+  if (reqTarget && cachedTargetConfig) cachedTargetConfig = withTarget(cachedTargetConfig, reqTarget);
+  else if (boot.uiMode === 'tv' && cachedTargetConfig?.targetId === 'desktop-web') cachedTargetConfig = withTarget(cachedTargetConfig, 'tizen');
 
-  await startWithMode(bootConfig.mode, bootConfig.serverUrl);
+  const saved = !sp.get('backend') && !boot.serverUrl ? jellyfinConnectionStore.getConnection() : null;
+  await startWithMode(saved ? 'jellyfin-live' : boot.mode, saved?.serverUrl ?? boot.serverUrl);
 }
 
 /** Runs browser bootstrap when the DOM is available, surfacing failures in the root mount. */
 export function runBrowserEntry(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-
   bootstrapBrowserApp().catch((err: unknown) => {
     const root = document.getElementById('app');
     if (root) root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
