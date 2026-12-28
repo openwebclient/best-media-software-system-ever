@@ -139,6 +139,11 @@ describe('OpenClientJellyfinConnect', () => {
       host.trigger('click', new MockDomNode('t'));
       await flush();
       assert.ok(el.innerHTML.includes('Mixed Content'));
+      assert.ok(el.innerHTML.includes('npx @openwebclient/middleware'));
+      assert.ok(el.innerHTML.includes('data-op="l"'));
+
+      host.trigger('click', new MockDomNode('l'));
+      assert.ok(el.innerHTML.includes('http://127.0.0.1:8787'));
 
       // Valid HTTPS probe succeeds
       host.values.set('serverUrl', 'https://nas.example.invalid');

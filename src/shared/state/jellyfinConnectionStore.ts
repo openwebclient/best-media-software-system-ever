@@ -93,19 +93,19 @@ export function createJellyfinConnectionStore(options: { readonly storage?: Pick
 /** Probes `/System/Info/Public` on a Jellyfin bridge URL with Mixed-Content, CORS/PNA, and latency diagnostics. */
 export async function probeJellyfinServer(
   rawUrl: string,
-  options: { readonly fetchImpl?: typeof fetch | null; readonly pageProtocol?: string; readonly timeoutMs?: number } = {},
+  options: { readonly fetchImpl?: typeof fetch | null; readonly pageProtocol?: string | undefined; readonly timeoutMs?: number } = {},
 ): Promise<JellyfinServerProbeResult> {
   const t0 = Date.now(), dt = () => Math.max(1, Date.now() - t0);
   const fail = (errorCode: NonNullable<JellyfinServerProbeResult['errorCode']>, message: string, serverUrl = ''): JellyfinServerProbeResult => ({ ok: false, serverUrl, latencyMs: serverUrl ? dt() : 0, errorCode, message });
   let url = '';
   try { url = normalizeJellyfinServerUrl(rawUrl); } catch (e: unknown) { return fail('INVALID_URL', e instanceof Error ? e.message : 'Bad URL'); }
 
-  const u = new URL(url), proto = options.pageProtocol ?? (typeof window < 'u' ? window.location?.protocol : undefined);
-  if (proto === 'https:' && u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) return fail('MIXED_CONTENT', 'Mixed Content: use HTTPS', url);
+  const u = new URL(url), proto = options.pageProtocol ?? globalThis.location?.protocol;
+  if (proto === 'https:' && u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) return fail('MIXED_CONTENT', 'Mixed Content: npx @openwebclient/middleware', url);
   const fetchFn = options.fetchImpl ?? (typeof fetch < 'u' ? fetch : null);
   if (!fetchFn) return fail('CORS_OR_PNA_BLOCKED', 'No fetch', url);
 
-  const ms = options.timeoutMs ?? 8000, sig = typeof AbortSignal < 'u' && AbortSignal.timeout ? AbortSignal.timeout(ms) : undefined;
+  const ms = options.timeoutMs ?? 8000, sig = typeof AbortSignal < 'u' ? AbortSignal.timeout?.(ms) : undefined;
   try {
     const res = await fetchFn(`${url}/System/Info/Public`, sig ? { signal: sig } : undefined);
     if (!res.ok) return fail('HTTP_ERROR', `HTTP ${res.status}`, url);
@@ -113,7 +113,7 @@ export async function probeJellyfinServer(
     return { ok: true, serverUrl: url, serverName, latencyMs, ...(version ? { version } : {}), message: `${serverName}${version ? ` v${version}` : ''} (${latencyMs}ms)` };
   } catch (err: unknown) {
     const isE = err instanceof Error;
-    if (isE && (err.name === 'AbortError' || err.name === 'TimeoutError')) return fail('TIMEOUT', `Timeout ${ms}ms`, url);
+    if (isE && /Abort|Timeout/.test(err.name)) return fail('TIMEOUT', `Timeout ${ms}ms`, url);
     return fail('CORS_OR_PNA_BLOCKED', `${proto === 'https:' ? 'CORS/PNA' : 'Offline'}: ${sanitizeJellyfinDiagnostic(isE ? err.message : String(err))}`, url);
   }
 }

@@ -22,13 +22,7 @@ export const COMPOSER_LAYOUT_MODES: ReadonlyArray<{ readonly id: DisplayLayoutMo
 /** Projects resolved Display Matrix layout chrome and dogfood container bounds onto shell & nav. */
 export function syncShellDisplayLayout(shellEl: HTMLElement, navEl: SbcSideNav | null, l: ResolvedDisplayLayout): void {
   const el = shellEl.style ? shellEl : { style: { maxWidth: '', marginInline: '', removeProperty() {} }, setAttribute() {}, removeAttribute() {} };
-  syncUiKitShellDisplayLayout(el, navEl, {
-    navChrome: l.navChrome,
-    strictBinding: l.strictBinding,
-    overrideSource: l.overrideSource,
-    isOverridden: l.isOverridden,
-    containerWidth: l.width,
-  });
+  syncUiKitShellDisplayLayout(el, navEl, { ...l, containerWidth: l.width });
 }
 
 /** Builds the `DevToolsLayoutControl` snapshot from the active Display Matrix controller. */

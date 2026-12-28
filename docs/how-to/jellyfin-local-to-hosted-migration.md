@@ -43,15 +43,27 @@
 
 ## Path 1 — `$0/mo` Hosted Client + Local Jellyfin Over HTTPS
 
-Browsers block an HTTPS client from calling a plain HTTP LAN Jellyfin server (Mixed Content). Wrap port `8096` in a free TLS tunnel:
+Browsers block an HTTPS client from calling a plain HTTP LAN Jellyfin server (Mixed Content) and require Chrome Private Network Access (`Access-Control-Allow-Private-Network: true`) plus rewritten HLS/DASH/WebSocket URLs:
+
+### Option 0 — Same-Machine Loopback Bridge (`openclient-bridge`, Zero TLS Setup)
+
+Run the zero-dependency bridge locally, then enter **`http://127.0.0.1:8787`** (or click **Use Bridge** in **Settings → Connect Jellyfin**):
 
 ```bash
-# Option A: Public quick HTTPS tunnel (works on any browser or Smart TV)
+npx @openwebclient/middleware --target http://<lan-jellyfin-host>:8096 --port 8787
+```
+
+### Options A & B — All-Device HTTPS Tunnel Fronting `openclient-bridge`
+
+Run `openclient-bridge` on `:8787` for CORS/PNA, byte-range video, manifest rewriting, and `/socket` WebSockets, then wrap `:8787` in free TLS:
+
+```bash
+# Option A: Public quick HTTPS tunnel (works on any browser, phone, or Smart TV)
 brew install cloudflared
-cloudflared tunnel --url http://localhost:8096
+cloudflared tunnel --url http://localhost:8787
 
 # Option B: Private-only HTTPS (accessible solely to your own Tailscale devices)
-tailscale serve --bg 8096
+tailscale serve --bg 8787
 ```
 
 Then open your hosted client with `?backend=jellyfin-live&server=https://<your-https-url>` (append `&ui=tv` for 10-foot Smart TV mode).
