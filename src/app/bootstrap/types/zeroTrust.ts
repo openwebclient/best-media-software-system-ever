@@ -1,19 +1,13 @@
-import type { BexUiGateState } from '../bexGateMapper.ts';
 import type {
+  PlaybackAuthorizationResult as BasePlaybackAuthorizationResult,
   SecurityPlaneApproveRequest,
   SecurityPlaneClient,
   SecurityPlaneEnvelope,
   SecurityPlanePlaybackRequest,
-} from '../createSecurityPlaneClient.ts';
+  ZeroTrustSession,
+} from '@openwebclient/app-kit/security';
 
-/** Active zero-trust token pair and rotating refresh family state. */
-export interface ZeroTrustSession {
-  readonly accessToken: string;
-  readonly refreshToken: string;
-  readonly familyId: string;
-  readonly generation: number;
-  readonly expiresInSec: number;
-}
+export type { ZeroTrustSession };
 
 /** RFC 8628 Smart TV QR activation challenge returned by `/v1/device-auth/start`. */
 export interface DeviceActivationChallenge {
@@ -40,21 +34,9 @@ export interface RefreshSessionResult {
 }
 
 /** Server-signed playback authorization result and optional `BEX-*` UI gate. */
-export interface PlaybackAuthorizationResult {
-  readonly authorized: boolean;
-  readonly statusCode: number;
-  readonly leaseId?: string;
-  readonly signedManifestUrl?: string;
-  readonly playbackToken?: string;
-  readonly drmLicenseToken?: string;
-  /** Provider-agnostic signed CDN edge cookies for gated media segments. */
-  readonly edgeSignedCookies?: Readonly<Record<string, string>>;
-  /** @deprecated Prefer `edgeSignedCookies` (retained for backwards compatibility). */
-  readonly cloudfrontCookies?: Readonly<Record<string, string>>;
-  readonly gate?: BexUiGateState;
+export interface PlaybackAuthorizationResult extends BasePlaybackAuthorizationResult {
   readonly replayRevoked?: boolean;
   readonly transient?: boolean;
-  readonly message: string;
 }
 
 /** Structured lifecycle event emitted by the zero-trust session controller. */

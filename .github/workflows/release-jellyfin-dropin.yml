@@ -1,4 +1,4 @@
-name: Release Jellyfin Drop-In Bundle
+name: Release Drop-In
 
 on:
   push:
@@ -25,8 +25,17 @@ jobs:
           node-version-file: '.nvmrc'
           cache: 'npm'
 
-      - name: Install dependencies & verify strict TypeScript
-        run: npm ci && npm run typecheck
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Strict TypeScript check
+        run: npm run typecheck
+
+      - name: Run unit & integration suite
+        run: npm run test:run
 
       - name: Package Jellyfin same-origin drop-in bundle & SHA-256 checksum
         run: npm run package:jellyfin-dropin:run

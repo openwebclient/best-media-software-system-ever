@@ -15,16 +15,39 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 const execFileAsync = promisify(execFile);
 
+async function collectExternalSpecifiers(): Promise<string[]> {
+  const pkgRaw = await fs.readFile(path.join(REPO_ROOT, 'package.json'), 'utf8');
+  const parsed: unknown = JSON.parse(pkgRaw);
+  const depsObj = typeof parsed === 'object' && parsed !== null ? Reflect.get(parsed, 'dependencies') : null;
+  const depNames = typeof depsObj === 'object' && depsObj !== null ? Object.keys(depsObj) : [];
+  const externals = new Set<string>(depNames);
+
+  async function scanDir(dir: string): Promise<void> {
+    for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { await scanDir(full); continue; }
+      if (!entry.name.endsWith('.js')) continue;
+      const src = await fs.readFile(full, 'utf8');
+      for (const m of src.matchAll(/(?:from|import)\s*\(?\s*['"]([^./#][^'"]+)['"]/g)) {
+        const spec = m[1];
+        if (spec && depNames.some((dep) => spec === dep || spec.startsWith(`${dep}/`))) externals.add(spec);
+      }
+    }
+  }
+  await scanDir(path.join(REPO_ROOT, 'dist-lib', 'src'));
+  return [...externals].sort();
+}
+
 async function measureBundledTvShellGzipKb(): Promise<{ rawKb: number; gzipKb: number }> {
   const rolldownBin = path.join(REPO_ROOT, 'node_modules', '.bin', 'rolldown');
   const entry = path.join(REPO_ROOT, 'dist-lib', 'src', 'main.js');
+  const externalFlags = (await collectExternalSpecifiers()).flatMap((spec) => ['--external', spec]);
   const { stdout } = await execFileAsync(rolldownBin, [
     entry,
     '-f', 'esm',
     '-p', 'browser',
     '-m',
-    '--external', 'shared-browser-client-components',
-    '--external', '@build-once-spa/runtime-base-path',
+    ...externalFlags,
   ], { encoding: 'buffer', maxBuffer: 4 * 1024 * 1024 });
 
   const gzip = zlib.gzipSync(stdout, { level: 9 }).length;

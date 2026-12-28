@@ -25,6 +25,11 @@ describe('composeTargetRelease unit tests', () => {
       assert.equal(res.manifest.commitSha, '1234abcd5678ef00');
       const files = await fs.readdir(tmpDir);
       assert.ok(files.includes('index.html'));
+      const html = await fs.readFile(path.join(tmpDir, 'index.html'), 'utf8');
+      assert.match(html, /id="build-once-app-shell-css"/);
+      assert.match(html, /class="build-once-boot-shell"\s+data-boot-shell/);
+      assert.match(html, /animation-delay:\s*180ms/);
+      assert.equal(/Loading OpenClient Media\.\.\./i.test(html), false);
       assert.ok(files.includes('version.json'));
       assert.ok(files.includes('sw.js'));
       assert.ok(files.includes('browserEntry.js'));

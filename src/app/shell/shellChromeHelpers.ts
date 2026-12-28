@@ -1,29 +1,52 @@
 import * as sbc from 'shared-browser-client-components';
 import type { RouteState } from '@build-once-spa/client-router';
-import type { DevToolsLayoutControl, SbcSideNav } from 'shared-browser-client-components';
+import {
+  SHELL_LAYOUT_MODE_OPTIONS,
+  handleShellNavUtilityAction,
+  resolveSideNavBinding,
+  syncShellDisplayLayout as syncUiKitShellDisplayLayout,
+  type DevToolsLayoutControl,
+  type SbcSideNav,
+  type ShellContainerElementLike,
+} from '@openwebclient/ui-kit';
 import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
-import type { ComposerApp, ComposerState } from '#types';
-import type { DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from "#types";
+import type { ComposerApp, ComposerState, DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from '#types';
 
-/** Selectable Display Matrix modes surfaced inside the DevTools drawer. */
-export const COMPOSER_LAYOUT_MODES: ReadonlyArray<{ readonly id: DisplayLayoutMode | 'auto'; readonly label: string }> = Object.freeze([
-  { id: 'auto', label: 'Auto (Matrix)' }, { id: 'mobile-compact', label: 'Mobile Compact' },
-  { id: 'tablet-split', label: 'Tablet Split' }, { id: 'desktop-standard', label: 'Desktop Standard' },
-  { id: 'desktop-wide', label: 'Desktop Wide' }, { id: 'tv-compact', label: 'TV Compact' }, { id: 'tv-10ft', label: 'TV 10ft' },
-]);
+export { resolveSideNavBinding, SHELL_LAYOUT_MODE_OPTIONS };
+
+const COMPOSER_MODE_TUPLES: ReadonlyArray<readonly [DisplayLayoutMode | 'auto', string]> = [
+  ['auto', 'Auto (Matrix)'], ['mobile-compact', 'Mobile Compact'], ['tablet-split', 'Tablet Split'],
+  ['desktop-standard', 'Desktop Standard'], ['desktop-wide', 'Desktop Wide'], ['tv-compact', 'TV Compact'], ['tv-10ft', 'TV 10ft'],
+];
+
+/** Selectable Display Matrix modes surfaced inside the DevTools drawer, derived from `@openwebclient/ui-kit`. */
+export const COMPOSER_LAYOUT_MODES: ReadonlyArray<{ readonly id: DisplayLayoutMode | 'auto'; readonly label: string }> = Object.freeze(
+  COMPOSER_MODE_TUPLES.map(([id, fallback]) => ({ id, label: SHELL_LAYOUT_MODE_OPTIONS.find((opt) => opt.id === id)?.label ?? fallback })),
+);
+
+function createShellContainerProxy(shellEl: HTMLElement): ShellContainerElementLike {
+  return {
+    style: {
+      set maxWidth(value: string) { shellEl.style?.setProperty?.('max-width', value); },
+      get maxWidth() { return shellEl.style?.maxWidth ?? ''; },
+      set marginInline(value: string) { shellEl.style?.setProperty?.('margin-inline', value); },
+      get marginInline() { return shellEl.style?.marginInline ?? ''; },
+      removeProperty: (prop: string) => { shellEl.style?.removeProperty?.(prop); },
+    },
+    setAttribute: (name: string, value: string) => { shellEl.setAttribute?.(name, value); },
+    removeAttribute: (name: string) => { shellEl.removeAttribute?.(name); },
+  };
+}
 
 /** Projects resolved Display Matrix layout chrome and dogfood container bounds onto shell & nav. */
 export function syncShellDisplayLayout(shellEl: HTMLElement, navEl: SbcSideNav | null, l: ResolvedDisplayLayout): void {
-  shellEl.setAttribute?.('data-nav-layout', l.sideNavLayout);
-  if (navEl) { navEl.layout = l.sideNavLayout; navEl.setAttribute?.('layout', l.sideNavLayout); navEl.collapsible = l.sideNavLayout === 'drawer'; }
-
-  const active = !l.strictBinding && l.isOverridden && l.width > 0;
-  for (const [k, v] of [['max-width', `${l.width}px`], ['margin-inline', 'auto']] as const) {
-    if (active) shellEl.style?.setProperty?.(k, v);
-    else shellEl.style?.removeProperty?.(k);
-  }
-  if (active) shellEl.setAttribute?.('data-dogfood-preview', 'true');
-  else shellEl.removeAttribute?.('data-dogfood-preview');
+  syncUiKitShellDisplayLayout(createShellContainerProxy(shellEl), navEl, {
+    navChrome: l.navChrome,
+    strictBinding: l.strictBinding,
+    overrideSource: l.overrideSource,
+    isOverridden: l.isOverridden,
+    containerWidth: l.width,
+  });
 }
 
 /** Builds the `DevToolsLayoutControl` snapshot from the active Display Matrix controller. */
@@ -71,17 +94,13 @@ export function handleNavUtilityAction(
   action: string | undefined,
   deps: { docEl: HTMLElement | null; layoutInspectorEl: { open: boolean } | null; devTools: { isOpen(): boolean; close(): void; toggle(): void }; tourEl: { completeStep?(id: string): void } | null; renderView: () => void },
 ): void {
-  if (action === 'toggle-theme') {
-    applyComposerDisplayTheme(deps.docEl, readThemeMode(deps.docEl) === 'light' ? 'dark' : 'light', true);
-  } else if (action === 'toggle-inspector' && deps.layoutInspectorEl) {
-    if (deps.devTools.isOpen()) deps.devTools.close();
-    deps.layoutInspectorEl.open = !deps.layoutInspectorEl.open;
-    deps.tourEl?.completeStep?.('inspector');
-  } else if (action === 'toggle-devtools') {
-    if (deps.layoutInspectorEl?.open) deps.layoutInspectorEl.open = false;
-    deps.devTools.toggle();
-  } else return;
-  deps.renderView();
+  handleShellNavUtilityAction(action, {
+    toggleTheme: () => applyComposerDisplayTheme(deps.docEl, readThemeMode(deps.docEl) === 'light' ? 'dark' : 'light', true),
+    layoutInspectorEl: deps.layoutInspectorEl,
+    devTools: deps.devTools,
+    onInspectorOpen: () => deps.tourEl?.completeStep?.('inspector'),
+    renderView: deps.renderView,
+  });
 }
 
 const PRIMARY_NAV_SECTIONS = new Set(['/', '/browse', '/libraries', '/live-tv', '/comics', '/watchlist', '/open-media', '/search', '/settings']);

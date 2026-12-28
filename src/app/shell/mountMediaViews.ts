@@ -1,7 +1,7 @@
 import * as sbc from 'shared-browser-client-components';
 import type { SbcSearchView } from 'shared-browser-client-components';
 import { buildNavItems } from '#app/routes';
-import { selectActiveProfile, selectAudioQueueState, selectStoreState } from '#selectors';
+import { selectActiveProfile, selectStoreState } from '#selectors';
 import type { ComposerApp, ComposerState } from '#types';
 import { readOptString } from '#utils';
 import { bindViewEvents } from '../controllers/bindViewEvents.ts';
@@ -9,10 +9,13 @@ import { bindContainerDisplayMatrix } from '../theme/displayMatrix.ts';
 import { createShellKeyHandler, pushNotification } from '../controllers/eventBinder.ts';
 import { createNotificationAutoDismiss } from './notificationAutoDismiss.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
-import { createComposerOpsSignals, queryComposerShellRefs } from './mountShellHelpers.ts';
+import { createComposerOpsSignals, queryComposerShellRefs, syncAudioMiniPlayerBar } from './mountShellHelpers.ts';
 import { renderActiveView, teardownHostVideos, teardownPlayerContext } from './renderActiveView.ts';
 import { mountMediaSurfaceChrome, renderMediaShellHtml } from './renderMediaShellHtml.ts';
-import { applyComposerDisplayTheme, buildComposerLayoutControl, COMPOSER_LAYOUT_MODES, handleNavUtilityAction, isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout } from './shellChromeHelpers.ts';
+import {
+  applyComposerDisplayTheme, buildComposerLayoutControl, COMPOSER_LAYOUT_MODES, handleNavUtilityAction,
+  isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout,
+} from './shellChromeHelpers.ts';
 import type { MountMediaViewsOptions, PlayerMountContext } from '#types';
 
 export type { MountMediaViewsOptions } from '#types';
@@ -49,16 +52,11 @@ export function mountMediaViews(
   const unbindModality = typeof doc?.addEventListener === 'function'
     ? sbc.bindInputModalityDom({ targetDocument: doc, inputManager: app.inputManager, eventBus: app.eventBus })
     : null;
-  const notificationAutoDismiss = createNotificationAutoDismiss({
-    ms: app.notificationAutoDismissMs,
-    dismiss: (id) => { app.store.dispatch('NOTIFICATION/DISMISS', id); },
-  });
+  const notificationAutoDismiss = createNotificationAutoDismiss({ ms: app.notificationAutoDismissMs, dismiss: (id) => { app.store.dispatch('NOTIFICATION/DISMISS', id); } });
   const getMem = () => ({ ...sbc.getComponentMemoryStats(), ...sbc.getDefaultViewportReclaimer().getStats() });
   const opsSignals = createComposerOpsSignals(APP_ID, app, rootContainer);
 
-  const syncUtilityState = (): void => {
-    if (navEl) navEl.utilityState = { enabled: true, themeMode: readThemeMode(docEl), inspectorOpen: Boolean(layoutInspectorEl?.open), devToolsOpen: devTools.isOpen() };
-  };
+  const syncUtilityState = (): void => { if (navEl) navEl.utilityState = { enabled: true, themeMode: readThemeMode(docEl), inspectorOpen: Boolean(layoutInspectorEl?.open), devToolsOpen: devTools.isOpen() }; };
   const setLayout = (fn: () => void): void => { fn(); renderView(); };
 
   const devTools = mountDevToolsAndAutomation(app, rootContainer, {
@@ -108,7 +106,7 @@ export function mountMediaViews(
     mainEl?.setAttribute?.('data-active-view', view);
     if (refs.notifsEl) refs.notifsEl.notifications = state.notifications;
     notificationAutoDismiss.sync(state.notifications);
-    if (refs.audioBar) refs.audioBar.queueState = selectAudioQueueState(app.audioQueue);
+    syncAudioMiniPlayerBar(refs.audioBar, app.audioQueue);
     if (tourSlot && mainEl && tourSlot.parentNode === viewHost) mainEl.insertBefore?.(tourSlot, viewHost);
 
     const mountedNewDom = renderActiveView({ app, view, route, state, viewHost, playerContext });
@@ -131,8 +129,8 @@ export function mountMediaViews(
     [rootContainer, 'sbc-layout-inspector-change', () => { syncShellDisplayLayout(shellEl, navEl, displayMatrix.refresh()); tourEl?.completeStep?.('inspector'); syncUtilityState(); devTools.sync(); }],
     [rootContainer, 'sbc-layout-inspector-toggle', syncUtilityState],
   ];
-
   for (const [el, ev, fn] of listeners) el?.addEventListener?.(ev, fn);
+
   const unbindEvents = bindViewEvents(app, rootContainer, () => renderView(false));
   const unsubRouter = app.router.subscribe(() => renderView(false)), unsubStore = app.store.subscribe(() => renderView(true));
   renderView(false);
@@ -140,16 +138,13 @@ export function mountMediaViews(
   return () => {
     notificationAutoDismiss.destroy();
     for (const [el, ev, fn] of listeners) el?.removeEventListener?.(ev, fn);
+
     teardownPlayerContext(playerContext, app);
     teardownHostVideos(viewHost);
-
     opsSignals.destroy();
     displayMatrix.cleanup();
     devTools.teardown();
 
-    unbindModality?.();
-    unbindEvents();
-    unsubRouter();
-    unsubStore();
+    for (const cleanup of [unbindModality, unbindEvents, unsubRouter, unsubStore]) cleanup?.();
   };
 }

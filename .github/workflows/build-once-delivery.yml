@@ -1,4 +1,4 @@
-name: Build-Once SPA Verify & Multi-Target Delivery
+name: CI & Deploy
 
 on:
   push:
@@ -54,9 +54,7 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
-      - name: Strict TypeScript emit
-        run: npm run typecheck
-      - name: Build legacy, all 7 targets, and desktop dist once
+      - name: Build lib, legacy, all 7 targets, and desktop dist once
         run: npm run build:ci
       - name: Upload immutable build-once desktop bundle artifact
         uses: actions/upload-artifact@v4
