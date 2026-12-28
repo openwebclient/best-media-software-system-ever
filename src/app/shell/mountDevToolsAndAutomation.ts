@@ -1,5 +1,6 @@
-import * as sbc from 'shared-browser-client-components';
-import type { DevToolsLayoutControl, SbcDevToolsOverlay } from 'shared-browser-client-components';
+import { installAutomationBridge } from '@openwebclient/platform';
+import type { DevToolsLayoutControl, SbcDevToolsOverlay } from '@openwebclient/ui-chrome';
+import * as tok from '@openwebclient/ui-tokens';
 import { selectPlaybackState } from '#selectors';
 import type { ComposerApp } from '#types';
 import { readOptString } from '#utils';
@@ -56,9 +57,9 @@ export function mountDevToolsAndAutomation(
     const toOpts = (xs: ReadonlyArray<{ id: string; label: string }>) => xs.map(({ id, label }) => ({ id, label }));
     overlay.snapshot = {
       targetId: app.deviceContext.targetId,
-      ...(opts.onSelectTarget ? { targetOptions: toOpts(sbc.DEVICE_TARGET_OPTIONS) } : {}),
-      themeId: sbc.getActiveTheme().id,
-      ...(opts.onSelectTheme ? { themeOptions: toOpts(sbc.listThemePresets()) } : {}),
+      ...(opts.onSelectTarget ? { targetOptions: toOpts(tok.DEVICE_TARGET_OPTIONS) } : {}),
+      themeId: tok.getActiveTheme().id,
+      ...(opts.onSelectTheme ? { themeOptions: toOpts(tok.listThemePresets()) } : {}),
       backendId: app.backend.id, backendFlavor: app.backend.flavor ?? 'jellyfin',
       ...(opts.onSelectBackend ? { backendOptions: BACKEND_OPTIONS } : {}),
       ...(capabilitySummary !== undefined ? { capabilitySummary } : {}),
@@ -84,7 +85,7 @@ export function mountDevToolsAndAutomation(
   onDt<{ mode?: string }>('layout-mode', (d) => { if (typeof d?.mode === 'string') opts.onSelectLayoutMode?.(d.mode); });
   onDt<{ scale01?: number }>('layout-scale', (d) => { if (typeof d?.scale01 === 'number') opts.onSelectLayoutScale?.(d.scale01); });
 
-  const automation = sbc.installAutomationBridge({
+  const automation = installAutomationBridge({
     target: {
       getRoute: () => app.router.getCurrent().path, getFocusedId: () => app.inputManager.getFocusedId(),
       getPlaybackMetrics: () => ({ status: selectPlaybackState(app.playback).status }),

@@ -1,4 +1,5 @@
-import type { PlaybackEngine, ReactiveStore, TelemetryPipeline } from 'shared-browser-client-components';
+import type { ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
+import type { PlaybackEngine } from '@openwebclient/media-core';
 import { selectPlaybackState, selectStoreState } from '#selectors';
 import type { ComposerState, PlayerRouteHydrationResult } from '#types';
 import { isRecord } from '#utils';

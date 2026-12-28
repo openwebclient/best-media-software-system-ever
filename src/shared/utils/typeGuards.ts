@@ -1,5 +1,6 @@
+import type { PlaybackInfoResult } from '@openwebclient/backend-contract';
 import { isRecord } from '@openwebclient/core';
-import type { PlaybackInfoResult, PlaybackState } from 'shared-browser-client-components';
+import type { PlaybackState } from '@openwebclient/media-core';
 
 export {
   isRecord,

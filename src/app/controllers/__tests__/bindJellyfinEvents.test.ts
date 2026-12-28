@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
 import { selectCatalogFromStore, selectStoreState } from '#selectors';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, requireHeroId } from '#test-fixtures';
@@ -58,6 +58,7 @@ describe('bindJellyfinEvents', () => {
           listUsers: async () => [],
           listScheduledTasks: async () => [],
           runScheduledTask: async (taskId) => { taskRan = true; return { started: true, taskId }; },
+          stopScheduledTask: async (taskId) => ({ stopped: true, taskId }),
           listApiKeys: async () => [],
           createApiKey: async (appName) => { keyCreated = true; return { created: true, appName }; },
           revokeApiKey: async (key) => { keyRevoked = true; return { revoked: true, key }; },

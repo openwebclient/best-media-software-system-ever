@@ -1,11 +1,10 @@
+import type { HomeFeedResult, MediaItem } from '@openwebclient/backend-contract';
 import {
   createThemeManager,
-  renderSsrDocument,
   type BuiltInThemeId,
-  type HomeFeedResult,
-  type MediaItem,
   type SeoMetadataInput,
-} from 'shared-browser-client-components';
+} from '@openwebclient/core';
+import { renderSsrDocument } from '@openwebclient/core/ssr';
 import type { ComposedBackendAdapter, LibraryRecord, TargetConfig } from '../../src/shared/types/index.ts';
 import type { SsrInitialStatePayload } from '../../src/shared/state/ssrHydration.ts';
 import {

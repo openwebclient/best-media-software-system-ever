@@ -1,4 +1,4 @@
-import type { ContentDetailsItem, ContentEpisodeLike } from 'shared-browser-client-components';
+import type { ContentDetailsItem, ContentEpisodeLike } from '@openwebclient/ui-catalog';
 import { toCatalogCard } from './catalogHelpers.ts';
 
 type ContentDetailsKind = NonNullable<ContentDetailsItem['contentKind']>;
@@ -19,7 +19,7 @@ function inferDetailsKind(raw: ContentDetailsItem): ContentDetailsKind {
   const id = String(raw.id ?? '');
   const libId = String(raw['libraryId'] ?? '');
   if (kind.includes('AUDIO') || kind.includes('MUSIC') || libId === 'lib-music') return 'audio';
-  if (Boolean(raw['isLive']) || /LIVE|CHANNEL|BROADCAST/.test(kind)) return 'live';
+  if (raw['isLive'] || /LIVE|CHANNEL|BROADCAST/.test(kind)) return 'live';
 
   const hasSeasons = Array.isArray(raw.seasons) && raw.seasons.length > 0;
   const hasEpisodes = Array.isArray(raw.episodes) && raw.episodes.length > 0;
@@ -36,7 +36,7 @@ const nonEmpty = <T>(xs: readonly T[] | undefined, fb: readonly T[]): readonly T
 
 function formatDurationLabel(entry: Record<string, unknown>): string | undefined {
   if (typeof entry['durationLabel'] === 'string' && entry['durationLabel']) return entry['durationLabel'];
-  if (Boolean(entry['isLive'])) return 'LIVE';
+  if (entry['isLive']) return 'LIVE';
   if (typeof entry['durationSec'] === 'number' && entry['durationSec'] > 0) {
     return `${Math.max(1, Math.round(entry['durationSec'] / 60))}m`;
   }

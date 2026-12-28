@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createClientRouter } from '@build-once-spa/client-router';
-import { createEventBus } from 'shared-browser-client-components';
+import { createEventBus } from '@openwebclient/core';
 import { createTargetConfigFixture } from '#test-fixtures';
 import { APP_ROUTES } from '../../routes.ts';
 import { initDeviceInfo, initRuntimeBasePath } from '../initDeviceInfo.ts';

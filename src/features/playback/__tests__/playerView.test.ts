@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter, type SbcVideoPlayer } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import type { SbcVideoPlayer } from '@openwebclient/ui-player';
 import { createMediaApp } from '#app/createMediaApp';
 import { selectPlaybackState } from '#selectors';
 import { createTargetConfigFixture, isRecord } from '#test-fixtures';

@@ -1,10 +1,9 @@
-import * as sbc from 'shared-browser-client-components';
+import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
+import { BaseElement, emitComponentEvent, escapeHtml, readElementValue } from '@openwebclient/ui-kit';
 import {
   jellyfinConnectionStore, normalizeJellyfinServerUrl, probeJellyfinServer, sanitizeJellyfinDiagnostic,
   type JellyfinConnectionStore, type JellyfinServerProbeResult,
 } from '../shared/state/index.ts';
-
-const { BaseElement, emitComponentEvent, escapeHtml, readElementValue } = sbc;
 
 /** Custom Element tag name for the lazy-loaded Jellyfin connection dialog/panel. */
 export const OPENCLIENT_JELLYFIN_CONNECT_TAG = 'openclient-jellyfin-connect';
@@ -22,7 +21,7 @@ function mountConnect(el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
 
   const stop = () => { if (timer !== null) { clearTimeout(timer); timer = null; } };
   const fire = (n: string, d: Record<string, unknown> = {}) => emitComponentEvent(el, `jellyfin-connect-${n}`, d);
-  const jf = (u: string) => sbc.createJellyfinBackendAdapter({ serverUrl: u, ...fOpt });
+  const jf = (u: string) => createJellyfinBackendAdapter({ serverUrl: u, ...fOpt });
 
   const draw = () => {
     const sum = store.getRedactedSummary(), e = escapeHtml;
@@ -53,7 +52,7 @@ function mountConnect(el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
     } catch (e: unknown) { say(e); }
   };
 
-  const sched = () => { timer = setTimeout(() => { void pollQc(); }, 2500); };
+  const sched = () => { timer = setTimeout(() => void pollQc(), 2500); };
   const pollQc = async () => {
     const c = qc;
     if (!c) return;

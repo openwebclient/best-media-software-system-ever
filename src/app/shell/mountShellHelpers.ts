@@ -1,13 +1,12 @@
-import * as sbc from 'shared-browser-client-components';
+import { createOpsSignalsClient } from '@openwebclient/core';
 import type {
-  SbcAudioMiniPlayer,
   SbcDevToolsOverlay,
   SbcGuidedTour,
   SbcLayoutInspector,
-  SbcNotificationCenter,
   SbcPersonaLens,
-  SbcSideNav,
-} from 'shared-browser-client-components';
+} from '@openwebclient/ui-chrome';
+import type { SbcNotificationCenter, SbcSideNav } from '@openwebclient/ui-kit';
+import type { SbcAudioMiniPlayer } from '@openwebclient/ui-music';
 import { selectAudioQueueState } from '#selectors';
 import type { ComposerApp } from '#types';
 import { ensureAudioMiniPlayerRegistered } from '../lazyComponentGroups.ts';
@@ -59,7 +58,7 @@ export function createComposerOpsSignals(
   const sig = rootContainer.ownerDocument?.querySelector?.('meta[name="ops-signals-url"]')?.getAttribute('content')?.trim();
   const isHttps = typeof window !== 'undefined' && window.location?.protocol === 'https:';
 
-  return sbc.createOpsSignalsClient({
+  return createOpsSignalsClient({
     app: appId,
     targetId: app.deviceContext.targetId,
     endpointUrl: isHttps && sig ? sig : null,

@@ -3,10 +3,8 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import type { Duplex } from 'node:stream';
 import { describe, it } from 'node:test';
-import {
-  createEventBus,
-  createJellyfinBackendAdapter,
-} from 'shared-browser-client-components';
+import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
+import { createEventBus } from '@openwebclient/core';
 import {
   createJassubSubtitleEngine,
   createSeriesPreferencesStore,

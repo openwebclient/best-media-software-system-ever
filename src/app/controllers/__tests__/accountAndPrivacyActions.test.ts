@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import {
-  createInMemoryBackendAdapter,
-  type TelemetryEnvelope,
-} from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import type { TelemetryEnvelope } from '@openwebclient/core';
 import type { ComposerApp } from "#types";
 import {
   assertRecord,

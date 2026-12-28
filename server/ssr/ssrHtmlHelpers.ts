@@ -1,4 +1,5 @@
-import type { MediaItem, SeoMetadataInput } from 'shared-browser-client-components';
+import type { MediaItem } from '@openwebclient/backend-contract';
+import type { SeoMetadataInput } from '@openwebclient/core';
 import { APP_ROUTES } from '../../src/app/routes.ts';
 
 /** Human-readable section titles mapped to static SSR route paths for SEO and shell headings. */
@@ -100,7 +101,7 @@ export function injectBrowserImportMap(html: string): string {
   const snippet = [
     '  <link rel="icon" href="data:," />',
     '  <script type="importmap">',
-    '    {"imports":{"@build-once-spa/runtime-base-path":"./vendor/runtime-base-path/index.js","shared-browser-client-components":"./vendor/shared-browser-client-components/index.js"}}',
+    '    {"imports":{"@build-once-spa/runtime-base-path":"./vendor/runtime-base-path/index.js","@openwebclient/core":"./vendor/openwebclient-core/index.js"}}',
     '  </script>',
   ].join('\n');
   return html.replace('</head>', `${snippet}\n</head>`);

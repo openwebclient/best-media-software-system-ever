@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter, type SbcDevToolsOverlay } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import type { SbcDevToolsOverlay } from '@openwebclient/ui-chrome/devtools';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord } from '#test-fixtures';
 import { mountDevToolsAndAutomation } from '../mountDevToolsAndAutomation.ts';

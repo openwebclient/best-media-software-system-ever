@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import {
-  createAdBreakManager,
-  createDefaultClientState,
-  createEventBus,
-  createInMemoryBackendAdapter,
-  type PlaybackInfoResult,
-} from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter, type PlaybackInfoResult } from '@openwebclient/backend-contract';
+import { createDefaultClientState, createEventBus } from '@openwebclient/core';
+import { createAdBreakManager } from '@openwebclient/media-core';
 import { createMediaApp } from '#app/createMediaApp';
 import { assertRecord, createTargetConfigFixture } from '#test-fixtures';
 import type { ComposerState } from '#types';

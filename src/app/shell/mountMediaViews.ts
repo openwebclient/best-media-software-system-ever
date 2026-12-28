@@ -1,5 +1,9 @@
-import * as sbc from 'shared-browser-client-components';
-import type { SbcSearchView } from 'shared-browser-client-components';
+import { getDefaultViewportReclaimer } from '@openwebclient/core';
+import { bindInputModalityDom, createSpatialDomNavigator } from '@openwebclient/platform';
+import type { SbcSearchView } from '@openwebclient/ui-catalog';
+import { bindGlossaryTooltips } from '@openwebclient/ui-chrome';
+import { getComponentMemoryStats } from '@openwebclient/ui-kit';
+import * as tok from '@openwebclient/ui-tokens';
 import { buildNavItems } from '#app/routes';
 import { selectActiveProfile, selectStoreState } from '#selectors';
 import type { ComposerApp, ComposerState } from '#types';
@@ -30,7 +34,7 @@ export function mountMediaViews(
 ): () => void {
   if (!rootContainer) throw new TypeError('Missing root DOM container');
   const doc = rootContainer.ownerDocument;
-  const pres = sbc.applyDeviceTargetPresentation(app.deviceContext, doc?.documentElement ?? null);
+  const pres = tok.applyDeviceTargetPresentation(app.deviceContext, doc?.documentElement ?? null);
   rootContainer.innerHTML = renderMediaShellHtml(pres.safeAreaInsetPx);
 
   const refs = queryComposerShellRefs(rootContainer);
@@ -48,12 +52,12 @@ export function mountMediaViews(
   if (navEl) navEl.items = buildNavItems(app.backend.capabilities, app.i18n);
 
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
-  const spatialNav = sbc.createSpatialDomNavigator({ rootContainer, eventBus: app.eventBus });
+  const spatialNav = createSpatialDomNavigator({ rootContainer, eventBus: app.eventBus });
   const unbindModality = typeof doc?.addEventListener === 'function'
-    ? sbc.bindInputModalityDom({ targetDocument: doc, inputManager: app.inputManager, eventBus: app.eventBus })
+    ? bindInputModalityDom({ targetDocument: doc, inputManager: app.inputManager, eventBus: app.eventBus })
     : null;
   const notificationAutoDismiss = createNotificationAutoDismiss({ ms: app.notificationAutoDismissMs, dismiss: (id) => { app.store.dispatch('NOTIFICATION/DISMISS', id); } });
-  const getMem = () => ({ ...sbc.getComponentMemoryStats(), ...sbc.getDefaultViewportReclaimer().getStats() });
+  const getMem = () => ({ ...getComponentMemoryStats(), ...getDefaultViewportReclaimer().getStats() });
   const opsSignals = createComposerOpsSignals(APP_ID, app, rootContainer);
 
   const syncUtilityState = (): void => { if (navEl) navEl.utilityState = { enabled: true, themeMode: readThemeMode(docEl), inspectorOpen: Boolean(layoutInspectorEl?.open), devToolsOpen: devTools.isOpen() }; };
@@ -63,8 +67,8 @@ export function mountMediaViews(
     overlayEl: refs.overlayEl, displayMatrix, shellEl,
     getCapabilitySummary: () => `${pres.summary} · ${app.backend.label ?? app.backend.id}`,
     getLayoutControl: () => buildComposerLayoutControl(displayMatrix),
-    getTelemetrySnapshot: () => ({ uiMode: pres.uiMode, theme: sbc.getActiveTheme().id, memory: getMem(), opsSignals: opsSignals.getSnapshot() }),
-    onSelectTheme: (id) => { pushNotification(app, `Theme: ${sbc.applyTheme(id, undefined, docEl).label}`); },
+    getTelemetrySnapshot: () => ({ uiMode: pres.uiMode, theme: tok.getActiveTheme().id, memory: getMem(), opsSignals: opsSignals.getSnapshot() }),
+    onSelectTheme: (id) => { pushNotification(app, `Theme: ${tok.applyTheme(id, undefined, docEl).label}`); },
     onSelectTarget: onSwitchTarget, onSelectBackend: onSwitchBackend,
     onToggleOpen: (open, ov) => { spatialNav.setFocusTrap(open ? ov.shadowRoot : null); syncUtilityState(); },
     onFlagToggle: (key, val) => { if (key === 'displayMatrix.strictBinding') displayMatrix.setStrictBinding(Boolean(val)); },
@@ -111,7 +115,7 @@ export function mountMediaViews(
 
     const mountedNewDom = renderActiveView({ app, view, route, state, viewHost, playerContext });
     repositionHomeTourSlot(view, viewHost, tourSlot);
-    if (mediaGlossaryDict && mountedNewDom) sbc.bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true, hoverOpenDelayMs: 220, hoverCloseDelayMs: 140 });
+    if (mediaGlossaryDict && mountedNewDom) bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true, hoverOpenDelayMs: 220, hoverCloseDelayMs: 140 });
 
     if (route.path !== lastRecordedRoute) {
       lastRecordedRoute = route.path; opsSignals.recordRouteView(route.path);

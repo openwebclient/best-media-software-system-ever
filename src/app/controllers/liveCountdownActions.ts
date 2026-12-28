@@ -1,4 +1,4 @@
-import { DEFAULT_LIVE_CHANNELS } from 'shared-browser-client-components';
+import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-contract';
 import { selectLiveTvFromStore } from '#selectors';
 import type { ComposerApp } from '#types';
 import { isRecord, readOptString } from '#utils';

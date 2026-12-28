@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter, normalizeMediaItem } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter, normalizeMediaItem } from '@openwebclient/backend-contract';
 import { createTargetConfigFixture } from '#test-fixtures';
 import { renderSsrRoute } from '../renderSsrRoute.ts';
 

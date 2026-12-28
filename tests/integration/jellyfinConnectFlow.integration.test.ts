@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import * as sbc from 'shared-browser-client-components';
+import * as sbc from '@openwebclient/backend-jellyfin';
 
 import { createComposerApp } from '../../src/app/createComposerApp.ts';
 import { createHydratedJellyfinBackend } from '../../src/app/bootstrap/hydrateJellyfinAdapter.ts';

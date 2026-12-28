@@ -1,13 +1,47 @@
+import type { SbcAdminDashboard, SbcServerAdminConsole, SbcSetupWizard } from '@openwebclient/ui-admin';
+import type { SbcBookReader } from '@openwebclient/ui-books';
 import type {
-  SbcAccountMigration, SbcAdminDashboard, SbcAudioMiniPlayer, SbcAuthGate, SbcBookReader, SbcCarousel,
-  SbcCastPicker, SbcCatalogFilterBar, SbcCommunityPanel, SbcComplianceGate, SbcContentDetails, SbcCustomLists,
-  SbcDevToolsOverlay, SbcDownloadsPanel, SbcEndSlate, SbcErrorScreen, SbcGlossaryPanel, SbcGuidedTour,
-  SbcHero, SbcLayoutInspector, SbcLiveCountdown, SbcLiveTvGuide, SbcMetadataEditor, SbcMusicHub,
-  SbcNotificationCenter, SbcOnboardingSplash, SbcPaywallPlans, SbcPersonaLens, SbcPhotoViewer,
-  SbcProfileCustomization, SbcProfileManager, SbcRecyclerRail, SbcReleaseCalendar, SbcSearchView,
-  SbcServerAdminConsole, SbcServerSwitcher, SbcSettingsRouter, SbcSetupWizard, SbcSideNav,
-  SbcSourceLauncher, SbcSubtitlePreviewer, SbcSyncPlayPanel, SbcTrailerPreview, SbcVideoPlayer,
-} from 'shared-browser-client-components';
+  SbcAccountMigration,
+  SbcAuthGate,
+  SbcCarousel,
+  SbcCatalogFilterBar,
+  SbcCommunityPanel,
+  SbcComplianceGate,
+  SbcContentDetails,
+  SbcCustomLists,
+  SbcDownloadsPanel,
+  SbcEndSlate,
+  SbcErrorScreen,
+  SbcHero,
+  SbcMetadataEditor,
+  SbcOnboardingSplash,
+  SbcPaywallPlans,
+  SbcPhotoViewer,
+  SbcProfileCustomization,
+  SbcProfileManager,
+  SbcRecyclerRail,
+  SbcReleaseCalendar,
+  SbcSearchView,
+  SbcServerSwitcher,
+  SbcSettingsRouter,
+  SbcTrailerPreview,
+} from '@openwebclient/ui-catalog';
+import type {
+  SbcDevToolsOverlay,
+  SbcGlossaryPanel,
+  SbcGuidedTour,
+  SbcLayoutInspector,
+  SbcPersonaLens,
+} from '@openwebclient/ui-chrome';
+import type { SbcNotificationCenter, SbcSideNav } from '@openwebclient/ui-kit';
+import type { SbcLiveCountdown, SbcLiveTvGuide, SbcSyncPlayPanel } from '@openwebclient/ui-live';
+import type { SbcAudioMiniPlayer, SbcMusicHub } from '@openwebclient/ui-music';
+import type {
+  SbcCastPicker,
+  SbcSourceLauncher,
+  SbcSubtitlePreviewer,
+  SbcVideoPlayer,
+} from '@openwebclient/ui-player';
 
 declare global {
   interface HTMLElementTagNameMap {

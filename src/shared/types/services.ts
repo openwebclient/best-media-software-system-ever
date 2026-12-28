@@ -1,11 +1,43 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
 import type {
-  AccessibilityAnnouncer, ConsentManager, DeepLinkCoordinator, DeviceContext, EventBus, FeatureFlags,
-  I18nInstance, IapBillingAdapter, InputManager, MediaEpisode, MediaItem, PageStateSaver, PersistedStorage,
-  PlaybackEngine, PlaybackInfoResult, PluginRegistry, ProfileRecord, PwaManager, ReactiveStore, SeoMetadataManager,
-  ServerRegistry, TelemetryPipeline, ThemeManager, TtsEngine, createAdBreakManager, createAudioQueue,
-  createCastController, createDownloadManager, createDrmController, createErrorManager, createSyncPlayController,
-} from 'shared-browser-client-components';
+  MediaEpisode,
+  MediaItem,
+  PlaybackInfoResult,
+  ProfileRecord,
+  ServerRegistry,
+} from '@openwebclient/backend-contract';
+import type {
+  AccessibilityAnnouncer,
+  ConsentManager,
+  DeepLinkCoordinator,
+  EventBus,
+  FeatureFlags,
+  I18nInstance,
+  PageStateSaver,
+  PersistedStorage,
+  PluginRegistry,
+  PwaManager,
+  ReactiveStore,
+  SeoMetadataManager,
+  TelemetryPipeline,
+  ThemeManager,
+  createErrorManager,
+} from '@openwebclient/core';
+import type {
+  PlaybackEngine,
+  createAdBreakManager,
+  createAudioQueue,
+  createCastController,
+  createDownloadManager,
+  createSyncPlayController,
+} from '@openwebclient/media-core';
+import type { createDrmController } from '@openwebclient/media-shaka';
+import type {
+  DeviceContext,
+  IapBillingAdapter,
+  InputManager,
+  TtsEngine,
+} from '@openwebclient/platform';
 import type { ComposedBackendAdapter, ComposerState, TargetConfig } from './appState.ts';
 
 /** Failure reasons reported when direct-loading `/player/:id` cannot resolve playable media. */

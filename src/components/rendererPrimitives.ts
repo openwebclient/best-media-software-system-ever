@@ -1,6 +1,7 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import type { RouteState } from '@build-once-spa/client-router';
-import type { CarouselCardItem, EndSlateItem, ProfileRecord, SbcComplianceGate } from 'shared-browser-client-components';
+import type { ProfileRecord } from '@openwebclient/backend-contract';
+import type { CarouselCardItem, EndSlateItem, SbcComplianceGate } from '@openwebclient/ui-catalog';
 import type { ComposerApp, ComposerState } from '#types';
 import { isRecord, pickStrings, readOptString } from '#utils';
 import type { PlayerMountContext } from '#types';

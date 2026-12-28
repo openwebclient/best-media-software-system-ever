@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import http from 'node:http';
 import { after, before, describe, it } from 'node:test';
-import { createStreamingOttBackendAdapter } from 'shared-browser-client-components';
+import { createStreamingOttBackendAdapter } from '@openwebclient/backend-ott';
 
 const SIBLING_SECURITY_PLANE = process.env['SECURITY_PLANE_MODULE_PATH'] || '';
 

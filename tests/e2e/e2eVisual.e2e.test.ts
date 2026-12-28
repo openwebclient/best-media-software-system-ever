@@ -11,7 +11,7 @@ import {
   findSystemChromeExecutable,
   verifyLiveDeployment,
 } from '@build-once-spa/deploy-cli';
-import { computeContrastRatio } from 'shared-browser-client-components';
+import { computeContrastRatio } from '@openwebclient/core';
 import { runChromeCdpSmoke } from "#scripts/chromeCdpSmoke";
 import { createLocalEdgeServer } from "../localEdgeServer.ts";
 import { buildSolidPng, comparePngBuffers } from "../helpers/pngPixelDiff.ts";

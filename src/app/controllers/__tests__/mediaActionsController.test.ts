@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import {
-  createInMemoryBackendAdapter,
-  normalizeMediaItem,
-  type MediaEpisode,
-  type TelemetryEnvelope,
-} from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter, normalizeMediaItem, type MediaEpisode } from '@openwebclient/backend-contract';
+import type { TelemetryEnvelope } from '@openwebclient/core';
 import type { ComposerApp } from "#types";
 import {
   assertRecord,

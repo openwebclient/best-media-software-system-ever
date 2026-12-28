@@ -1,8 +1,9 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
-import type {
-  AccessibilityAnnouncer, DeviceContext, MediaEpisode, PlaybackEngine, PlaybackInfoResult,
-  ReactiveStore, TelemetryPipeline, createAdBreakManager, createAudioQueue, createDrmController,
-} from 'shared-browser-client-components';
+import type { MediaEpisode, PlaybackInfoResult } from '@openwebclient/backend-contract';
+import type { AccessibilityAnnouncer, ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
+import type { PlaybackEngine, createAdBreakManager, createAudioQueue } from '@openwebclient/media-core';
+import type { createDrmController } from '@openwebclient/media-shaka';
+import type { DeviceContext } from '@openwebclient/platform';
 import {
   selectActiveProfile, selectCatalogFromStore, selectLibraries, selectPlaybackState, selectStoreState,
 } from '#selectors';

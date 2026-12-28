@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createDeviceContext, createEventBus, createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createEventBus } from '@openwebclient/core';
+import { createDeviceContext } from '@openwebclient/platform';
 import { createTargetConfigFixture } from '#test-fixtures';
 import { createMediaServices } from '../createMediaServices.ts';
 import { hydrateFromBackend } from '../hydrateBackend.ts';

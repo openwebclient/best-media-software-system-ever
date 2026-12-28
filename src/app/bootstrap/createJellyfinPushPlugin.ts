@@ -1,4 +1,5 @@
-import type { PlaybackEngine, PluginDescriptor, ReactiveStore } from 'shared-browser-client-components';
+import type { PluginDescriptor, ReactiveStore } from '@openwebclient/core';
+import type { PlaybackEngine } from '@openwebclient/media-core';
 import type { ComposerState } from '#types';
 import { isRecord, readOptNumber, readOptString } from '#utils';
 

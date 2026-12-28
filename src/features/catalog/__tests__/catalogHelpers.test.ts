@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createDefaultClientState, DEFAULT_LIVE_CHANNELS } from 'shared-browser-client-components';
+import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-contract';
+import { createDefaultClientState } from '@openwebclient/core';
 import type { ComposerState } from '#types';
 import { findLiveChannelAsDetails, toCatalogCard, toContentDetailsItem } from '../catalogHelpers.ts';
 

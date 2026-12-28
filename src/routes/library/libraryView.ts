@@ -1,4 +1,4 @@
-import { DEFAULT_LIVE_CHANNELS } from 'shared-browser-client-components';
+import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-contract';
 import { selectLibraries, selectLiveTvState, selectSelectedItem } from '#selectors';
 import { isRecord, toRecordArray } from '#utils';
 import { collectSeedCatalog, toRecordList } from '../../features/catalog/index.ts';

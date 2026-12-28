@@ -1,5 +1,5 @@
-import * as sbc from 'shared-browser-client-components';
-import type { DeviceContext } from 'shared-browser-client-components';
+import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
+import type { DeviceContext } from '@openwebclient/platform';
 import type { JellyfinConnectionRecord } from '../../shared/state/index.ts';
 import type { ComposedBackendAdapter } from '#types';
 
@@ -26,7 +26,7 @@ export function createHydratedJellyfinBackend({ connection, fetchImpl, deviceCon
     return base(url, { ...init, headers: h });
   } : null;
 
-  const a = sbc.createJellyfinBackendAdapter({ serverUrl: connection.serverUrl, fetchImpl: wrapped, deviceContext });
+  const a = createJellyfinBackendAdapter({ serverUrl: connection.serverUrl, fetchImpl: wrapped, deviceContext });
   return {
     ...a, label: connection.serverName || a.label,
     auth: {

@@ -1,10 +1,8 @@
 import fs from 'node:fs/promises';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
-import {
-  createInMemoryBackendAdapter,
-  type BuiltInThemeId,
-} from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import type { BuiltInThemeId } from '@openwebclient/core';
 import type { ComposedBackendAdapter, TargetConfig } from '../../src/shared/types/index.ts';
 import { renderSsrRoute } from './renderSsrRoute.ts';
 import { BUILTIN_THEMES, MIME_BY_EXT, resolveSafeDistFile } from './ssrServerHelpers.ts';

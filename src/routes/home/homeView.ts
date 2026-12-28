@@ -1,4 +1,4 @@
-import { canPlayAmbientPreview, detectRuntimeAmbientPreviewGate } from 'shared-browser-client-components';
+import { canPlayAmbientPreview, detectRuntimeAmbientPreviewGate } from '@openwebclient/ui-kit';
 import { selectCatalogState, selectIsItemInWatchlist } from '#selectors';
 import type { ComposerApp } from '#types';
 import { pickStrings, toRecordArray } from '#utils';

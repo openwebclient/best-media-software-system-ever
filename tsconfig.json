@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "src/**/__tests__/**",
+    "src/**/__fixtures__/**",
     "server/**/__tests__/**",
     "node_modules",
     "dist",

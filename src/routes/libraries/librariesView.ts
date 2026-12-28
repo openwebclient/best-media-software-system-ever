@@ -1,4 +1,5 @@
-import { DEFAULT_LIVE_CHANNELS, type CarouselCardItem } from 'shared-browser-client-components';
+import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-contract';
+import type { CarouselCardItem } from '@openwebclient/ui-catalog';
 import { selectLibraries, selectLiveTvState } from '#selectors';
 import { collectSeedCatalog } from '../../features/catalog/index.ts';
 import { mountEl, renderPanelHeader, resolveCatalogArtworkUrl, type ViewRendererContext } from '../../components/index.ts';

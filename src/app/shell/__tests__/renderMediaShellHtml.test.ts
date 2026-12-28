@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from 'shared-browser-client-components';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture } from '#test-fixtures';
 import { mountMediaSurfaceChrome, renderMediaShellHtml } from '../renderMediaShellHtml.ts';
