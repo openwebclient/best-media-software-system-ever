@@ -178,10 +178,12 @@ describe('Jellyfin Connect Headless Chromium E2E', () => {
     } finally {
       cdp?.close();
       chrome.kill('SIGKILL');
-      await new Promise<void>((resolve) => chrome.once('exit', () => resolve()));
+      if (chrome.exitCode === null && chrome.signalCode === null) {
+        await new Promise<void>((resolve) => chrome.once('exit', () => resolve()));
+      }
       await mockJf.close();
       await new Promise<void>((resolve) => edge.close(() => resolve()));
-      await fs.rm(userDataDir, { recursive: true, force: true });
+      await fs.rm(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
