@@ -2,6 +2,7 @@ import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import * as sbc from 'shared-browser-client-components';
 import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
 import { createComposerApp } from './createComposerApp.ts';
+import { ensureComposerComponentsForView } from './lazyComponentGroups.ts';
 import { loadViewRenderer } from './lazyRouteLoaders.ts';
 import { APP_ROUTE_METADATA } from './routeTable.ts';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
@@ -54,7 +55,12 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
     notificationAutoDismissMs: resolveNotificationAutoDismissMs(window.__OPENCLIENT_CONFIG__?.notificationAutoDismissMs),
   });
   stopApp = (await app.boot()).stop;
-  await loadViewRenderer(app.router.getCurrent().matched?.view || 'home');
+
+  const initialView = app.router.getCurrent().matched?.view || 'home';
+  await Promise.all([
+    loadViewRenderer(initialView),
+    ensureComposerComponentsForView(initialView),
+  ]);
 
   if (pendingSsrState?.backendMode === mode) {
     applySsrInitialState(app.store, pendingSsrState);

@@ -1,10 +1,11 @@
 import { createClientRouter, type CreateClientRouterOptions, type RouteDefinition } from '@build-once-spa/client-router';
 import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
-import * as sbc from 'shared-browser-client-components';
-import type { DeviceLifecycleHooks, RuntimeGlobalLike, TelemetryEnvelope } from 'shared-browser-client-components';
+import { assertMediaBackendContract, createEventBus, createInMemoryBackendAdapter, type DeviceLifecycleHooks, type RuntimeGlobalLike, type TelemetryEnvelope } from 'shared-browser-client-components';
+import { registerComponentGroup } from '@openwebclient/all/lazy-registry';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
+import { ensureComposerComponentsForView } from './lazyComponentGroups.ts';
 import { APP_ROUTE_METADATA } from './routeTable.ts';
 import { resolveNotificationAutoDismissMs } from './shell/notificationAutoDismiss.ts';
 import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';
@@ -25,7 +26,7 @@ export interface CreateMediaAppOptions {
 export function createComposerApp({
   targetConfig,
   routes = APP_ROUTE_METADATA,
-  backend = sbc.createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+  backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
   runtimeGlobal,
   telemetrySinks = [],
   lifecycle = {},
@@ -33,8 +34,8 @@ export function createComposerApp({
 }: CreateMediaAppOptions = {}): ComposerApp {
   if (!targetConfig?.targetId) throw new TypeError('Missing targetId');
 
-  const activeBackend = sbc.assertMediaBackendContract(backend);
-  const eventBus = sbc.createEventBus();
+  const activeBackend = assertMediaBackendContract(backend);
+  const eventBus = createEventBus();
   const bootStages: Array<Record<string, unknown>> = [];
 
   const recordStage = (stage: string, detail: Record<string, unknown> = {}): void => {
@@ -64,10 +65,14 @@ export function createComposerApp({
   const hydrate = (): Promise<void> => hydrateFromBackend({ backend: activeBackend, store: services.store, syncPlay: services.syncPlay, cast: services.cast });
 
   async function boot(): Promise<{ stop(): void }> {
-    const registeredTags = sbc.registerAllComponents();
+    const shellTags = await registerComponentGroup('shell');
     await hydrate();
+
     const stopRouter = router.start();
     const initialRoute = router.getCurrent();
+    const initialView = initialRoute.matched?.view || 'home';
+    const viewTags = await ensureComposerComponentsForView(initialView);
+
     if (initialRoute.matched?.view === 'player') {
       await actions.hydratePlayerRoute(initialRoute.params['id'] ?? '');
     }
@@ -76,8 +81,9 @@ export function createComposerApp({
       if (route.matched?.view === 'player') void actions.hydratePlayerRoute(route.params['id'] ?? '');
     });
     const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
+    const registeredComponentCount = new Set([...shellTags, ...viewTags]).size;
 
-    recordStage('ready', { registeredComponentCount: registeredTags.length, initialRoute: initialRoute.path, backendId: activeBackend.id });
+    recordStage('ready', { registeredComponentCount, initialRoute: initialRoute.path, backendId: activeBackend.id });
     services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
     eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
 

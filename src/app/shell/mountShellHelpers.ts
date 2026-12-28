@@ -8,7 +8,9 @@ import type {
   SbcPersonaLens,
   SbcSideNav,
 } from 'shared-browser-client-components';
+import { selectAudioQueueState } from '#selectors';
 import type { ComposerApp } from '#types';
+import { ensureAudioMiniPlayerRegistered } from '../lazyComponentGroups.ts';
 
 /** Queried DOM shell element references hydrated inside `mountMediaViews`. */
 export interface ComposerShellRefs {
@@ -65,4 +67,14 @@ export function createComposerOpsSignals(
     flushIntervalMs: 8000,
     attachBrowserListeners: isHttps,
   });
+}
+
+/** Synchronizes `<sbc-audio-mini-player>` state and lazy-loads its component group once a track is active. */
+export function syncAudioMiniPlayerBar(audioBar: SbcAudioMiniPlayer | null, audioQueue: ComposerApp['audioQueue']): void {
+  if (!audioBar) return;
+  const audioState = selectAudioQueueState(audioQueue);
+  if (audioState.currentTrack && typeof customElements !== 'undefined' && !customElements.get('sbc-audio-mini-player')) {
+    void ensureAudioMiniPlayerRegistered().then(() => { audioBar.queueState = selectAudioQueueState(audioQueue); });
+  }
+  audioBar.queueState = audioState;
 }

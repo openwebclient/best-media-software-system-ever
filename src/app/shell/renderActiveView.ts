@@ -2,6 +2,7 @@ import type { RouteDefinition } from '@build-once-spa/client-router';
 import { teardownHostVideos, teardownPlayerContext } from '../../features/playback/index.ts';
 import type { ViewRendererContext } from '../../components/index.ts';
 import { renderErrorView } from '../../routes/error/index.ts';
+import { areComposerComponentsLoadedForView, ensureComposerComponentsForView } from '../lazyComponentGroups.ts';
 import { getCachedViewRenderer, loadViewRenderer } from '../lazyRouteLoaders.ts';
 import type { RenderActiveViewArgs } from '#types';
 
@@ -42,8 +43,9 @@ export function renderActiveView({ app, view, route, state, viewHost, playerCont
 
   const seq = nextHostSequence(viewHost);
   const directRenderer = hasRouteRender(route.matched) ? route.matched.render : getCachedViewRenderer(view);
+  const componentsReady = areComposerComponentsLoadedForView(view);
 
-  if (directRenderer) {
+  if (directRenderer && componentsReady) {
     if (view === 'player') {
       const ctxArg: ViewRendererContext = { app, view, route, state, viewHost, playerContext };
       directRenderer(ctxArg);
@@ -62,8 +64,11 @@ export function renderActiveView({ app, view, route, state, viewHost, playerCont
   }
   viewHost.setAttribute?.('data-mounted-view', view);
 
-  void loadViewRenderer(view)
-    .then((renderer) => {
+  void Promise.all([
+    directRenderer ? Promise.resolve(directRenderer) : loadViewRenderer(view),
+    componentsReady ? Promise.resolve<string[]>([]) : ensureComposerComponentsForView(view),
+  ])
+    .then(([renderer]) => {
       if (renderSeqByHost.get(viewHost) !== seq) return;
       renderer({ app, view, route, state, viewHost, ...(view === 'player' ? { playerContext } : {}) });
     })

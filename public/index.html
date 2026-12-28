@@ -112,8 +112,17 @@
         background-image: var(--sbc-canvas-gradient, linear-gradient(180deg, #0b0c10 0%, #0e1017 100%));
         color: var(--sbc-text, #f5f7fa);
         font-family: var(--sbc-font-sans, system-ui, -apple-system, sans-serif);
+        font-size: 1rem;
+        line-height: normal;
         overflow-x: clip;
       }
+      html { font-size: 16px; line-height: normal; }
+      :root[data-theme="light"] body {
+        background: var(--sbc-canvas, #f8fafc);
+        background-image: var(--sbc-canvas-gradient, linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%));
+        color: var(--sbc-text, #0f172a);
+      }
+      #app:has(> .bmsse-shell) { min-height: 0; display: block; padding: 0; text-align: start; font-weight: inherit; }
       h1, h2, h3 { text-wrap: balance; }
       p { text-wrap: pretty; }
       .bmsse-skip-link {
@@ -264,71 +273,18 @@
       sbc-hero-carousel:not(:defined) {
         min-height: clamp(280px, 42vw, 520px);
       }
-      @keyframes bmsseBootReveal {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
-      @keyframes bmsseBootPulse {
-        0%, 100% { opacity: 0.45; transform: scale(0.96); }
-        50% { opacity: 1; transform: scale(1); }
-      }
-      .bmsse-boot-shell {
-        min-height: 100vh;
-        min-height: 100dvh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.75rem;
-        padding: 1.5rem;
-        background: var(--sbc-canvas, #0b0c10);
-        background-image: var(--sbc-canvas-gradient, linear-gradient(180deg, #0b0c10 0%, #0e1017 100%));
-        color: var(--sbc-text-muted, #94a3b8);
-        font-size: 0.875rem;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        opacity: 0;
-        animation-name: bmsseBootReveal;
-        animation-duration: 160ms;
-        animation-timing-function: ease-out;
-        animation-delay: 180ms;
-        animation-fill-mode: forwards;
-      }
-      .bmsse-boot-indicator {
-        width: 28px;
-        height: 28px;
-        border-radius: 999px;
-        border: 2px solid var(--sbc-border, var(--bm-tint-080));
-        border-top-color: var(--sbc-primary, #e50914);
-        animation: bmsseBootPulse 900ms ease-in-out infinite;
-      }
-      .bmsse-boot-label {
-        color: var(--sbc-text, #f5f7fa);
-      }
       @media (prefers-reduced-motion: reduce) {
         :root {
           --sbc-duration-fast: 0ms !important;
           --sbc-duration-base: 0ms !important;
           --sbc-duration-slow: 0ms !important;
         }
-        *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-        .bmsse-boot-shell {
-          animation-name: bmsseBootReveal !important;
-          animation-duration: 0.01ms !important;
-          animation-timing-function: linear !important;
-          animation-delay: 180ms !important;
-          animation-fill-mode: forwards !important;
-        }
+        *:not([data-boot-shell]), *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
       }
     </style>
   </head>
   <body>
-    <div id="app">
-      <div class="bmsse-boot-shell" role="status" aria-label="Starting OpenClient Media">
-        <div class="bmsse-boot-indicator" aria-hidden="true"></div>
-        <span class="bmsse-boot-label">OpenClient Media</span>
-      </div>
-    </div>
+    <div id="app"></div>
     <script type="application/json" id="bmsse-surface-data">
       {
         "personaEntries": [

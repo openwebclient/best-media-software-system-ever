@@ -5,6 +5,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 
 import { stampVersionManifest } from '@build-once-spa/deploy-cli';
+import { transformAppShellHtml } from '@build-once-spa/runtime-base-path';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
 import { generateServiceWorkerSource } from 'shared-browser-client-components';
 
@@ -67,11 +68,14 @@ export async function composeTargetRelease(options: ComposeTargetReleaseOptions 
   }
 
   const rawHtml = await fs.readFile(path.join(repoRoot, 'public', 'index.html'), 'utf8');
-  const bootstrapTag = `<script>${createViteRuntimeBootstrapScript()}</script>`;
-  const html = rawHtml
-    .replace('<!-- __BUILD_ONCE_BOOTSTRAP__ -->', bootstrapTag)
+  const baseHtml = rawHtml
+    .replace('<!-- __BUILD_ONCE_BOOTSTRAP__ -->', `<script>${createViteRuntimeBootstrapScript()}</script>`)
     .replace('<title>OpenClient Media — Composed Release</title>', `<title>${targetConfig.displayName}</title>`)
     .replace("'browserEntry.js'", `'${hashedEntryName}'`);
+  const html = transformAppShellHtml(baseHtml, {
+    mode: 'delayed', delayMs: 180, rootSelector: '#app',
+    label: targetConfig.displayName || 'OpenClient Media', accentColor: '#e50914',
+  });
   await fs.writeFile(path.join(outDir, 'index.html'), html, 'utf8');
   await fs.writeFile(path.join(outDir, 'openclient-config.js'), renderOpenClientConfigScript({}), 'utf8');
 

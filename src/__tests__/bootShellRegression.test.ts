@@ -1,3 +1,4 @@
+import { transformAppShellHtml } from '@build-once-spa/runtime-base-path';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -67,26 +68,27 @@ export function assertZeroFlashBootHtml(html: string): void {
   );
   assert.match(
     afterApp,
-    /^\s*<div\b[^>]*\bclass=["'][^"']*\bbmsse-boot-shell\b[^"']*["']/i,
-    'Expected #app to render .bmsse-boot-shell container',
+    /^\s*<div\b[^>]*\bclass=["'][^"']*\bbuild-once-boot-shell\b[^"']*["'][^>]*\bdata-boot-shell\b/i,
+    'Expected #app to render .build-once-boot-shell[data-boot-shell] container',
   );
 
-  assert.match(html, /@keyframes\s+bmsseBootReveal\b/, 'Expected @keyframes bmsseBootReveal definition');
-  const bootShellRule = extractCssRuleBlock(html, /\.bmsse-boot-shell\s*\{[^}]*\}/);
-  assert.match(bootShellRule, /\bopacity\s*:\s*0\s*;/, 'Expected .bmsse-boot-shell to start at opacity: 0 at t = 0');
-  assert.match(bootShellRule, /\bbmsseBootReveal\b/, 'Expected .bmsse-boot-shell to reference bmsseBootReveal keyframes');
+  assert.match(html, /<style\b[^>]*\bid=["']build-once-app-shell-css["']/i, 'Expected build-once-app-shell-css style tag');
+  assert.match(html, /@keyframes\s+buildOnceBootReveal\b/, 'Expected @keyframes buildOnceBootReveal definition');
+  const bootShellRule = extractCssRuleBlock(html, /\[data-boot-shell\]\s*\{[^}]*\}/);
+  assert.match(bootShellRule, /\bopacity\s*:\s*0\s*;/, 'Expected [data-boot-shell] to start at opacity: 0 at t = 0');
+  assert.match(bootShellRule, /\bbuildOnceBootReveal\b/, 'Expected [data-boot-shell] to reference buildOnceBootReveal keyframes');
   assert.match(
     bootShellRule,
     /(?:animation-fill-mode\s*:\s*forwards|animation\s*:[^;]*\bforwards\b)/i,
-    'Expected .bmsse-boot-shell to preserve opacity: 1 via animation-fill-mode: forwards',
+    'Expected [data-boot-shell] to preserve opacity: 1 via animation-fill-mode: forwards',
   );
   const delayMs = parseAnimationDelayMs(bootShellRule);
-  assert.ok(delayMs >= 150, `Expected .bmsse-boot-shell animation delay >= 150ms, got ${delayMs}ms`);
+  assert.ok(delayMs >= 150, `Expected [data-boot-shell] animation delay >= 150ms, got ${delayMs}ms`);
 
   assert.match(
-    bootShellRule,
+    html,
     /--sbc-canvas\b/,
-    'Expected .bmsse-boot-shell background to bind to --sbc-canvas theme token',
+    'Expected composed shell styles to bind to --sbc-canvas theme token',
   );
   assert.match(
     html,
@@ -102,8 +104,8 @@ export function assertZeroFlashBootHtml(html: string): void {
   const reducedMotionBlock = extractBalancedAtRule(html, /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)/i);
   assert.match(
     reducedMotionBlock,
-    /\.bmsse-boot-shell\b/,
-    'Expected @media (prefers-reduced-motion: reduce) to safely handle .bmsse-boot-shell visibility',
+    /\[data-boot-shell\]/,
+    'Expected @media (prefers-reduced-motion: reduce) to safely handle [data-boot-shell] visibility',
   );
 
   for (const tag of ['sbc-side-nav', 'sbc-hero-carousel', 'sbc-carousel']) {
@@ -140,22 +142,30 @@ describe('[Issue #421] Zero-Flash Boot Shell Regression', () => {
     const instantRevealHtml = [
       '<!doctype html><html><head>',
       "<script>localStorage.getItem('openclient-theme');</script>",
-      '<style>',
+      '<style id="build-once-app-shell-css">',
       ':root[data-theme="light"]{--sbc-canvas:#f8fafc;--sbc-text:#0f172a;}',
-      '@keyframes bmsseBootReveal { from { opacity: 0; } to { opacity: 1; } }',
-      '.bmsse-boot-shell { opacity: 0; background: var(--sbc-canvas, #0b0c10); color: var(--sbc-text, #f5f7fa); animation: bmsseBootReveal 100ms ease 50ms forwards; }',
-      '@media (prefers-reduced-motion: reduce) { .bmsse-boot-shell { animation: bmsseBootReveal 0.01ms linear 180ms forwards !important; } }',
+      '@keyframes buildOnceBootReveal { from { opacity: 0; } to { opacity: 1; } }',
+      '[data-boot-shell] { opacity: 0; background: var(--sbc-canvas, #0b0c10); color: var(--sbc-text, #f5f7fa); animation: buildOnceBootReveal 100ms ease 50ms forwards; }',
+      '@media (prefers-reduced-motion: reduce) { [data-boot-shell] { animation: buildOnceBootReveal 0.01ms linear 180ms forwards !important; } }',
       '</style>',
       '</head><body>',
-      '<div id="app"><div class="bmsse-boot-shell">OpenClient Media</div></div>',
+      '<div id="app"><div class="build-once-boot-shell" data-boot-shell>OpenClient Media</div></div>',
       '</body></html>',
     ].join('\n');
 
     assert.throws(() => assertZeroFlashBootHtml(instantRevealHtml), /delay >= 150ms/);
   });
 
-  it('passes all zero-flash, 180ms boot shell, theme token, reduced-motion, and :not(:defined) FOUC assertions on public/index.html', async () => {
-    const html = await fs.readFile(INDEX_HTML_PATH, 'utf8');
-    assertZeroFlashBootHtml(html);
+  it('delegates delayed 180ms boot shell CSS/markup to transformAppShellHtml without hand-written inline boot shell rules', async () => {
+    const rawHtml = await fs.readFile(INDEX_HTML_PATH, 'utf8');
+    assert.equal(/bmsse-boot-shell|bmsseBootReveal/.test(rawHtml), false, 'public/index.html must not duplicate hand-written boot-shell CSS/markup');
+    const transformed = transformAppShellHtml(rawHtml, {
+      mode: 'delayed',
+      delayMs: 180,
+      rootSelector: '#app',
+      label: 'OpenClient Media',
+      accentColor: '#e50914',
+    });
+    assertZeroFlashBootHtml(transformed);
   });
 });
