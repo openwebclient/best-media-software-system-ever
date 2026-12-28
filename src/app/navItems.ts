@@ -18,6 +18,7 @@ export function buildNavItems(
     [true, '/open-media', 'Open Media'],
     [true, '/search', i18n.t('nav.search')],
     [true, '/settings', i18n.t('nav.settings')],
+    [true, '/servers', 'Connect Server'],
     [true, '/auth', 'Sign In'],
     [!caps.serverAdmin, '/plans', i18n.t('nav.plans')],
     [caps.serverAdmin, '/admin', i18n.t('nav.admin')],

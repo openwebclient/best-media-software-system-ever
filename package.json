@@ -102,12 +102,14 @@
   "dependencies": {
     "@build-once-spa/client-router": "^0.1.1",
     "@build-once-spa/runtime-base-path": "^0.2.0",
-    "@openwebclient/all": "^0.1.31",
     "@openwebclient/app-kit": "^0.1.0",
     "@openwebclient/client-env-config": "^0.1.1",
     "@openwebclient/core": "^0.1.12",
     "@openwebclient/platform": "^0.1.11",
+    "@openwebclient/ui-catalog": "^0.1.20",
+    "@openwebclient/ui-ecosystem": "^0.1.18",
     "@openwebclient/ui-kit": "^0.1.22",
+    "@openwebclient/ui-player": "^0.1.21",
     "shared-browser-client-components": "^0.1.30"
   },
   "devDependencies": {

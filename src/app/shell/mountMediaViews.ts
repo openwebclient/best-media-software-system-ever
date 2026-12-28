@@ -26,9 +26,9 @@ const APP_ID = 'best-media-software-system-ever';
 export function mountMediaViews(
   app: ComposerApp,
   rootContainer: HTMLElement | null | undefined,
-  { onSwitchBackend = null, onSwitchTarget = null, windowRef = typeof window !== 'undefined' ? window : null }: MountMediaViewsOptions = {},
+  { onSwitchBackend = null, onSwitchTarget = null, onConnectJellyfin = null, onDisconnectJellyfin = null, windowRef = typeof window !== 'undefined' ? window : null }: MountMediaViewsOptions = {},
 ): () => void {
-  if (!rootContainer) throw new TypeError('mountMediaViews requires a root DOM container.');
+  if (!rootContainer) throw new TypeError('Missing root DOM container');
   const doc = rootContainer.ownerDocument;
   const pres = sbc.applyDeviceTargetPresentation(app.deviceContext, doc?.documentElement ?? null);
   rootContainer.innerHTML = renderMediaShellHtml(pres.safeAreaInsetPx);
@@ -128,6 +128,8 @@ export function mountMediaViews(
     [rootContainer, 'sbc-nav-utility', (ev) => handleNavUtilityAction(readOptString(Reflect.get(ev, 'detail'), 'action'), { docEl, layoutInspectorEl, devTools, tourEl, renderView })],
     [rootContainer, 'sbc-layout-inspector-change', () => { syncShellDisplayLayout(shellEl, navEl, displayMatrix.refresh()); tourEl?.completeStep?.('inspector'); syncUtilityState(); devTools.sync(); }],
     [rootContainer, 'sbc-layout-inspector-toggle', syncUtilityState],
+    [rootContainer, 'jellyfin-connect-complete', () => { void onConnectJellyfin?.(); }],
+    [rootContainer, 'jellyfin-connect-disconnect', () => { void onDisconnectJellyfin?.(); }],
   ];
   for (const [el, ev, fn] of listeners) el?.addEventListener?.(ev, fn);
 
