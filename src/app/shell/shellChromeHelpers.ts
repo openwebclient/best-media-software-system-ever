@@ -1,12 +1,12 @@
-import * as sbc from 'shared-browser-client-components';
 import type { RouteState } from '@build-once-spa/client-router';
 import {
   SHELL_LAYOUT_MODE_OPTIONS,
   handleShellNavUtilityAction,
   syncShellDisplayLayout as syncUiKitShellDisplayLayout,
   type DevToolsLayoutControl,
-  type SbcSideNav,
-} from '@openwebclient/ui-kit';
+} from '@openwebclient/ui-chrome';
+import type { SbcSideNav } from '@openwebclient/ui-kit';
+import * as uiTokens from '@openwebclient/ui-tokens';
 import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
 import type { ComposerApp, ComposerState, DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from '#types';
 
@@ -43,8 +43,8 @@ export const readThemeMode = (docEl: HTMLElement | null): 'dark' | 'light' =>
 export function applyComposerDisplayTheme(docEl: HTMLElement | null, mode: 'dark' | 'light', persist = false): void {
   docEl?.setAttribute?.('data-theme', mode);
   if (docEl?.style) docEl.style.colorScheme = mode;
-  if (persist) sbc.applyDisplayTheme(mode, sbc.DEFAULT_DISPLAY_THEME_STORAGE_KEY);
-  sbc.applyTheme(sbc.getActiveTheme().id, undefined, docEl);
+  if (persist) uiTokens.applyDisplayTheme(mode, uiTokens.DEFAULT_DISPLAY_THEME_STORAGE_KEY);
+  uiTokens.applyTheme(uiTokens.getActiveTheme().id, undefined, docEl);
 }
 
 /** Places `#bmsse-tour-slot` directly after `<sbc-hero>` on Home and hides it on all sub-views. */

@@ -107,9 +107,11 @@
     "@openwebclient/core": "^0.1.12",
     "@openwebclient/platform": "^0.1.11",
     "@openwebclient/ui-catalog": "^0.1.20",
+    "@openwebclient/ui-chrome": "^0.1.0",
     "@openwebclient/ui-ecosystem": "^0.1.18",
     "@openwebclient/ui-kit": "^0.1.22",
     "@openwebclient/ui-player": "^0.1.21",
+    "@openwebclient/ui-tokens": "^0.1.0",
     "shared-browser-client-components": "^0.1.30"
   },
   "devDependencies": {
