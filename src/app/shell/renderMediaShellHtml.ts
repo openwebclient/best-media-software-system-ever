@@ -1,5 +1,4 @@
-import * as sbc from 'shared-browser-client-components';
-import type { GlossaryDictionary } from 'shared-browser-client-components';
+import { registerGlossaryDictionary, type GlossaryDictionary } from '@openwebclient/ui-chrome';
 import type { ComposerApp } from '#types';
 import { safeJsonParse } from '#utils';
 import { toMediaSurfaceData, type MediaSurfaceData } from './surfaceDataParser.ts';
@@ -51,7 +50,7 @@ export function mountMediaSurfaceChrome(
 
   const dict = data.glossary && Object.keys(data.glossary).length > 0 ? data.glossary : null;
   if (dict) {
-    sbc.registerGlossaryDictionary(dict);
+    registerGlossaryDictionary(dict);
     const glossary = q('sbc-glossary-panel');
     if (glossary) glossary.dictionary = dict;
   }

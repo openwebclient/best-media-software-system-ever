@@ -4,7 +4,7 @@ import {
   resolveDisplayLayout as sbcResolveDisplayLayout,
   scaleToContainerWidth as sbcScaleToWidth,
   type ResolvedDisplayLayout as SbcResolvedLayout,
-} from 'shared-browser-client-components';
+} from '@openwebclient/ui-chrome';
 import type {
   ContainerDimensions, DisplayDeviceInput, DisplayLayoutMode, DisplayMatrixController, DisplayMatrixOptions,
   DisplayMatrixRow, DisplayOverrideSource, DisplayResolveOptions, ResolvedDisplayLayout,
