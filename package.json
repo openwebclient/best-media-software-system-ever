@@ -4,8 +4,27 @@
   "private": true,
   "description": "Framework-agnostic, strict-TypeScript event-based media application composer stitching @openwebclient/* packages into viable releases for desktop/mobile browsers, Smart TVs, and game consoles — powered by build-once-spa-platform.",
   "type": "module",
-  "main": "./dist-lib/src/index.js",
-  "types": "./dist-lib/src/index.d.ts",
+  "packageManager": "npm@11.3.0",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.18.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": ">=10.9.0",
+      "onFail": "warn"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/openwebclient/best-media-software-system-ever.git"
+  },
+  "homepage": "https://github.com/openwebclient/best-media-software-system-ever#readme",
+  "bugs": {
+    "url": "https://github.com/openwebclient/best-media-software-system-ever/issues"
+  },
   "exports": {
     ".": {
       "types": "./dist-lib/src/index.d.ts",
@@ -14,13 +33,10 @@
     "./legacy": {
       "types": "./dist-lib/src/index.d.ts",
       "import": "./dist-legacy/src/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "sideEffects": false,
-  "files": [
-    "dist-lib",
-    "dist-legacy"
-  ],
   "imports": {
     "#src/*": "./src/*.ts",
     "#app/*": "./src/app/*.ts",

@@ -7,7 +7,6 @@ import { promisify } from 'node:util';
 import { stampVersionManifest } from '@build-once-spa/deploy-cli';
 import { transformAppShellHtml } from '@build-once-spa/runtime-base-path';
 import { createViteRuntimeBootstrapScript } from '@build-once-spa/vite';
-import { generateServiceWorkerSource } from '@openwebclient/core';
 
 import { renderOpenClientConfigScript } from '../../src/app/bootstrap/runtimeConfig.ts';
 import { resolveReleaseDefaults } from './config/index.ts';
@@ -18,6 +17,7 @@ import {
   renderTizenConfigXml,
   renderWebosAppInfo,
 } from './oemManifests.ts';
+import { emitPwaReleaseAssets } from './pwaAssets.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -124,11 +124,22 @@ export async function composeTargetRelease(options: ComposeTargetReleaseOptions 
     ref: defaults.ref,
     appName: `bmsse-${targetId}`,
   });
-  const swSource = generateServiceWorkerSource({
+  await emitPwaReleaseAssets({
+    outDir,
+    targetConfig,
     cacheVersion: manifest.releaseId,
-    precacheUrls: ['./', './index.html', `./${hashedEntryName}`, './version.json'],
+    precacheUrls: [
+      './',
+      './index.html',
+      './manifest.webmanifest',
+      './icons/icon-192.png',
+      './icons/icon-512.png',
+      './openclient-config.js',
+      './release-target.json',
+      `./${hashedEntryName}`,
+      './version.json',
+    ],
   });
-  await fs.writeFile(path.join(outDir, 'sw.js'), swSource, 'utf8');
 
   const packagingFiles: string[] = [];
   if (targetConfig.packaging?.format === 'wgt') {

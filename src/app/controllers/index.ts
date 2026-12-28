@@ -4,3 +4,4 @@ export * from './bindEcosystemEvents.ts';
 export * from './bindJellyfinEvents.ts';
 export * from './eventBinder.ts';
 export * from './liveCountdownActions.ts';
+export * from './mobileTouchGestures.ts';

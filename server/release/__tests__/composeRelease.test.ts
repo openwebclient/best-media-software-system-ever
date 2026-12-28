@@ -32,6 +32,14 @@ describe('composeTargetRelease unit tests', () => {
       assert.equal(/Loading OpenClient Media\.\.\./i.test(html), false);
       assert.ok(files.includes('version.json'));
       assert.ok(files.includes('sw.js'));
+      assert.ok(files.includes('manifest.webmanifest'));
+      assert.ok(files.includes('icons'));
+      const iconFiles = await fs.readdir(path.join(tmpDir, 'icons'));
+      assert.ok(iconFiles.includes('icon-192.png'));
+      assert.ok(iconFiles.includes('icon-512.png'));
+      const sw = await fs.readFile(path.join(tmpDir, 'sw.js'), 'utf8');
+      assert.match(sw, /openclient-offline-media-v1/);
+      assert.match(sw, /manifest\.webmanifest/);
       assert.ok(files.includes('browserEntry.js'));
       assert.ok(files.some((f) => /^browserEntry\.[a-f0-9]{8}\.js$/.test(f)));
       const splitChunks = files.filter((f) => f.endsWith('.js') && f !== 'sw.js' && f !== 'openclient-config.js' && f !== 'browserEntry.js' && !/^browserEntry\.[a-f0-9]{8}\.js$/.test(f));

@@ -4,7 +4,7 @@ import { selectLibrariesFromStore, selectPlaybackState } from '#selectors';
 import type { ComposerApp } from '#types';
 import { hasPlayableSource } from '#utils';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
-import { createBinderActions, createEventBinder } from './eventBinder.ts';
+import { createBinderActions, createEventBinder, postSw } from './eventBinder.ts';
 
 /** Binds all sbc-* CustomEvents on rootContainer to composer domain actions and returns a symmetric unbind callback. */
 export function bindViewEvents(
@@ -33,7 +33,8 @@ export function bindViewEvents(
   });
 
   const queueOffline = async (item: { id: string; title?: string }): Promise<void> => {
-    await app.downloads.queueDownload({ id: item.id, title: item.title || item.id });
+    const entry = await app.downloads.queueDownload({ id: item.id, title: item.title || item.id });
+    postSw('CACHE_OFFLINE_MEDIA', entry.downloadUrl);
     tr('downloads:queue', { itemId: item.id });
     notify('Saved offline.');
   };
