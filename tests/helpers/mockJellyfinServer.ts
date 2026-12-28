@@ -9,8 +9,9 @@ export interface MockJellyfinServer {
 }
 
 /** Starts a CORS-enabled loopback mock Jellyfin server on `127.0.0.1:0`. */
-export async function startMockJellyfinServer(options: { readonly serverName?: string } = {}): Promise<MockJellyfinServer> {
+export async function startMockJellyfinServer(options: { readonly serverName?: string; readonly expectedPassword?: string } = {}): Promise<MockJellyfinServer> {
   const serverName = options.serverName ?? 'Mock Bridge NAS';
+  const expectedPassword = options.expectedPassword;
   const requests: string[] = [];
   let qcChecks = 0;
 
@@ -42,7 +43,20 @@ export async function startMockJellyfinServer(options: { readonly serverName?: s
     if (pathname === '/System/Info/Public') {
       sendJson(res, 200, { ServerName: serverName, Version: '10.10.7', Id: 'mock-jf-1' });
     } else if (pathname === '/Users/AuthenticateByName') {
-      sendJson(res, 200, { AccessToken: 'tok-wire-pw', User: { Id: 'u-wire', Name: 'alex' } });
+      const chunks: Buffer[] = [];
+      req.on('data', (c: Buffer) => { chunks.push(c); });
+      req.on('end', () => {
+        try {
+          const body: unknown = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+          const u = body && typeof body === 'object' ? Reflect.get(body, 'Username') : null;
+          const p = body && typeof body === 'object' ? Reflect.get(body, 'Pw') : null;
+          const pwOk = typeof p === 'string' && (expectedPassword !== undefined ? p === expectedPassword : p.length > 0);
+          if (u === 'alex' && pwOk) sendJson(res, 200, { AccessToken: 'tok-wire-pw', User: { Id: 'u-wire', Name: 'alex' } });
+          else sendJson(res, 401, { error: 'Invalid credentials' });
+        } catch {
+          sendJson(res, 400, { error: 'Bad JSON' });
+        }
+      });
     } else if (pathname === '/QuickConnect/Initiate') {
       qcChecks = 0;
       sendJson(res, 200, { Code: '654321', Secret: 'sec-wire', Authenticated: false });

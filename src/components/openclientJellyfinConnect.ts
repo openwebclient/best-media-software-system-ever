@@ -69,9 +69,9 @@ function mountConnect(el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
 
   const on = (ev: string, fn: (e: Event) => void) => el.addEventListener?.(ev, fn, sig ? { signal: sig } : undefined);
   on('submit', (ev) => {
-    ev.preventDefault(); user = q('username').trim();
+    ev.preventDefault(); user = q('username').trim(); const pass = q('password');
     if (!user) { say('Enter username'); return; }
-    void withServer('...', async (u) => finish(u, await jf(u).auth.signInWithPassword({ username: user, password: q('password') }), user));
+    void withServer('...', async (u) => finish(u, await jf(u).auth.signInWithPassword({ username: user, password: pass }), user));
   });
 
   on('click', (ev) => {

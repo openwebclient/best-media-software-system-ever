@@ -75,7 +75,7 @@ describe('Jellyfin Connect Headless Chromium E2E', () => {
   it('connects to live loopback Jellyfin from Settings modal, loads live rail & playback, persists across reload, and disconnects cleanly', async () => {
     const distDir = path.join(REPO_ROOT, 'dist');
     const edge = createLocalEdgeServer({ stableRoot: distDir });
-    const mockJf = await startMockJellyfinServer({ serverName: 'E2E Bridge NAS' });
+    const mockJf = await startMockJellyfinServer({ serverName: 'E2E Bridge NAS', expectedPassword: 'demo' });
     const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'oc-e2e-jf-'));
 
     await new Promise<void>((resolve) => edge.listen(0, '127.0.0.1', () => resolve()));

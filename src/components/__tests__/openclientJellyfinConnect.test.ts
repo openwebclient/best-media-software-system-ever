@@ -47,6 +47,13 @@ function createHost(): {
     },
   };
 
+  let html = '';
+  Object.defineProperty(el, 'innerHTML', {
+    get: (): string => html,
+    set: (next: string): void => { html = next; values.delete('password'); },
+    configurable: true,
+  });
+
   Object.assign(el, {
     hasAttribute(name: string): boolean { return name === 'modal' && el.modal; },
     remove(): void { host.removed = true; },
@@ -110,12 +117,16 @@ describe('OpenClientJellyfinConnect', () => {
       el.connectionStore = store;
       el.modal = true;
       el.pageProtocol = 'https:';
-      el.fetchImpl = async (input) => {
+      el.fetchImpl = async (input, init) => {
         const u = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
         if (u.endsWith('/System/Info/Public')) {
           return Response.json({ ServerName: 'Home NAS', Version: '10.10.7' });
         }
         if (u.endsWith('/Users/AuthenticateByName')) {
+          const creds: unknown = JSON.parse(String(init?.body ?? '{}'));
+          const uName = creds && typeof creds === 'object' ? Reflect.get(creds, 'Username') : null;
+          const pw = creds && typeof creds === 'object' ? Reflect.get(creds, 'Pw') : null;
+          if (uName !== 'brad' || pw !== 'pw-123') return Response.json({ error: 'Unauthorized' }, { status: 401 });
           return Response.json({ AccessToken: 'tok-pw-1', User: { Id: 'u-1', Name: 'brad' } });
         }
         if (u.endsWith('/QuickConnect/Initiate')) {
