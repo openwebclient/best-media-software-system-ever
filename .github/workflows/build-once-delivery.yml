@@ -131,8 +131,7 @@ jobs:
 
   pr-quality-and-changeset-gate:
     name: PR Policy
-    needs: [typecheck-and-lint, coverage-and-e2e-gate, deploy-firebase]
-    if: ${{ always() && github.event_name == 'pull_request' && github.event.action != 'closed' && needs.typecheck-and-lint.result == 'success' && needs.coverage-and-e2e-gate.result == 'success' && (needs.deploy-firebase.result == 'success' || needs.deploy-firebase.result == 'skipped') }}
+    if: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
