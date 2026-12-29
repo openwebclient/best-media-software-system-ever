@@ -31,8 +31,7 @@ export interface JellyfinConnectionStore {
   subscribe(listener: () => void): () => void;
 }
 
-/** Default `localStorage` key storing the active and saved Jellyfin bridge connections. */
-export const OPENCLIENT_JELLYFIN_STORAGE_KEY = 'openclient:jellyfin-connection';
+const OPENCLIENT_JELLYFIN_STORAGE_KEY = 'openclient:jellyfin-connection';
 
 /** Normalizes and validates an HTTP(S) Jellyfin bridge URL, stripping trailing slashes. */
 export const normalizeJellyfinServerUrl = (raw: string): string => {
@@ -113,8 +112,9 @@ export const probeJellyfinServer = async (
     return { ok: true, serverUrl: url, serverName, latencyMs, ...(version ? { version } : {}), message: `${serverName}${version ? ` v${version}` : ''} (${latencyMs}ms)` };
   } catch (err: unknown) {
     const isE = err instanceof Error;
-    if (isE && /Abort|Timeout/.test(err.name)) return fail('TIMEOUT', `Timeout ${ms}ms`, url);
-    return fail('CORS_OR_PNA_BLOCKED', `${proto === 'https:' ? 'CORS/PNA' : 'Offline'}: ${sanitizeJellyfinDiagnostic(isE ? err.message : String(err))}`, url);
+    return isE && /Abort|Timeout/.test(err.name)
+      ? fail('TIMEOUT', `Timeout ${ms}ms`, url)
+      : fail('CORS_OR_PNA_BLOCKED', `${proto === 'https:' ? 'CORS/PNA' : 'Offline'}: ${sanitizeJellyfinDiagnostic(isE ? err.message : String(err))}`, url);
   }
 };
 

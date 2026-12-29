@@ -20,8 +20,8 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
     await backend.profiles.select(profileId);
     store.dispatch('PROFILE/SELECT', profileId);
     patch({ maturityUnlocked: false });
-
     telemetry?.setContext?.({ activeProfileId: profileId });
+
     track('profile:select', { profileId });
     router.navigate('/');
     return profileId;
@@ -37,7 +37,7 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
     const created = await backend.profiles.upsert(profile);
     await syncProfiles();
     track('profile:upsert', { profileId: created.id, isKids: Boolean(created['isKids']) });
-    notify('Profile saved.');
+    notify('Saved.');
     return created;
   };
 
@@ -49,11 +49,10 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
   };
 
   const verifyMaturityPin = (pin: string): { verified: boolean } => {
-    const clean = String(pin || '').trim();
-    const verified = /^\d{4}$/.test(clean) && clean !== '0000';
+    const clean = String(pin || '').trim(), verified = /^\d{4}$/.test(clean) && clean !== '0000';
     patch({ maturityUnlocked: verified });
     track('profile:pin_verify', { verified });
-    notify(verified ? 'PIN verified.' : 'Invalid PIN.');
+    notify(verified ? 'PIN ok' : 'Bad PIN');
     return { verified };
   };
 
@@ -61,30 +60,28 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
     track('auth:login_attempt', { mode });
     try {
       const id = email || code || 'demo@example.com';
-      const session = mode === 'quick-connect' && typeof backend.auth.initiateQuickConnect === 'function'
-        ? (typeof backend.auth.pollQuickConnect === 'function'
+      const session = mode === 'quick-connect' && backend.auth.initiateQuickConnect
+        ? (backend.auth.pollQuickConnect
           ? await backend.auth.pollQuickConnect((await backend.auth.initiateQuickConnect()).secret || code)
           : { authenticated: true, user: { name: 'QuickConnect User' }, accessToken: null })
         : await backend.auth.signInWithPassword({ username: id, email: id, password });
 
       store.dispatch('AUTH/SET_SESSION', { status: 'authenticated', user: session?.user || { name: email || 'Member' }, token: session?.accessToken || 'session-ok' });
-      track('auth:login_success', { mode });
-      notify('Signed in.');
-      router.navigate('/');
+      track('auth:login_success', { mode }); notify('Signed in'); router.navigate('/');
       return { ok: true, session };
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : String(error);
-      track('auth:login_failure', { mode, reason: msg || 'auth-failed' });
-      notify(`Auth failed: ${msg || 'error'}`);
+      const reason = error instanceof Error ? error.message : String(error);
+      track('auth:login_failure', { mode, reason: reason || 'auth-failed' });
+      notify(`Auth failed: ${reason || 'error'}`);
       return { ok: false, error };
     }
   };
 
   return {
     selectProfile, upsertProfile, removeProfile, verifyMaturityPin, submitAuth,
-    selectPlan(planId: string) { patch({ selectedPlanId: planId }); track('paywall:plan_select', { planId }); notify('Plan selected.'); return { planId }; },
-    async clearWatchHistory() { const r = await backend.userData.clearWatchHistory(); store.dispatch('HISTORY/CLEAR'); track('privacy:clear_watch_history'); notify('History cleared.'); return r; },
-    clearSearchHistory() { patch({ catalog: { ...selectCatalogFromStore(store), query: '', searchResults: [] } }); track('privacy:clear_search_history'); notify('History cleared.'); return { cleared: true }; },
+    selectPlan(planId: string) { patch({ selectedPlanId: planId }); track('paywall:plan_select', { planId }); notify('Selected.'); return { planId }; },
+    async clearWatchHistory() { const r = await backend.userData.clearWatchHistory(); store.dispatch('HISTORY/CLEAR'); track('privacy:clear_watch_history'); notify('Cleared.'); return r; },
+    clearSearchHistory() { patch({ catalog: { ...selectCatalogFromStore(store), query: '', searchResults: [] } }); track('privacy:clear_search_history'); notify('Cleared.'); return { cleared: true }; },
     setDoNotSell(enabled = true) { const v = Boolean(enabled); patch({ privacy: { doNotSell: v } }); track('privacy:do_not_sell', { enabled: v }); notify(`Do Not Sell ${v ? 'enabled' : 'disabled'}.`); return { doNotSell: v }; },
   };
 };

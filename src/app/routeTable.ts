@@ -1,7 +1,5 @@
 import type { RouteDefinition } from '@build-once-spa/client-router';
 
-export { buildNavItems } from './navItems.ts';
-
 /** Canonical zero-framework view identifier union mapped 1:1 to `APP_ROUTE_METADATA`. */
 export type ComposerViewId =
   | 'home' | 'browse' | 'libraries' | 'library' | 'details' | 'player' | 'open-media' | 'comics'

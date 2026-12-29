@@ -27,21 +27,13 @@ export const lockPlaybackOrientation = async (
   screenRef: OrientationScreenLike | null | undefined = typeof screen < 'u' ? screen : null,
 ): Promise<boolean> => {
   try {
-    const orientation = screenRef?.orientation;
-    if (!orientation) return false;
-
-    if (mode === 'unlock') {
-      if (!orientation.unlock) return false;
-      orientation.unlock();
-      return true;
-    }
-
-    if (!orientation.lock) return false;
-    await orientation.lock(mode);
+    const o = screenRef?.orientation;
+    if (!o) return false;
+    if (mode === 'unlock') { o.unlock?.(); return Boolean(o.unlock); }
+    if (!o.lock) return false;
+    await o.lock(mode);
     return true;
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 };
 
 /** Creates a left/right double-tap seek detector returning `-seekSec`, `+seekSec`, or `0`. */

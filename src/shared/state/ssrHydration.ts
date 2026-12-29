@@ -25,12 +25,10 @@ export interface SsrRuntimeWindowLike {
 const parseCatalog = (raw: unknown): SsrInitialStatePayload['catalog'] | undefined => {
   if (!isRecord(raw)) return undefined;
   const rails = parseSsrRails(raw['rails']);
-  const hero = toSsrMediaItem(raw['hero']);
-  const selectedItem = toSsrMediaItem(raw['selectedItem']);
   return {
-    ...(raw['hero'] !== undefined ? { hero } : {}),
+    ...(raw['hero'] !== undefined ? { hero: toSsrMediaItem(raw['hero']) } : {}),
     ...(rails !== undefined ? { rails } : {}),
-    ...(raw['selectedItem'] !== undefined ? { selectedItem } : {}),
+    ...(raw['selectedItem'] !== undefined ? { selectedItem: toSsrMediaItem(raw['selectedItem']) } : {}),
   };
 };
 
@@ -39,22 +37,16 @@ const parseCatalog = (raw: unknown): SsrInitialStatePayload['catalog'] | undefin
  * payload injected by `renderSsrDocument` on the server.
  */
 export const readSsrInitialState = (
-  runtimeGlobal: SsrRuntimeWindowLike | object | null | undefined =
-    typeof window !== 'undefined' ? window : null,
+  runtimeGlobal: SsrRuntimeWindowLike | object | null | undefined = typeof window < 'u' ? window : null,
 ): SsrInitialStatePayload | null => {
   if (!runtimeGlobal || typeof runtimeGlobal !== 'object') return null;
-
   const raw = Reflect.get(runtimeGlobal, '__OPENCLIENT_INITIAL_STATE__');
   if (!isRecord(raw) || typeof raw['routePath'] !== 'string') return null;
 
-  const backendMode = typeof raw['backendMode'] === 'string' ? raw['backendMode'] : 'jellyfin';
-  const targetConfig = parseSsrTargetConfig(raw['targetConfig']);
-  const libraries = parseSsrLibraries(raw['libraries']);
-  const catalog = parseCatalog(raw['catalog']);
-
+  const targetConfig = parseSsrTargetConfig(raw['targetConfig']), libraries = parseSsrLibraries(raw['libraries']), catalog = parseCatalog(raw['catalog']);
   return {
     routePath: raw['routePath'],
-    backendMode,
+    backendMode: typeof raw['backendMode'] === 'string' ? raw['backendMode'] : 'jellyfin',
     ...(targetConfig !== undefined ? { targetConfig } : {}),
     ...(libraries !== undefined ? { libraries } : {}),
     ...(catalog !== undefined ? { catalog } : {}),

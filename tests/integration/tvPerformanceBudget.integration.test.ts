@@ -80,8 +80,8 @@ async function measureComposerGzipKb(
 }
 
 describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () => {
-  it('measures 7-target TV shell & dist-lib gzip sizes (advisory warn under Batch 2 flattening; openwebclient#205) and enforces 0 leaks', async () => {
-    const budgetMode = process.env['TV_BUDGET_MODE'] ?? 'advisory';
+  it('enforces 7-target TV shell <= 38KB, dist-lib <= 45KB gzip budgets, and 0 leaks', async () => {
+    const budgetMode = process.env['TV_BUDGET_MODE'] ?? 'enforce';
     const reportOrEnforce = (actualKb: number, ceilingKb: number, msg: string): void => {
       assert.ok(actualKb > 0, `Expected non-empty bundle measurement: ${msg}`);
       const deltaKb = Number((actualKb - ceilingKb).toFixed(2));

@@ -53,19 +53,21 @@ export const renderPlayerView = (
   const errorInfo = state.activeError ? toErrorScreenInfo(state.activeError, '') : null;
   let mountedNew = false;
 
-  if (errorInfo) {
-    if (playerContext.el) teardownPlayerContext(playerContext, app);
+  const resetHost = (tag: string): void => {
     teardownHostVideos(viewHost);
     viewHost.innerHTML = '';
-    viewHost.setAttribute?.('data-mounted-view', 'player-error');
+    viewHost.setAttribute?.('data-mounted-view', tag);
+  };
+
+  if (errorInfo) {
+    if (playerContext.el) teardownPlayerContext(playerContext, app);
+    resetHost('player-error');
     mountEl(viewHost, 'sbc-error-screen', { errorInfo });
     return true;
   }
 
   if (!playerContext.el || !viewHost.contains(playerContext.el)) {
-    teardownHostVideos(viewHost);
-    viewHost.innerHTML = '';
-    viewHost.setAttribute?.('data-mounted-view', 'player');
+    resetHost('player');
     mountedNew = true;
 
     const heading = pbState.item?.title || 'Adaptive Video Player';
@@ -99,17 +101,11 @@ export const renderPlayerView = (
   if (hasSource && pbInfo?.streamUrl && playerContext.loadedStreamUrl !== pbInfo.streamUrl) {
     playerContext.loadedStreamUrl = pbInfo.streamUrl;
     void playerContext.el.loadMedia({
-      streamUrl: pbInfo.streamUrl,
-      format: pbInfo.format || 'dash',
-      drm: pbInfo.drm || null,
-      deviceContext: app.deviceContext,
-      eventBus: app.eventBus,
-      subtitlesText: pbInfo.sampleSubtitlesVtt || null,
-      assSubtitleUrl: pbInfo.assSubtitleUrl || null,
-      fontAttachmentUrls: pbInfo.fontAttachmentUrls || [],
-      skipSegments: pbInfo.skipSegments || [],
-      autoSkipIntros: Boolean(state.settings?.['autoSkipIntros']),
-      autoplay: true,
+      streamUrl: pbInfo.streamUrl, format: pbInfo.format || 'dash', drm: pbInfo.drm || null,
+      deviceContext: app.deviceContext, eventBus: app.eventBus,
+      subtitlesText: pbInfo.sampleSubtitlesVtt || null, assSubtitleUrl: pbInfo.assSubtitleUrl || null,
+      fontAttachmentUrls: pbInfo.fontAttachmentUrls || [], skipSegments: pbInfo.skipSegments || [],
+      autoSkipIntros: Boolean(state.settings?.['autoSkipIntros']), autoplay: true,
     });
   }
 

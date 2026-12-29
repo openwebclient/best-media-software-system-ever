@@ -98,7 +98,7 @@ describe('Live Headless Chromium SSR -> Client Hydration Verification', () => {
         assert.ok(dom.includes('<sbc-side-nav'), 'Expected hydrated sbc-side-nav component');
         assert.ok(dom.includes('<sbc-content-details'), 'Expected hydrated sbc-content-details view for /details/:id');
         assert.ok(dom.includes(targetItem.title), `Expected hydrated DOM to render SSR item title "${targetItem.title}"`);
-        assert.ok(dom.includes(`"route": "/details/${targetItem.id}"`), 'Expected hydrated diagnostics to reflect /details/:id route');
+        assert.ok(dom.includes(`"route":"/details/${targetItem.id}"`), 'Expected hydrated diagnostics to reflect /details/:id route');
 
         const report = extractA11yReport(dom);
         assert.equal(report.passed, true, `Hydrated SSR /details/:id failed WCAG at ${viewport}: ${JSON.stringify(report.violations)}`);

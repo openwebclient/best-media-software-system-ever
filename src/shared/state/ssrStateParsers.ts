@@ -31,30 +31,20 @@ export const toSsrMediaItem = (raw: unknown): MediaItem | null => {
   const s = (k: string, fb = ''): string => (typeof raw[k] === 'string' ? raw[k] : fb);
   const sn = (k: string): string | null => (typeof raw[k] === 'string' ? raw[k] : null);
   const n = <T extends number | null>(k: string, fb: T): number | T => (typeof raw[k] === 'number' ? raw[k] : fb);
+  const arr = <T>(k: string): T[] => (Array.isArray(raw[k]) ? raw[k] : []);
 
   return {
-    ...raw,
-    id: raw['id'],
-    title: s('title', raw['id']),
-    kind: s('kind', 'MOVIE'),
-    libraryId: sn('libraryId'),
-    synopsis: s('synopsis'),
-    rating: s('rating', 'NR'),
-    year: n('year', null),
-    genres: Array.isArray(raw['genres']) ? raw['genres'].filter((g): g is string => typeof g === 'string') : [],
-    durationSec: n('durationSec', 0),
-    durationLabel: s('durationLabel'),
-    resumeSec: n('resumeSec', 0),
-    isLive: Boolean(raw['isLive']),
-    played: Boolean(raw['played']),
-    isFavorite: Boolean(raw['isFavorite']),
+    ...raw, id: raw['id'], title: s('title', raw['id']), kind: s('kind', 'MOVIE'),
+    libraryId: sn('libraryId'), synopsis: s('synopsis'), rating: s('rating', 'NR'),
+    year: n('year', null), genres: arr('genres').filter((g): g is string => typeof g === 'string'),
+    durationSec: n('durationSec', 0), durationLabel: s('durationLabel'), resumeSec: n('resumeSec', 0),
+    isLive: Boolean(raw['isLive']), played: Boolean(raw['played']), isFavorite: Boolean(raw['isFavorite']),
     communityRating: n('communityRating', null),
-    skipSegments: Array.isArray(raw['skipSegments']) ? raw['skipSegments'] : [],
-    seasons: Array.isArray(raw['seasons']) ? raw['seasons'] : [],
-    episodes: Array.isArray(raw['episodes']) ? raw['episodes'] : [],
-    tracks: Array.isArray(raw['tracks']) ? raw['tracks'] : [],
-    artist: sn('artist'),
-    album: sn('album'),
+    skipSegments: arr('skipSegments'),
+    seasons: arr('seasons'),
+    episodes: arr('episodes'),
+    tracks: arr('tracks'),
+    artist: sn('artist'), album: sn('album'),
   };
 };
 

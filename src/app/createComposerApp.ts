@@ -8,7 +8,7 @@ import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
 import { APP_ROUTE_METADATA } from './routeTable.ts';
-import { resolveNotificationAutoDismissMs } from './shell/notificationAutoDismiss.ts';
+import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome';
 import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';
 
 /** Composition root options for target profile, routes, injected backend, runtime globals, and telemetry sinks. */
@@ -69,26 +69,16 @@ export const createComposerApp = ({
     const shellTags = await registerComponentGroup('shell');
     await hydrate();
 
-    const stopRouter = router.start();
-    const initialRoute = router.getCurrent();
-    const initialView = initialRoute.matched?.view || 'home';
-    const viewTags = await ensureComposerComponentsForView(initialView);
+    const stopRouter = router.start(), initialRoute = router.getCurrent();
+    const viewTags = await ensureComposerComponentsForView(initialRoute.matched?.view || 'home');
+    if (initialRoute.matched?.view === 'player') await actions.hydratePlayerRoute(initialRoute.params['id'] ?? '');
 
-    if (initialRoute.matched?.view === 'player') {
-      await actions.hydratePlayerRoute(initialRoute.params['id'] ?? '');
-    }
-
-    const unsubscribePlayerRoute = router.subscribe((route) => {
-      if (route.matched?.view === 'player') void actions.hydratePlayerRoute(route.params['id'] ?? '');
-    });
+    const unsubPlayer = router.subscribe((r) => { if (r.matched?.view === 'player') void actions.hydratePlayerRoute(r.params['id'] ?? ''); });
     const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
-    const registeredComponentCount = new Set([...shellTags, ...viewTags]).size;
-
-    recordStage('ready', { registeredComponentCount, initialRoute: initialRoute.path, backendId: activeBackend.id });
+    recordStage('ready', { registeredComponentCount: new Set([...shellTags, ...viewTags]).size, initialRoute: initialRoute.path, backendId: activeBackend.id });
     services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
     eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
-
-    return { stop: () => { unsubscribePlayerRoute(); stopRouter(); services.pluginRegistry.destroyAll(); } };
+    return { stop: () => { unsubPlayer(); stopRouter(); services.pluginRegistry.destroyAll(); } };
   };
 
   return Object.freeze({

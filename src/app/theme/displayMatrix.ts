@@ -21,15 +21,12 @@ const toRow = (mode: DisplayLayoutMode): DisplayMatrixRow => {
   return { mode, navChrome: r.navChrome, sideNavLayout, gridColumns: r.gridColumns, density: r.density, minHitTargetPx: r.minHitTargetPx };
 };
 
+const LAYOUT_MODES: readonly DisplayLayoutMode[] = ['tv-10ft', 'tv-compact', 'mobile-compact', 'tablet-split', 'desktop-standard', 'desktop-wide'];
+
 /** Canonical `DeviceContext x ContainerDimensions` display matrix governing layout, chrome, and density. */
-export const DISPLAY_LAYOUT_MATRIX: Readonly<Record<DisplayLayoutMode, DisplayMatrixRow>> = Object.freeze({
-  'tv-10ft': toRow('tv-10ft'),
-  'tv-compact': toRow('tv-compact'),
-  'mobile-compact': toRow('mobile-compact'),
-  'tablet-split': toRow('tablet-split'),
-  'desktop-standard': toRow('desktop-standard'),
-  'desktop-wide': toRow('desktop-wide'),
-});
+export const DISPLAY_LAYOUT_MATRIX: Readonly<Record<DisplayLayoutMode, DisplayMatrixRow>> = Object.freeze(
+  Object.fromEntries(LAYOUT_MODES.map((m) => [m, toRow(m)])) as Record<DisplayLayoutMode, DisplayMatrixRow>,
+);
 
 const normDev = (d: DisplayDeviceInput): DisplayDeviceInput => (d.formFactor === 'tv' ? { ...d, clientClass: 'smart-tv' } : d);
 const adaptLayout = (res: SbcResolvedLayout, overrideSource?: DisplayOverrideSource, hasDevOv = false, overrideScale: number | null = null): ResolvedDisplayLayout => {
@@ -66,8 +63,7 @@ export const resolveDisplayLayout = (
     overrideScale: !oMode && !strict ? (o.overrideScale ?? null) : null,
     overrideDimensions: strict ? null : (o.overrideDimensions ?? null),
   });
-  const sc = !oMode && !strict && typeof o.overrideScale === 'number' && Number.isFinite(o.overrideScale) ? res.scale01 : null;
-  return adaptLayout(res, o.overrideSource, Boolean(o.overrideDevice), sc);
+  return adaptLayout(res, o.overrideSource, Boolean(o.overrideDevice), !oMode && !strict && typeof o.overrideScale === 'number' && Number.isFinite(o.overrideScale) ? res.scale01 : null);
 };
 
 /** Binds `ResizeObserver` (with `window.resize` fallback) to stamp Display Matrix attributes & sync nav chrome. */
@@ -77,19 +73,14 @@ export const bindContainerDisplayMatrix = (
   onChange: (l: ResolvedDisplayLayout) => void,
   opts: DisplayMatrixOptions = {},
 ): DisplayMatrixController => {
-  const win = opts.windowRef !== undefined ? opts.windowRef : (typeof window !== 'undefined' ? window : null);
-  let simDev: DisplayDeviceInput | null = null;
-  let lastScale: number | null = opts.overrideScale ?? null;
-  let lastKey = '';
+  const win = opts.windowRef !== undefined ? opts.windowRef : (typeof window < 'u' ? window : null);
+  let simDev: DisplayDeviceInput | null = null, lastScale: number | null = opts.overrideScale ?? null, lastKey = '';
 
   const stampDoc = (c: ResolvedDisplayLayout): void => {
     const docEl = el.ownerDocument?.documentElement;
-    const pairs = [
-      ['layout-mode', c.mode], ['nav-chrome', c.navChrome], ['density', c.density],
-      ['hero-density', c.heroDensity], ['layout-strict', c.strictBinding], ['layout-override', c.isOverridden],
-    ] as const;
+    const attrs = { 'layout-mode': c.mode, 'nav-chrome': c.navChrome, density: c.density, 'hero-density': c.heroDensity, 'layout-strict': c.strictBinding, 'layout-override': c.isOverridden };
     for (const n of docEl ? [el, docEl] : [el]) {
-      for (const [k, v] of pairs) n.setAttribute?.(`data-${k}`, String(v));
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute?.(`data-${k}`, String(v));
       n.style?.setProperty?.('--sbc-grid-cols', String(c.gridColumns));
     }
   };
@@ -117,29 +108,19 @@ export const bindContainerDisplayMatrix = (
   const onResize = (): void => { sync(inner.refresh(), true); };
   win?.addEventListener?.('resize', onResize);
 
-  const applyInner = (raw: SbcResolvedLayout, scale: number | null = null): ResolvedDisplayLayout => {
-    simDev = null; lastScale = scale; return sync(raw);
-  };
-  const resetOv = (dev: DisplayDeviceInput | null, dims: { width: number; height: number } | null): ResolvedDisplayLayout => {
-    simDev = dev; inner.setDeviceContext(dev ?? baseDev); return sync(inner.setOverrideDimensions(dims));
-  };
+  const applyInner = (raw: SbcResolvedLayout, scale: number | null = null): ResolvedDisplayLayout => { simDev = null; lastScale = scale; return sync(raw); };
+  const resetOv = (dev: DisplayDeviceInput | null, dims: { width: number; height: number } | null): ResolvedDisplayLayout => { simDev = dev; inner.setDeviceContext(dev ?? baseDev); return sync(inner.setOverrideDimensions(dims)); };
 
   return {
-    rawController: inner,
-    getCurrent: () => cur,
-    refresh: () => sync(inner.refresh()),
+    rawController: inner, getCurrent: () => cur, refresh: () => sync(inner.refresh()),
     setStrictBinding: (b) => { const r = inner.setStrictBinding(b); return b ? applyInner(r) : sync(r); },
     setOverrideMode: (m) => applyInner(inner.setOverrideMode(m)),
     setOverrideScale: (s) => applyInner(inner.setOverrideScale(s), s),
-    setSimulation: (sim) => {
-      lastScale = null;
-      return resetOv(sim?.device ? normDev(sim.device) : null, sim && (sim.width || sim.height) ? { width: sim.width ?? cur.width, height: sim.height ?? cur.height } : null);
-    },
+    setSimulation: (sim) => { lastScale = null; return resetOv(sim?.device ? normDev(sim.device) : null, sim && (sim.width || sim.height) ? { width: sim.width ?? cur.width, height: sim.height ?? cur.height } : null); },
     runScaleSweep: (stops = [0, 0.25, 0.5, 0.75, 1]) => {
       const prev = cur, res = stops.map((s) => sync(inner.setOverrideScale(s), false));
       inner.setOverrideScale(null);
-      if (prev.strictBinding) inner.setStrictBinding(true);
-      else resetOv(simDev, { width: prev.width, height: prev.height });
+      if (prev.strictBinding) inner.setStrictBinding(true); else resetOv(simDev, { width: prev.width, height: prev.height });
       sync(inner.refresh(), false);
       return res;
     },

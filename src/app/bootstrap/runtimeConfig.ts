@@ -34,22 +34,15 @@ export interface ResolveRuntimeBootConfigInput {
 export const resolveRuntimeBootConfig = (
   input: ResolveRuntimeBootConfigInput = {},
 ): ResolvedRuntimeBootConfig => {
-  const resolved: unknown = resolveEnvBootConfig(input);
-  const rawMode = typeof resolved === 'object' && resolved !== null ? Reflect.get(resolved, 'mode') : undefined;
-  const rawServer = typeof resolved === 'object' && resolved !== null ? Reflect.get(resolved, 'serverUrl') : undefined;
-  const rawUiMode = typeof resolved === 'object' && resolved !== null ? Reflect.get(resolved, 'uiMode') : undefined;
-
+  const r: unknown = resolveEnvBootConfig(input);
+  const g = (k: string): unknown => (typeof r === 'object' && r !== null ? Reflect.get(r, k) : undefined);
+  const rawMode = g('mode'), rawServer = g('serverUrl');
   return {
     mode: typeof rawMode === 'string' && rawMode ? rawMode : 'jellyfin',
     serverUrl: typeof rawServer === 'string' ? rawServer : null,
-    uiMode: rawUiMode === 'tv' ? 'tv' : 'web',
+    uiMode: g('uiMode') === 'tv' ? 'tv' : 'web',
   };
 };
 
 /** Renders a safe `openclient-config.js` payload for Docker runtime env injection or Jellyfin `--webdir` drop-ins. */
-export const renderOpenClientConfigScript = (config: OpenClientRuntimeConfig = {}): string => {
-  return renderEnvConfigScript(config);
-};
-
-/** Canonical alias for `renderOpenClientConfigScript` matching `@openwebclient/client-env-config/boot-config`. */
-export const renderRuntimeConfigScript = renderOpenClientConfigScript;
+export const renderOpenClientConfigScript = (config: OpenClientRuntimeConfig = {}): string => renderEnvConfigScript(config);

@@ -2,45 +2,25 @@ import { selectCatalogFromStore } from '#selectors';
 import type { ComposerApp } from '#types';
 import { isRecord, readOptString } from '#utils';
 import { createFeedbackRunner, type FeedbackButtonSpec } from '../../components/actionFeedback.ts';
-import { createBinderActions, type EventBinder } from './eventBinder.ts';
+import { createBinderActions, runLibraryScanFeedback, type EventBinder } from './eventBinder.ts';
 
 export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget, on: EventBinder['on'], renderView: () => void): void => {
   const { tr, nav, notify } = createBinderActions(app);
-  const pending = new Set<string>();
-  const runFb = createFeedbackRunner(pending, rootContainer, renderView);
+  const runFb = createFeedbackRunner(new Set(), rootContainer, renderView);
 
-  on<{ action?: string }>('sbc-music-action', (d) => {
-    tr('music:action', d);
-    if (d.action === 'instant-mix') notify('Started Instant Mix radio.');
-  }, true);
-
-  on<Record<string, unknown>>('sbc-reader-progress', (d) => tr('reader:progress', d));
+  on<{ action?: string }>('sbc-music-action', (d) => { tr('music:action', d); if (d.action === 'instant-mix') notify('Started Instant Mix radio.'); }, true);
+  on('sbc-reader-progress', (d) => tr('reader:progress', d));
   on('sbc-reader-close', () => nav('/libraries'), true);
-  on<Record<string, unknown>>('sbc-photo-action', (d) => tr('photos:action', d));
+  on('sbc-photo-action', (d) => tr('photos:action', d));
 
   on<{ action?: string; id?: string; value?: string }>('sbc-admin-console-action', async (d) => {
     tr('admin:console_action', d);
     const ext = app.backend.adminExtended, a = d.action;
-
-    if (a === 'refresh-library') {
-      await runFb(
-        'admin:refresh-library',
-        { tag: 'sbc-server-admin-console', selector: 'button[data-op="refresh-library"]' },
-        'Scanning…',
-        async () => { await app.triggerLibraryScan(); },
-        (message) => {
-          tr('admin:library_scan_failed', { error: message });
-          notify(`Library scan failed: ${message}`);
-        },
-      );
-      return;
-    }
-
+    if (a === 'refresh-library') return runLibraryScanFeedback(app, runFb, tr, notify, 'sbc-server-admin-console', 'button[data-op="refresh-library"]');
     if (ext && a === 'run-task' && d.id) await ext.runScheduledTask(d.id);
     else if (ext && a === 'create-api-key' && d.value) await ext.createApiKey(d.value);
     else if (ext && a === 'revoke-api-key' && d.id) await ext.revokeApiKey(d.id);
     else notify(`Admin: ${a || 'update'}`);
-
     renderView();
   }, false);
 
@@ -50,7 +30,7 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
       if (d['locale']) await app.backend.wizard.updateStartupConfiguration({ UICulture: d['locale'] });
       await app.backend.wizard.completeStartupWizard();
     }
-    notify('Setup completed.');
+    notify('Setup done.');
     nav('/');
   }, true);
 
@@ -58,13 +38,7 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     tr('servers:action', d);
     if (d.action === 'add' && d.url) {
       const ping = await app.serverRegistry.pingServer(d.url);
-      app.serverRegistry.upsertServer({
-        id: d.serverId || `srv-${Date.now()}`,
-        name: ping.serverName || d.name || 'Server',
-        url: d.url,
-        flavor: 'jellyfin',
-        ...(ping.version !== undefined ? { version: ping.version } : {}),
-      });
+      app.serverRegistry.upsertServer({ id: d.serverId || `srv-${Date.now()}`, name: ping.serverName || d.name || 'Server', url: d.url, flavor: 'jellyfin', ...(ping.version !== undefined ? { version: ping.version } : {}) });
     } else if (d.action === 'connect' && d.serverId) app.serverRegistry.setActiveServer(d.serverId);
     else if (d.action === 'remove' && d.serverId) app.serverRegistry.removeServer(d.serverId);
     notify(`Server: ${d.action || 'connect'}`);
@@ -81,81 +55,53 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
   on<{ mode?: string; username?: string; password?: string; secret?: string }>('sbc-server-auth', async (d) => {
     if (d.mode === 'password' && d.username) {
       await app.submitAuth({ mode: 'password', email: d.username, password: d.password || '' });
-      notify(`Signed in as ${d.username}.`);
+      notify(`Signed in: ${d.username}`);
     } else if (d.mode === 'quick-connect-start' && app.backend.auth.initiateQuickConnect) {
       const qc = await app.backend.auth.initiateQuickConnect();
       const qFn: unknown = Reflect.get(rootContainer, 'querySelector');
       const sw: unknown = typeof qFn === 'function' ? Reflect.apply(qFn, rootContainer, ['sbc-server-switcher']) : null;
-      if (sw && typeof sw === 'object') {
-        Reflect.set(sw, 'quickConnectState', { code: qc.code, secret: qc.secret });
-        Reflect.set(sw, 'statusMessage', `QuickConnect ${qc.code}`);
-      }
-      notify(`QuickConnect: ${qc.code}`);
+      if (isRecord(sw)) { sw['quickConnectState'] = { code: qc.code, secret: qc.secret }; sw['statusMessage'] = `QuickConnect ${qc.code}`; }
+      notify(`QC: ${qc.code}`);
     } else if (d.mode === 'quick-connect-poll' && d.secret && app.backend.auth.pollQuickConnect) {
-      const res = await app.backend.auth.pollQuickConnect(d.secret);
-      notify(res.authenticated ? 'Approved.' : 'Waiting...');
+      notify((await app.backend.auth.pollQuickConnect(d.secret)).authenticated ? 'Approved.' : 'Waiting...');
     }
   }, true);
 
   on<{ action?: string; id?: string; title?: string; overview?: string; collectionName?: string; item?: unknown }>('sbc-metadata-action', async (d) => {
     tr('metadata:action', d);
-    const action = d.action || 'save';
-    const pick = (k: string) => readOptString(d.item, k) ?? readOptString(d, k);
+    const action = d.action || 'save', pick = (k: string) => readOptString(d.item, k) ?? readOptString(d, k);
     const itemId = pick('id'), title = pick('title'), overview = pick('overview'), collectionName = pick('collectionName');
+    const target: FeedbackButtonSpec = { tag: 'sbc-metadata-editor', selector: action === 'identify' || action === 'refresh-images' ? `button[data-action="${action}"]` : 'button[type="submit"]' };
+    const busy = ({ save: 'Saving…', identify: 'Identifying…', 'refresh-images': 'Refreshing…' })[action] ?? 'Working…';
 
-    const target: FeedbackButtonSpec = {
-      tag: 'sbc-metadata-editor',
-      selector: action === 'identify' || action === 'refresh-images' ? `button[data-action="${action}"]` : 'button[type="submit"]',
-    };
-    const busyLabel = ({ save: 'Saving…', identify: 'Identifying…', 'refresh-images': 'Refreshing images…' })[action] ?? 'Working…';
+    await runFb(`metadata:${action}:${itemId ?? ''}`, target, busy, async () => {
+      const meta = app.backend.metadata;
+      const fail = (reason: string, message: string): void => { tr('metadata:action_failed', { action, reason }); notify(message); };
+      if (!meta) return fail('unsupported', 'Metadata failed: does not support metadata updates.');
 
-    await runFb(
-      `metadata:${action}:${itemId ?? ''}`,
-      target,
-      busyLabel,
-      async () => {
-        const meta = app.backend.metadata;
-        const fail = (reason: string, message: string): void => {
-          tr('metadata:action_failed', { action, reason });
-          notify(message);
-        };
+      if (action === 'create-collection') {
+        if (!collectionName) return fail('missing-collection', 'Missing name.');
+        await meta.createCollection(collectionName, itemId ? [itemId] : []);
+        return notify('Created.');
+      }
 
-        if (action === 'refresh-images') {
-          if (!itemId) { fail('missing-id', 'Image refresh failed: missing item ID.'); return; }
-          const refreshFn: unknown = meta ? Reflect.get(meta, 'refreshImages') : null;
-          if (typeof refreshFn !== 'function') { fail('unsupported', 'Refresh images is not supported by this server.'); return; }
-          const result: unknown = await Reflect.apply(refreshFn, meta, [itemId]);
-          if (isRecord(result) && result['refreshed'] === false) throw new Error('server rejected image refresh');
+      if (!itemId) return fail('missing-id', 'Missing ID.');
 
-          notify('Images refreshed.');
-          return;
-        }
-
-        if (!meta) { fail('unsupported', `Metadata ${action} failed: server does not support metadata updates.`); return; }
-        if (action === 'create-collection') {
-          if (!collectionName) { fail('missing-collection', 'Collection failed: missing collection name.'); return; }
-          await meta.createCollection(collectionName, itemId ? [itemId] : []);
-          notify('Collection created.');
-          return;
-        }
-        if (!itemId) { fail('missing-id', `Metadata ${action} failed: missing item ID.`); return; }
-
-        if (action === 'save') {
-          const result = await meta.updateItem(itemId, { Name: title, Overview: overview });
-          if (isRecord(result) && result['updated'] === false) throw new Error('server rejected metadata update');
-          notify('Metadata saved.');
-        } else if (action === 'identify') {
-          const matches = await meta.identifyItem(itemId, { Name: title });
-          const count = Array.isArray(matches) ? matches.length : 0;
-          notify(count > 0 ? `Metadata identified (${count} match${count === 1 ? '' : 'es'}).` : 'No metadata match found.');
-        } else {
-          fail('unknown-action', `Metadata action rejected: ${action}.`);
-        }
-      },
-      (message) => {
-        tr('metadata:action_failed', { action, error: message });
-        notify(`Metadata ${action} failed: ${message}`);
-      },
-    );
+      if (action === 'refresh-images') {
+        const fn: unknown = Reflect.get(meta, 'refreshImages');
+        if (typeof fn !== 'function') return fail('unsupported', 'Refresh images is not supported by this server.');
+        const res: unknown = await Reflect.apply(fn, meta, [itemId]);
+        if (isRecord(res) && res['refreshed'] === false) throw new Error('rejected');
+        return notify('Images refreshed.');
+      }
+      if (action === 'save') {
+        const res = await meta.updateItem(itemId, { Name: title, Overview: overview });
+        if (isRecord(res) && res['updated'] === false) throw new Error('rejected');
+        notify('Metadata saved.');
+      } else if (action === 'identify') {
+        const matches = await meta.identifyItem(itemId, { Name: title }), count = Array.isArray(matches) ? matches.length : 0;
+        notify(count > 0 ? `Metadata identified (${count} match${count === 1 ? '' : 'es'}).` : 'No metadata match found.');
+      } else fail('unknown-action', `Rejected: ${action}.`);
+    }, (error) => { tr('metadata:action_failed', { action, error }); notify(`Metadata ${action} failed: ${error}`); });
   }, false);
 };

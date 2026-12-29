@@ -3,8 +3,7 @@ import type {
   IvsPlaybackTokenOptions, LiveChannelController, LiveChannelControllerOptions, LiveChannelRaidHandoff, LiveChannelState,
 } from './types.ts';
 
-/** Default live-edge threshold (in seconds) within which playback counts as "at live edge". */
-export const DEFAULT_LIVE_EDGE_THRESHOLD_SEC = 4;
+const DEFAULT_LIVE_EDGE_THRESHOLD_SEC = 4;
 
 /** Formats elapsed broadcast duration from `startedAtMs` into `HH:MM:SS`. */
 export const formatUptimeLabel = (startedAtMs: number | null, nowMs: number): string => {
@@ -17,7 +16,7 @@ export const formatUptimeLabel = (startedAtMs: number | null, nowMs: number): st
 /** Validates a Low-Latency HLS (LL-HLS) / live playback URL and appends a hardware-KMS-signed `?token=` cleanly. */
 export const buildIvsPlaybackUrl = (options: IvsPlaybackTokenOptions): string => {
   const raw = options.playbackUrl.trim();
-  if (!raw) throw new Error('playbackUrl is required.');
+  if (!raw) throw new Error('playbackUrl required');
 
   let parsed: URL;
   try { parsed = new URL(raw); } catch { throw new Error(`Invalid playbackUrl: ${raw}`); }
@@ -34,7 +33,7 @@ export const buildIvsPlaybackUrl = (options: IvsPlaybackTokenOptions): string =>
 /** Creates a live channel header, live-edge lag recovery, follow/notify, and raid controller. */
 export const createLiveChannelController = (options: LiveChannelControllerOptions): LiveChannelController => {
   const channelId = options.channelId.trim();
-  if (!channelId) throw new Error('channelId is required.');
+  if (!channelId) throw new Error('channelId required');
 
   const now = options.now ?? (() => Date.now()), title = options.title?.trim() || channelId;
   const threshold = Math.max(0.5, options.liveEdgeThresholdSec ?? DEFAULT_LIVE_EDGE_THRESHOLD_SEC);
@@ -74,19 +73,17 @@ export const createLiveChannelController = (options: LiveChannelControllerOption
     },
     jumpToLiveEdge: () => { playheadSec = liveEdgeSec; options.onSeekToLiveEdge?.(liveEdgeSec); emit(); return liveEdgeSec; },
     triggerRaid: (target) => {
-      const t = typeof target === 'string' ? { targetChannelId: target } : target;
-      const targetChannelId = t.targetChannelId.trim();
-      if (!targetChannelId) throw new Error('targetChannelId is required.');
+      const t = typeof target === 'string' ? { targetChannelId: target } : target, targetChannelId = t.targetChannelId.trim();
+      if (!targetChannelId) throw new Error('targetChannelId required');
 
       isLive = false; startedAtMs = null;
-      const nextRaid: LiveChannelRaidHandoff = {
+      raidTarget = {
         targetChannelId,
         ...(t.targetTitle !== undefined ? { targetTitle: t.targetTitle } : {}),
         ...(t.targetPlaybackUrl !== undefined ? { targetPlaybackUrl: t.targetPlaybackUrl } : {}),
         triggeredAtMs: now(),
       };
-      raidTarget = nextRaid;
-      if (nextRaid.targetPlaybackUrl) playbackUrl = nextRaid.targetPlaybackUrl;
+      if (raidTarget.targetPlaybackUrl) playbackUrl = raidTarget.targetPlaybackUrl;
       return emit();
     },
     subscribe: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },

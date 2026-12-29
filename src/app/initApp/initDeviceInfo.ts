@@ -29,7 +29,7 @@ export const initRuntimeBasePath = ({ runtimeGlobal, recordStage }: InitRuntimeB
 };
 
 export const initDeviceInfo = ({ targetConfig, backend, eventBus, runtimeGlobal, lifecycle = {}, recordStage }: InitDeviceInfoOptions) => {
-  if (!targetConfig?.targetId) throw new TypeError('initDeviceInfo requires a non-empty targetId.');
+  if (!targetConfig?.targetId) throw new TypeError('non-empty targetId');
 
   const deviceContext = createDeviceContext({
     targetId: targetConfig.targetId,

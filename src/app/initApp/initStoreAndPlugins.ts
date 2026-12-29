@@ -17,7 +17,7 @@ export interface InitStoreAndPluginsOptions {
 }
 
 export const initStoreAndPlugins = ({ targetConfig, backend, deviceContext, eventBus, telemetrySinks = [], recordStage }: InitStoreAndPluginsOptions) => {
-  if (!targetConfig || !backend || !deviceContext || !eventBus) throw new TypeError('initStoreAndPlugins options required.');
+  if (!targetConfig || !backend || !deviceContext || !eventBus) throw new TypeError('options required');
 
   const services = createMediaServices({ targetConfig, backend, deviceContext, eventBus, telemetrySinks });
   const pluginRegistry = createPluginRegistry({ eventBus, store: services.store });
@@ -25,7 +25,7 @@ export const initStoreAndPlugins = ({ targetConfig, backend, deviceContext, even
     services.telemetry.track(name, { ...(isRecord(p) ? p : {}), backendId: backend.id });
   };
 
-  const leasePayload = (itemId: string, positionSec: number, sessionToken?: string | null) => ({ itemId, positionSec, ...(sessionToken ? { sessionToken } : {}) });
+  const lease = (itemId: string, positionSec: number, sessionToken?: string | null) => ({ itemId, positionSec, ...(sessionToken ? { sessionToken } : {}) });
   for (const plugin of [
     media.createWatchHistoryPlugin({ reportProgress: async ({ videoId, checkpointSec }) => backend.playback.reportProgress({ itemId: videoId, positionSec: checkpointSec, state: 'playing' }), intervalMs: 0 }),
     media.createPlayerAnalyticsPlugin({ track }),
@@ -34,8 +34,8 @@ export const initStoreAndPlugins = ({ targetConfig, backend, deviceContext, even
     media.createSkipCuesPlugin({ fetchSkipCues: async (id) => { const i = await backend.playback.resolvePlaybackInfo(id, { lowMemoryMode: deviceContext.playbackProfile?.lowMemoryMode }); return Array.isArray(i?.skipSegments) ? i.skipSegments : []; } }),
     media.createStreamKeepAlivePlugin({
       intervalMs: 0, errorManager: services.errorManager,
-      renewLease: async ({ itemId, sessionToken, positionSec }) => { await backend.playback.reportProgress({ ...leasePayload(itemId, positionSec, sessionToken), state: 'playing' }); return { ok: true }; },
-      releaseLease: async ({ itemId, sessionToken, positionSec }) => { await backend.playback.stopPlayback?.(leasePayload(itemId, positionSec, sessionToken)); },
+      renewLease: async ({ itemId, sessionToken, positionSec }) => { await backend.playback.reportProgress({ ...lease(itemId, positionSec, sessionToken), state: 'playing' }); return { ok: true }; },
+      releaseLease: async ({ itemId, sessionToken, positionSec }) => { await backend.playback.stopPlayback?.(lease(itemId, positionSec, sessionToken)); },
     }),
     createJellyfinPushPlugin({ playback: services.playback, store: services.store, onSyncPlayPush: () => services.syncPlay.refreshGroups().then(() => undefined) }),
   ]) pluginRegistry.register(plugin);

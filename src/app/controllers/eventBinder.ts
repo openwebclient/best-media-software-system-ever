@@ -25,15 +25,11 @@ const DIR_MAP: Readonly<Record<string, 'up' | 'down' | 'left' | 'right'>> = {
 const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
 const readKeyTarget = (event: Event) => {
-  const g = (k: string): unknown => Reflect.get(event, k);
-  const key = g('key'), code = g('keyCode'), composed = g('composedPath');
+  const g = (k: string): unknown => Reflect.get(event, k), key = g('key'), code = g('keyCode'), composed = g('composedPath');
   const first = typeof composed === 'function' ? Reflect.apply(composed, event, [])?.[0] : null;
   return {
-    key: typeof key === 'string' ? key : '',
-    keyCode: typeof code === 'number' ? code : 0,
-    mod: Boolean(g('metaKey') || g('ctrlKey') || g('altKey')),
-    shiftKey: Boolean(g('shiftKey')),
-    target: first ?? event.target,
+    key: typeof key === 'string' ? key : '', keyCode: typeof code === 'number' ? code : 0,
+    mod: Boolean(g('metaKey') || g('ctrlKey') || g('altKey')), shiftKey: Boolean(g('shiftKey')), target: first ?? event.target,
   };
 };
 
@@ -55,6 +51,22 @@ export const createBinderActions = (app: Pick<ComposerApp, 'store' | 'router' | 
     notify: (message: string): void => { pushNotification(app, message); },
   };
 };
+
+/** Shared library-scan feedback helper for admin dashboard and server admin console binders. */
+export const runLibraryScanFeedback = (
+  app: Pick<ComposerApp, 'triggerLibraryScan'>,
+  runFb: (key: string, target: { tag: string; selector: string }, busyLabel: string, action: () => Promise<void>, onError: (message: string) => void) => Promise<void>,
+  tr: (event: string, data?: object) => void,
+  notify: (message: string) => void,
+  tag: string,
+  selector: string,
+): Promise<void> => runFb(
+  'admin:refresh-library',
+  { tag, selector },
+  'Scanning…',
+  async () => { await app.triggerLibraryScan(); },
+  (error) => { tr('admin:library_scan_failed', { error }); notify(`Library scan failed: ${error}`); },
+);
 
 /** Creates a leak-free CustomEvent listener binder with optional post-handler re-rendering. */
 export const createEventBinder = (rootContainer: EventTarget, renderView?: () => void): EventBinder => {
@@ -87,20 +99,6 @@ export const createShellKeyHandler = ({ app, navEl, devTools, spatialNav, layout
     const tagName = typeof origin?.['tagName'] === 'string' ? origin['tagName'] : '';
     const isTyping = TYPING_TAGS.has(tagName.toUpperCase()) || Boolean(origin?.['isContentEditable']);
 
-    if (kb.key === '/' && !kb.mod && !isTyping) {
-      event.preventDefault?.();
-      if (app.router.getCurrent().path !== '/search') app.router.navigate('/search');
-      onSearchShortcut?.();
-      return;
-    }
-
-    if ((kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) && !isTyping) {
-      event.preventDefault?.();
-      if (layoutInspectorEl?.open) layoutInspectorEl.open = false;
-      devTools.toggle();
-      return;
-    }
-
     if (kb.key === 'Escape' && (layoutInspectorEl?.open || navEl?.menuOpen || devTools.isOpen())) {
       event.preventDefault?.();
       if (layoutInspectorEl?.open) layoutInspectorEl.open = false;
@@ -110,6 +108,20 @@ export const createShellKeyHandler = ({ app, navEl, devTools, spatialNav, layout
     }
 
     if (isTyping) return;
+
+    if (kb.key === '/' && !kb.mod) {
+      event.preventDefault?.();
+      if (app.router.getCurrent().path !== '/search') app.router.navigate('/search');
+      onSearchShortcut?.();
+      return;
+    }
+
+    if (kb.key === 'F2' || (kb.shiftKey && kb.key.toLowerCase() === 'd')) {
+      event.preventDefault?.();
+      if (layoutInspectorEl?.open) layoutInspectorEl.open = false;
+      devTools.toggle();
+      return;
+    }
 
     const keyInput: KeyEventLike = {
       key: kb.key,

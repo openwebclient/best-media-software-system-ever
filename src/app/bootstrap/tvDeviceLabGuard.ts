@@ -25,44 +25,16 @@ const runGuarded = (action: () => void, onError?: (err: unknown, key?: string) =
   try { action(); return true; } catch (error: unknown) { onError?.(error, key); return false; }
 };
 
-const wrapMethod = <A extends unknown[]>(target: Record<string, unknown>, key: string): ((...args: A) => void) | undefined => {
-  const fn = target[key];
-  return typeof fn === 'function' ? (...args: A) => { Reflect.apply(fn, target, args); } : undefined;
-};
-
 const resolveTizenTvInputDevice = (override?: TvRuntimeGlobalLike): TizenTvInputDeviceLike | undefined => {
   if (override) return override.tizen?.tvinputdevice;
-  const g: unknown = globalThis;
-  if (!isRecord(g)) return undefined;
-
-  const tizen: unknown = g['tizen'];
-  const tvinputdevice = isRecord(tizen) ? tizen['tvinputdevice'] : undefined;
-  if (!isRecord(tvinputdevice)) return undefined;
-
-  const registerKey = wrapMethod<[string]>(tvinputdevice, 'registerKey');
-  const unregisterKey = wrapMethod<[string]>(tvinputdevice, 'unregisterKey');
-
-  const registerKeyBatch = wrapMethod<[string[]]>(tvinputdevice, 'registerKeyBatch');
-  const unregisterKeyBatch = wrapMethod<[string[]]>(tvinputdevice, 'unregisterKeyBatch');
-
-  return {
-    ...(registerKey ? { registerKey } : {}),
-    ...(unregisterKey ? { unregisterKey } : {}),
-    ...(registerKeyBatch ? { registerKeyBatch } : {}),
-    ...(unregisterKeyBatch ? { unregisterKeyBatch } : {}),
-  };
-};
-
-const adaptTvRuntimeGlobal = (runtimeGlobal?: TvRuntimeGlobalLike): SharedTvRuntimeGlobalLike | undefined => {
-  if (!runtimeGlobal) return undefined;
-
-  const getCurrentApp = runtimeGlobal.tizen?.application?.getCurrentApplication;
-  const platformBack = runtimeGlobal.webOS?.platformBack;
-
-  return {
-    ...(getCurrentApp ? { tizen: { application: { getCurrentApplication: () => getCurrentApp() ?? undefined } } } : {}),
-    ...(platformBack ? { webOS: { platformBack } } : {}),
-  };
+  const g: unknown = globalThis, tizen = isRecord(g) ? g['tizen'] : undefined, tv = isRecord(tizen) ? tizen['tvinputdevice'] : undefined;
+  if (!isRecord(tv)) return undefined;
+  const out: Record<string, (...args: never[]) => void> = {};
+  for (const k of ['registerKey', 'unregisterKey', 'registerKeyBatch', 'unregisterKeyBatch']) {
+    const fn = tv[k];
+    if (typeof fn === 'function') out[k] = (...args: never[]) => { Reflect.apply(fn, tv, args); };
+  }
+  return out;
 };
 
 /** Registers Samsung Tizen hardware media keys with batch-or-single fallback and idempotent `unregister()`. */
@@ -82,7 +54,6 @@ export const registerTizenHardwareKeys = (options: RegisterTizenHardwareKeysOpti
       if (track) registered.push(...keys);
       return 'batch';
     }
-
     if (typeof singleFn === 'function') {
       for (const k of keys) if (runGuarded(() => singleFn(k), options.onError, k) && track) registered.push(k);
       return 'single';
@@ -105,7 +76,11 @@ export const registerTizenHardwareKeys = (options: RegisterTizenHardwareKeysOpti
 
 /** Enforces Samsung Tizen (`10009`) and LG webOS (`461`) root-back exit confirmation before quitting. */
 export const createTvExitConfirmationGuard = (options: TvExitConfirmationGuardOptions = {}): TvExitConfirmationGuard => {
-  const runtimeGlobal = adaptTvRuntimeGlobal(options.runtimeGlobal);
+  const rg = options.runtimeGlobal, getCurrentApp = rg?.tizen?.application?.getCurrentApplication, platformBack = rg?.webOS?.platformBack;
+  const runtimeGlobal: SharedTvRuntimeGlobalLike | undefined = rg ? {
+    ...(getCurrentApp ? { tizen: { application: { getCurrentApplication: () => getCurrentApp() ?? undefined } } } : {}),
+    ...(platformBack ? { webOS: { platformBack } } : {}),
+  } : undefined;
   return createSharedTvExitConfirmationGuard({
     ...(options.rootRoute !== undefined ? { rootRoute: options.rootRoute } : {}),
     ...(options.exitApp !== undefined ? { exitApp: options.exitApp } : {}),

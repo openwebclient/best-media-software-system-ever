@@ -1,5 +1,6 @@
 import type { ViewRendererContext } from '../components/index.ts';
-import { APP_ROUTE_METADATA, buildNavItems, type ComposerRouteMeta, type ComposerViewId } from './routeTable.ts';
+import { buildNavItems } from './navItems.ts';
+import { APP_ROUTE_METADATA, type ComposerRouteMeta, type ComposerViewId } from './routeTable.ts';
 import { renderAdminView } from '../routes/admin/index.ts';
 import { renderAuthView } from '../routes/auth/index.ts';
 import { renderBrowseView } from '../routes/browse/index.ts';
