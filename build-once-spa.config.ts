@@ -9,6 +9,16 @@ export default defineGovernanceConfig({
         mode: 'enforce',
         roots: ['src'],
       },
+      granularImports: {
+        mode: 'error',
+        scope: 'all',
+        checkNoWildcardReexport: true,
+        checkNoLocalWildcardReexport: true,
+        checkPreferSubpath: false,
+        checkNoNamespaceImport: false,
+        checkStrictTypeOnlyImports: false,
+        checkNoSelfBarrelImport: false,
+      },
     },
   },
   coverage: {
