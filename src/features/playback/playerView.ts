@@ -1,113 +1,118 @@
+import { readRawEpisodes, readRawSeasons } from '@openwebclient/app-kit/catalog';
+import { mergePlayerViewState, syncPlayerEpisodeDrawer } from '@openwebclient/app-kit/player';
 import { teardownAmbientVideo } from '@openwebclient/ui-kit';
+import type { PlayerViewState } from '@openwebclient/ui-player';
 import { selectPlaybackState } from '#selectors';
-import type { ComposerApp, ComposerState } from '#types';
+import type { ComposerApp, ComposerState, PlayerMountContext } from '#types';
 import { hasPlayableSource } from '#utils';
-import type { PlayerMountContext } from "#types";
 import { mountEl, renderPanelHeader } from '../../components/rendererPrimitives.ts';
 import { toErrorScreenInfo } from '../../components/errorScreenInfo.ts';
 
 /** Pauses and releases any mounted `<video>` / `<audio>` preview elements inside a view host container. */
 export const teardownHostVideos = (viewHost: HTMLElement | null | undefined): void => {
   if (!viewHost) return;
-
   teardownAmbientVideo(viewHost, 'video, audio');
-  viewHost.querySelectorAll?.('sbc-hero').forEach((hero) => {
-    if (hero.shadowRoot) teardownAmbientVideo(hero.shadowRoot, 'video, audio');
-  });
+  viewHost.querySelectorAll?.('sbc-hero').forEach((h) => { if (h.shadowRoot) teardownAmbientVideo(h.shadowRoot, 'video, audio'); });
 };
 
 /** Stops any playing HTMLMediaElement inside a player component and tears it down cleanly. */
-export const teardownPlayerContext = (
-  playerContext: PlayerMountContext,
-  app: Pick<ComposerApp, 'stopPlayback'>,
-): void => {
+export const teardownPlayerContext = (playerContext: PlayerMountContext, app: Pick<ComposerApp, 'stopPlayback'>): void => {
   const el = playerContext.el;
   if (!el) return;
 
   const parent = el.parentElement ?? null;
   playerContext.el = null;
   playerContext.loadedStreamUrl = null;
-
   const maybeStop: unknown = Reflect.get(el, 'stop');
   if (typeof maybeStop === 'function') Reflect.apply(maybeStop, el, []);
+
   teardownAmbientVideo(el.shadowRoot, 'video, audio');
   el.remove?.();
-
-  if (parent) {
-    parent.innerHTML = '';
-    parent.removeAttribute?.('data-mounted-view');
-  }
-
+  if (parent) { parent.innerHTML = ''; parent.removeAttribute?.('data-mounted-view'); }
   void app.stopPlayback?.();
 };
 
 /** Renders and keeps the persistent `<sbc-video-player>` instance synchronized with playback state. */
-export const renderPlayerView = (
-  app: ComposerApp,
-  state: ComposerState,
-  viewHost: HTMLElement,
-  playerContext: PlayerMountContext,
-): boolean => {
-  const pbInfo = app.getLastPlaybackInfo?.();
-  const pbState = selectPlaybackState(app.playback);
+export const renderPlayerView = (app: ComposerApp, state: ComposerState, viewHost: HTMLElement, playerContext: PlayerMountContext): boolean => {
+  const pbInfo = app.getLastPlaybackInfo?.(), pbState = selectPlaybackState(app.playback);
   const errorInfo = state.activeError ? toErrorScreenInfo(state.activeError, '') : null;
   let mountedNew = false;
 
-  const resetHost = (tag: string): void => {
-    teardownHostVideos(viewHost);
-    viewHost.innerHTML = '';
-    viewHost.setAttribute?.('data-mounted-view', tag);
-  };
+  const reset = (tag: string): void => { teardownHostVideos(viewHost); viewHost.innerHTML = ''; viewHost.setAttribute?.('data-mounted-view', tag); };
 
   if (errorInfo) {
     if (playerContext.el) teardownPlayerContext(playerContext, app);
-    resetHost('player-error');
+    reset('player-error');
     mountEl(viewHost, 'sbc-error-screen', { errorInfo });
     return true;
   }
 
   if (!playerContext.el || !viewHost.contains(playerContext.el)) {
-    resetHost('player');
+    reset('player');
     mountedNew = true;
 
-    const heading = pbState.item?.title || 'Adaptive Video Player';
-    const sub = pbState.item
-      ? `${pbState.item.kind || 'MEDIA'} · ${(pbInfo?.format || 'ABR').toUpperCase()} — ${pbState.item.synopsis || 'Adaptive streaming.'}`
-      : 'Adaptive HLS/DASH with WebVTT captions.';
-    renderPanelHeader(viewHost, heading, sub);
+    const hdr = renderPanelHeader(
+      viewHost,
+      pbState.item?.title || 'Adaptive Video Player',
+      pbState.item ? `${pbState.item.kind || 'MEDIA'} · ${(pbInfo?.format || 'ABR').toUpperCase()} — ${pbState.item.synopsis || 'Adaptive streaming.'}` : 'Adaptive HLS/DASH with WebVTT captions.',
+    );
+    if (typeof document !== 'undefined' && hdr) mountEl(hdr, 'button', { id: 'bmsse-episodes-drawer-btn', type: 'button', className: 'bmsse-filter-pill', hidden: true, textContent: 'Episodes' });
 
     playerContext.el = mountEl(viewHost, 'sbc-video-player');
+    mountEl(viewHost, 'sbc-episode-drawer', { id: 'bmsse-episode-drawer' });
     playerContext.loadedStreamUrl = null;
   }
 
-  const prev = playerContext.el.playerState;
+  const prev: Partial<PlayerViewState> = playerContext.el.playerState ?? {};
+  const pAudio = prev.audioTracks ?? [], pSubs = prev.subtitleTracks ?? [];
   const hasSource = hasPlayableSource(pbState, pbInfo);
-  const keep = Boolean(playerContext.loadedStreamUrl && (!pbInfo?.streamUrl || playerContext.loadedStreamUrl === pbInfo.streamUrl)) ? prev : null;
-  const resolvedSubTracks = keep?.subtitleTracks?.length ? keep.subtitleTracks : pbState.subtitleTracks;
-  const resolvedSubTrack = keep?.subtitleTracks && !resolvedSubTracks.includes(pbState.subtitleTrack) ? (keep.subtitleTrack || 'off') : pbState.subtitleTrack;
+  const loaded = Boolean(playerContext.loadedStreamUrl && (!pbInfo?.streamUrl || playerContext.loadedStreamUrl === pbInfo.streamUrl));
+
+  const merged = mergePlayerViewState(
+    {
+      ...pbState,
+      status: !hasSource && pbState.status === 'playing' ? 'idle' : pbState.status,
+      subtitleTrack: loaded && pSubs.length && !pSubs.includes(pbState.subtitleTrack) ? (prev.subtitleTrack || 'off') : pbState.subtitleTrack,
+    },
+    {
+      positionSec: prev.positionSec ?? 0, durationSec: prev.durationSec ?? 0, audioTracks: pAudio, subtitleTracks: pSubs,
+      ...(prev.status !== undefined ? { status: prev.status } : {}),
+      ...(prev.loadingState !== undefined ? { loadingState: prev.loadingState } : {}),
+      ...(typeof prev.autoplayBlocked === 'boolean' ? { autoplayBlocked: prev.autoplayBlocked } : {}),
+    },
+    loaded,
+  );
+
+  const autoplayNext = typeof state.settings?.['autoplayNext'] === 'boolean' ? state.settings['autoplayNext'] : typeof prev.autoplayNext === 'boolean' ? prev.autoplayNext : undefined;
+  const isLoading = Boolean(hasSource && pbInfo?.streamUrl && playerContext.loadedStreamUrl !== pbInfo.streamUrl);
+  const { loadingState: mLoad, autoplayBlocked: mBlock, ...restMerged } = merged;
+  const resLoad = isLoading ? 'loading' : mLoad;
 
   playerContext.el.playerState = {
-    ...pbState,
-    status: !hasSource && pbState.status === 'playing' ? 'idle' : pbState.status,
-    durationSec: keep?.durationSec && keep.durationSec > 0 && !pbState.isLive ? keep.durationSec : pbState.durationSec,
-    audioTracks: keep?.audioTracks?.length ? keep.audioTracks : pbState.audioTracks,
-    subtitleTracks: resolvedSubTracks,
-    subtitleTrack: resolvedSubTrack,
-    ...(typeof state.settings?.['autoplayNext'] === 'boolean'
-      ? { autoplayNext: state.settings['autoplayNext'] }
-      : typeof keep?.autoplayNext === 'boolean' ? { autoplayNext: keep.autoplayNext } : {}),
+    ...restMerged,
+    ...(resLoad !== undefined ? { loadingState: resLoad } : {}),
+    ...(typeof mBlock === 'boolean' ? { autoplayBlocked: mBlock } : {}),
+    ...(autoplayNext !== undefined ? { autoplayNext } : {}),
   };
 
-  if (hasSource && pbInfo?.streamUrl && playerContext.loadedStreamUrl !== pbInfo.streamUrl) {
+  const drawer = viewHost.querySelector?.('sbc-episode-drawer') ?? null;
+  const epBtn = viewHost.querySelector?.<HTMLButtonElement>('#bmsse-episodes-drawer-btn') ?? null;
+  if (drawer && pbState.item) {
+    syncPlayerEpisodeDrawer({
+      mounted: null, upNext: null, displayItem: pbState.item, drawer, episodesButton: epBtn, readRawSeasons, readRawEpisodes,
+    });
+  }
+
+  if (isLoading && pbInfo?.streamUrl) {
     playerContext.loadedStreamUrl = pbInfo.streamUrl;
     void playerContext.el.loadMedia({
       streamUrl: pbInfo.streamUrl, format: pbInfo.format || 'dash', drm: pbInfo.drm || null,
       deviceContext: app.deviceContext, eventBus: app.eventBus,
+      posterUrl: pbState.item?.backdropUrl || pbState.item?.posterUrl || null,
       subtitlesText: pbInfo.sampleSubtitlesVtt || null, assSubtitleUrl: pbInfo.assSubtitleUrl || null,
       fontAttachmentUrls: pbInfo.fontAttachmentUrls || [], skipSegments: pbInfo.skipSegments || [],
       autoSkipIntros: Boolean(state.settings?.['autoSkipIntros']), autoplay: true,
     });
   }
-
   return mountedNew;
 };
