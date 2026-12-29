@@ -1,9 +1,13 @@
 import { registerGlossaryDictionary, type GlossaryDictionary } from '@openwebclient/ui-chrome';
+import { APP_SHELL_STYLES, renderAppShellMarkup } from '@openwebclient/ui-chrome/shell';
+import { SBC_CINEMA_SHELL_CSS } from '@openwebclient/ui-tokens/shell';
 import type { ComposerApp } from '#types';
 import { safeJsonParse } from '#utils';
 import { toMediaSurfaceData, type MediaSurfaceData } from './surfaceDataParser.ts';
 
 export type { MediaSurfaceData };
+
+const SHELL_STYLE_ID = 'bmsse-shell-styles';
 
 /** Interactive callbacks triggered by the Guided Tour walkthrough steps. */
 export interface MediaSurfaceChromeCallbacks {
@@ -11,14 +15,22 @@ export interface MediaSurfaceChromeCallbacks {
   readonly expandPersona: () => void;
 }
 
+/** Injects shared `@openwebclient/ui-tokens/shell` and `@openwebclient/ui-chrome/shell` styles once per document. */
+export const ensureMediaShellStyles = (doc: Document | null | undefined): void => {
+  if (!doc?.head || typeof doc.createElement !== 'function' || doc.getElementById?.(SHELL_STYLE_ID)) return;
+  const style = doc.createElement('style');
+  style.id = SHELL_STYLE_ID;
+  style.textContent = `${SBC_CINEMA_SHELL_CSS}\n${APP_SHELL_STYLES}\n${APP_SHELL_STYLES.replaceAll('.sbc-', '.bmsse-')}`;
+  doc.head.appendChild(style);
+};
+
 /**
  * Renders the multi-line semantic HTML shell for OpenClient Media with consolidated
  * `<sbc-side-nav>` chrome, dedicated Stakeholder Deep Dive / Guided Tour / Glossary slots,
  * and a progressive-disclosure `<sbc-layout-inspector>` + `<sbc-devtools-overlay>` dock.
  */
-export const renderMediaShellHtml = (safeAreaInsetPx: number): string => {
-  return `<a class="bmsse-skip-link" href="#bmsse-main">Skip to main content</a><div class="bmsse-shell" data-safe-area-inset="${safeAreaInsetPx}"><sbc-side-nav id="bmsse-nav" layout="top-bar"></sbc-side-nav><main id="bmsse-main" class="bmsse-main" data-active-view="home"><div class="bmsse-persona-slot"><sbc-persona-lens id="bmsse-persona-lens" aria-label="Role-Perspective Deep Dive"></sbc-persona-lens></div><sbc-notification-center id="bmsse-notifs"></sbc-notification-center><div id="bmsse-tour-slot" class="bmsse-tour-slot"><sbc-guided-tour id="bmsse-guided-tour" aria-label="Interactive Guided Walkthrough"></sbc-guided-tour></div><section id="bmsse-view"></section><footer class="bmsse-surface-bottom"><sbc-glossary-panel id="bmsse-glossary" heading="Streaming &amp; Smart TV Glossary"></sbc-glossary-panel></footer><sbc-audio-mini-player id="bmsse-audio-bar"></sbc-audio-mini-player><pre id="diagnostics" class="bmsse-sr-only"></pre></main></div><div class="bmsse-devtools-dock"><sbc-layout-inspector id="bmsse-layout-inspector" hide-trigger></sbc-layout-inspector><sbc-devtools-overlay id="bmsse-devtools" compact hide-trigger></sbc-devtools-overlay></div>`;
-};
+export const renderMediaShellHtml = (safeAreaInsetPx: number): string =>
+  renderAppShellMarkup({ safeAreaInsetPx, classPrefix: 'bmsse', glossaryHeading: 'Streaming &amp; Smart TV Glossary' });
 
 /** Hydrates `<sbc-persona-lens>`, `<sbc-guided-tour>`, and `<sbc-glossary-panel>`, returning the glossary dictionary. */
 export const mountMediaSurfaceChrome = (
