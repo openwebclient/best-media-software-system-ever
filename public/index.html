@@ -458,11 +458,6 @@
           document.body.appendChild(s);
         }
 
-        var shakaScript = document.createElement('script');
-        shakaScript.async = true;
-        shakaScript.src = resolveAsset('vendor/shaka-player/shaka-player.compiled.js');
-        document.body.appendChild(shakaScript);
-
         var configScript = document.createElement('script');
         configScript.src = resolveAsset('openclient-config.js');
         configScript.onload = bootEntry;

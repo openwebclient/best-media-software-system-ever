@@ -25,7 +25,7 @@ describe('lazyComponentGroups', () => {
       assert.ok(groups.includes('shell'), `Expected shell group for ${view}`);
     }
     assert.deepEqual(resolveComponentGroupsForView('calendar'), ['shell', 'discovery']);
-    assert.deepEqual(resolveComponentGroupsForView('community'), ['shell', 'discovery', 'ecosystem']);
+    assert.deepEqual(resolveComponentGroupsForView('community'), ['shell', 'discovery']);
     assert.deepEqual(resolveComponentGroupsForView('onboarding'), ['shell', 'account']);
     assert.deepEqual(resolveComponentGroupsForView('unknown-view'), ['shell']);
   });

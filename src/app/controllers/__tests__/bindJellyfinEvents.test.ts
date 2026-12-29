@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { selectCatalogFromStore, selectStoreState } from '#selectors';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, requireHeroId } from '#test-fixtures';

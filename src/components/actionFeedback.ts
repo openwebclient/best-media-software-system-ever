@@ -104,7 +104,9 @@ const clearBusy = (ref: ControlRef): void => {
 /** Moves focus to the mounted route view host so route navigation never strands focus on `<body>`. */
 export const focusViewContainer = (rootContainer: EventTarget): void => {
   if (!isRecord(rootContainer)) return;
-  const target = callMethod(rootContainer, 'querySelector', '#bmsse-view') ?? callMethod(rootContainer, 'querySelector', 'main');
+  const target = callMethod(rootContainer, 'querySelector', '#openclient-view-host')
+    ?? callMethod(rootContainer, 'querySelector', '#bmsse-view')
+    ?? callMethod(rootContainer, 'querySelector', 'main');
   if (!isRecord(target)) return;
   if (getAttr(target, 'tabindex') === null) setAttr(target, 'tabindex', '-1');
   callMethod(target, 'focus', { preventScroll: true });

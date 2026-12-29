@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createMediaApp } from '#app/createMediaApp';
 import { assertRecord, createTargetConfigFixture, isRecord } from '#test-fixtures';
 import { mountMediaViews } from '../mountMediaViews.ts';
@@ -48,6 +48,8 @@ function createMockMountHost() {
       contains: (n: unknown) => children.some((c) => c === n),
       setAttribute: (k: string, v: unknown) => { attrs.set(k, String(v)); },
       getAttribute: (k: string) => attrs.get(k) ?? null,
+      hasAttribute: (k: string) => attrs.has(k),
+      remove: () => {},
       addEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
         if (!fn) return;
         const set = listeners.get(type) ?? new Set<EventListenerOrEventListenerObject>();

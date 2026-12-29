@@ -1,4 +1,4 @@
-import type { MediaEpisode } from '@openwebclient/backend-contract';
+import type { MediaEpisode } from '@openwebclient/data-types';
 import type { SubtitleStyleOptions } from '@openwebclient/media-core';
 import { selectLibrariesFromStore, selectPlaybackState } from '#selectors';
 import type { ComposerApp } from '#types';

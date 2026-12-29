@@ -1,5 +1,5 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
-import type { ProfileRecord } from '@openwebclient/backend-contract';
+import type { ProfileRecord } from '@openwebclient/data-types';
 import type { ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
 import { selectCatalogFromStore, selectProfilesFromStore } from '#selectors';
 import type { ComposedBackendAdapter, ComposerState } from '#types';

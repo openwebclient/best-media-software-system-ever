@@ -9,7 +9,7 @@ import {
   buildDeployPlan,
   checkRepoQualityContract,
 } from '@build-once-spa/deploy-cli';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
 import { createStreamingOttBackendAdapter } from '@openwebclient/backend-ott';
 
@@ -190,7 +190,7 @@ describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packagin
 
   const mockJf = createJellyfinBackendAdapter({
     serverUrl: 'http://localhost:8096',
-    fetchImpl: async (url) => {
+    fetchImpl: async (url: string) => {
       const p = new URL(url).pathname;
       const json = (d: unknown) => ({ ok: true, status: 200, json: async () => d, headers: new Headers({ 'content-type': 'application/json' }) });
       if (p === '/Users/AuthenticateByName') return json({ AccessToken: 't1', User: { Id: 'u1', Name: 'Admin', Policy: { IsAdministrator: true } } });
@@ -206,7 +206,7 @@ describe('Composer Integration Workflows (Jellyfin DI, OTT DI & Release Packagin
 
   const mockOtt = createStreamingOttBackendAdapter({
     baseUrl: 'https://api.ott.example.com',
-    fetchImpl: async (url) => {
+    fetchImpl: async (url: string) => {
       const p = new URL(url).pathname;
       const json = (d: unknown) => ({ ok: true, status: 200, json: async () => d, headers: new Headers({ 'content-type': 'application/json' }) });
       if (p === '/auth/v1/token') return json({ access_token: 'ott-1', account_id: 'a1' });

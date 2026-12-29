@@ -1,8 +1,8 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
-import type { MediaEpisode, PlaybackInfoResult } from '@openwebclient/backend-contract';
 import type { AccessibilityAnnouncer, ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
-import type { PlaybackEngine, createAdBreakManager, createAudioQueue } from '@openwebclient/media-core';
-import type { createDrmController } from '@openwebclient/media-shaka';
+import type { MediaEpisode, PlaybackInfoResult } from '@openwebclient/data-types';
+import type { createAdBreakManager } from '@openwebclient/media-ads';
+import type { PlaybackEngine, createAudioQueue } from '@openwebclient/media-core';
 import type { DeviceContext } from '@openwebclient/platform';
 import {
   selectActiveProfile, selectCatalogFromStore, selectLibraries, selectPlaybackState, selectStoreState,
@@ -22,7 +22,7 @@ export interface PlaybackAndCatalogDeps {
   announcer: AccessibilityAnnouncer;
   playback: PlaybackEngine;
   audioQueue: ReturnType<typeof createAudioQueue>;
-  drm?: ReturnType<typeof createDrmController> | null;
+  drm?: { probeSupportedKeySystem?: () => Promise<unknown> } | null | undefined;
   adBreakManager?: ReturnType<typeof createAdBreakManager> | null;
 }
 

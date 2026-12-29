@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createTargetConfigFixture } from '#test-fixtures';
 import { createEdgeFetchHandler, createSsrHttpServer } from '../createSsrHttpServer.ts';
 

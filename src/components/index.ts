@@ -1,4 +1,4 @@
-export { toErrorScreenInfo } from './errorScreenInfo.ts';
+export { toErrorScreenInfo } from '@openwebclient/app-kit/views';
 export {
   mountEl, resolveCatalogArtworkUrl, renderPanelHeader,
   renderListOrEmpty, toEndSlateItem, mountGate, mountAcc, mountMode, toProfileRecords

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter, type PlaybackInfoResult } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createDefaultClientState, createEventBus } from '@openwebclient/core';
-import { createAdBreakManager } from '@openwebclient/media-core';
+import type { PlaybackInfoResult } from '@openwebclient/data-types';
+import { createAdBreakManager } from '@openwebclient/media-ads';
 import { createMediaApp } from '#app/createMediaApp';
 import { assertRecord, createTargetConfigFixture } from '#test-fixtures';
 import type { ComposerState } from '#types';

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { createInMemoryBackendAdapter, DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter, DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-mock';
 import { createTargetConfigFixture } from "#test-fixtures";
 import { createMediaApp } from "#dist-lib/app/createMediaApp";
 

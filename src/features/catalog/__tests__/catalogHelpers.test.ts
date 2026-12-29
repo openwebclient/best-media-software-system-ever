@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-contract';
+import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-mock';
 import { createDefaultClientState } from '@openwebclient/core';
 import type { ComposerState } from '#types';
 import { findLiveChannelAsDetails, toCatalogCard, toContentDetailsItem } from '../catalogHelpers.ts';

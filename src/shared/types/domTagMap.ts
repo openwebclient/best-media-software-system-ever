@@ -1,5 +1,6 @@
 import type {
   SbcAccountMigration,
+  SbcAdminDashboard,
   SbcAuthGate,
   SbcComplianceGate,
   SbcMetadataEditor,
@@ -7,11 +8,11 @@ import type {
   SbcPaywallPlans,
   SbcProfileCustomization,
   SbcProfileManager,
+  SbcServerAdminConsole,
   SbcServerSwitcher,
   SbcSettingsRouter,
+  SbcSetupWizard,
 } from '@openwebclient/ui-account';
-import type { SbcAdminDashboard, SbcServerAdminConsole, SbcSetupWizard } from '@openwebclient/ui-admin';
-import type { SbcBookReader } from '@openwebclient/ui-books';
 import type {
   SbcCarousel,
   SbcCatalogFilterBar,
@@ -20,6 +21,7 @@ import type {
   SbcCustomLists,
   SbcDownloadsPanel,
   SbcHero,
+  SbcMusicHub,
   SbcReleaseCalendar,
   SbcSearchView,
   SbcTrailerPreview,
@@ -33,18 +35,20 @@ import type {
   SbcPersonaLens,
 } from '@openwebclient/ui-chrome';
 import type { SbcNotificationCenter, SbcSideNav } from '@openwebclient/ui-kit';
-import type { SbcLiveCountdown, SbcLiveTvGuide, SbcSyncPlayPanel } from '@openwebclient/ui-live';
-import type { SbcAudioMiniPlayer, SbcMusicHub } from '@openwebclient/ui-music';
 import type { SbcVideoPlayer } from '@openwebclient/ui-player';
 import type {
+  SbcAudioMiniPlayer,
   SbcCastPicker,
   SbcEndSlate,
   SbcEpisodeDrawer,
+  SbcLiveCountdown,
+  SbcLiveTvGuide,
   SbcSourceLauncher,
   SbcSubtitlePreviewer,
+  SbcSyncPlayPanel,
 } from '@openwebclient/ui-player-chrome';
 import type { SbcRecyclerRail } from '@openwebclient/ui-recycler';
-import type { SbcPhotoViewer } from '@openwebclient/ui-reader';
+import type { SbcBookReader, SbcPhotoViewer } from '@openwebclient/ui-reader';
 
 declare global {
   interface HTMLElementTagNameMap {

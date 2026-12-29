@@ -1,4 +1,4 @@
-import { DEFAULT_LIVE_CHANNELS, DEFAULT_SEED_ITEMS } from '@openwebclient/backend-contract';
+import { DEFAULT_LIVE_CHANNELS, DEFAULT_SEED_ITEMS } from '@openwebclient/backend-mock';
 import type { CarouselCardItem, ContentDetailsItem } from '@openwebclient/ui-catalog';
 import { selectCatalogState, selectLiveTvState } from '#selectors';
 import type { ComposerState } from '#types';

@@ -5,8 +5,7 @@ import type { PlayerViewState } from '@openwebclient/ui-player';
 import { selectPlaybackState } from '#selectors';
 import type { ComposerApp, ComposerState, PlayerMountContext } from '#types';
 import { hasPlayableSource } from '#utils';
-import { mountEl, renderPanelHeader } from '../../components/rendererPrimitives.ts';
-import { toErrorScreenInfo } from '../../components/errorScreenInfo.ts';
+import { mountEl, renderPanelHeader, toErrorScreenInfo } from '../../components/index.ts';
 
 /** Pauses and releases any mounted `<video>` / `<audio>` preview elements inside a view host container. */
 export const teardownHostVideos = (viewHost: HTMLElement | null | undefined): void => {
