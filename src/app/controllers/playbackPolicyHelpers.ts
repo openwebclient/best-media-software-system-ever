@@ -1,4 +1,5 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
+import { readRawSeasons } from '@openwebclient/app-kit/catalog';
 import { DEFAULT_LIVE_CHANNELS, type PlaybackInfoResult } from '@openwebclient/backend-contract';
 import type { AccessibilityAnnouncer, ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
 import {
@@ -114,10 +115,5 @@ export const resolveLibraryCollectionItems = async (
 };
 
 /** Normalizes raw season entries into `{ id, title }` objects for episode selector rendering. */
-export const normalizeSeasonList = (raw: unknown): Array<{ id: string; title: string }> => {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((s, i) => isRecord(s) ? [{
-    id: readOptString(s, 'id') || `season-${i + 1}`,
-    title: readOptString(s, 'title') ?? readOptString(s, 'name') ?? `Season ${i + 1}`,
-  }] : []);
-};
+export const normalizeSeasonList = (raw: unknown): Array<{ id: string; title: string }> =>
+  Array.isArray(raw) ? readRawSeasons({ seasons: raw }) : [];

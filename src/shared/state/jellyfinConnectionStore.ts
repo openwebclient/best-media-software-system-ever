@@ -1,3 +1,5 @@
+import { probeServerHealth } from '@openwebclient/app-kit/servers';
+
 /** Persisted Jellyfin bridge connection metadata and session token stored in browser storage. */
 export interface JellyfinConnectionRecord {
   readonly serverUrl: string; readonly serverName: string; readonly userId: string | null;
@@ -94,28 +96,20 @@ export const probeJellyfinServer = async (
   rawUrl: string,
   options: { readonly fetchImpl?: typeof fetch | null; readonly pageProtocol?: string | undefined; readonly timeoutMs?: number } = {},
 ): Promise<JellyfinServerProbeResult> => {
-  const t0 = Date.now(), dt = () => Math.max(1, Date.now() - t0);
-  const fail = (errorCode: NonNullable<JellyfinServerProbeResult['errorCode']>, message: string, serverUrl = ''): JellyfinServerProbeResult => ({ ok: false, serverUrl, latencyMs: serverUrl ? dt() : 0, errorCode, message });
-  let url = '';
-  try { url = normalizeJellyfinServerUrl(rawUrl); } catch (e: unknown) { return fail('INVALID_URL', e instanceof Error ? e.message : 'Bad URL'); }
-
-  const u = new URL(url), proto = options.pageProtocol ?? globalThis.location?.protocol;
-  if (proto === 'https:' && u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) return fail('MIXED_CONTENT', 'Mixed Content: npx @openwebclient/middleware', url);
-  const fetchFn = options.fetchImpl ?? (typeof fetch < 'u' ? fetch : null);
-  if (!fetchFn) return fail('CORS_OR_PNA_BLOCKED', 'No fetch', url);
-
-  const ms = options.timeoutMs ?? 8000, sig = typeof AbortSignal < 'u' ? AbortSignal.timeout?.(ms) : undefined;
-  try {
-    const res = await fetchFn(`${url}/System/Info/Public`, sig ? { signal: sig } : undefined);
-    if (!res.ok) return fail('HTTP_ERROR', `HTTP ${res.status}`, url);
-    const rec: unknown = await res.json(), obj = rec && typeof rec === 'object' ? rec : {}, serverName = str(obj, 'ServerName') || 'Jellyfin', version = str(obj, 'Version'), latencyMs = dt();
-    return { ok: true, serverUrl: url, serverName, latencyMs, ...(version ? { version } : {}), message: `${serverName}${version ? ` v${version}` : ''} (${latencyMs}ms)` };
-  } catch (err: unknown) {
-    const isE = err instanceof Error;
-    return isE && /Abort|Timeout/.test(err.name)
-      ? fail('TIMEOUT', `Timeout ${ms}ms`, url)
-      : fail('CORS_OR_PNA_BLOCKED', `${proto === 'https:' ? 'CORS/PNA' : 'Offline'}: ${sanitizeJellyfinDiagnostic(isE ? err.message : String(err))}`, url);
+  const p = options.pageProtocol ?? globalThis.location?.protocol, f = options.fetchImpl;
+  if (p === 'https:' && /^http:\/\/(?!(localhost|127\.0\.0\.1|\[::1\])(:|\/|$))/i.test(rawUrl.trim())) {
+    return { ok: false, serverUrl: rawUrl.trim(), latencyMs: 0, errorCode: 'MIXED_CONTENT', message: 'Mixed Content: npx @openwebclient/middleware' };
   }
+
+  const r = await probeServerHealth({
+    serverUrl: rawUrl,
+    ...(p ? { pageOrigin: p } : {}),
+    ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+    ...(f ? { fetchImpl: (u, i) => f(u, i) } : {}),
+  });
+
+  if (r.ok) return { ...r, message: `${r.serverName ?? 'Jellyfin'}${r.version ? ` v${r.version}` : ''} (${r.latencyMs}ms)` };
+  return r.errorCode === 'CORS_OR_PNA_BLOCKED' ? { ...r, message: `${p === 'https:' ? 'CORS/PNA' : 'Offline'}: ${r.message}` } : r;
 };
 
 /** Shared default browser `jellyfinConnectionStore` singleton. */

@@ -44,6 +44,7 @@ export const hydratePlayerRouteItem = async (
     markUnavailable(deps, itemId, 'ERR_STREAM_UNAVAILABLE', `No playable stream for "${itemId}".`, 'stream-unavailable');
 
   try {
+    deps.store.dispatch('PLAYBACK/UPDATE', { status: 'buffering', loadingState: 'loading' });
     const result = await deps.playItem(itemId);
     if (result === null) return markUnavailable(deps, itemId, 'ERR_NOT_FOUND', `Player unavailable: "${itemId}" not found.`, 'not-found');
     if (isRecord(result) && result['blocked'] === true) {

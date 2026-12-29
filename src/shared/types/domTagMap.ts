@@ -1,33 +1,32 @@
-import type { SbcAdminDashboard, SbcServerAdminConsole, SbcSetupWizard } from '@openwebclient/ui-admin';
-import type { SbcBookReader } from '@openwebclient/ui-books';
 import type {
   SbcAccountMigration,
   SbcAuthGate,
-  SbcCarousel,
-  SbcCatalogFilterBar,
-  SbcCommunityPanel,
   SbcComplianceGate,
-  SbcContentDetails,
-  SbcCustomLists,
-  SbcDownloadsPanel,
-  SbcEndSlate,
-  SbcErrorScreen,
-  SbcHero,
   SbcMetadataEditor,
   SbcOnboardingSplash,
   SbcPaywallPlans,
-  SbcPhotoViewer,
   SbcProfileCustomization,
   SbcProfileManager,
-  SbcRecyclerRail,
-  SbcReleaseCalendar,
-  SbcSearchView,
   SbcServerSwitcher,
   SbcSettingsRouter,
+} from '@openwebclient/ui-account';
+import type { SbcAdminDashboard, SbcServerAdminConsole, SbcSetupWizard } from '@openwebclient/ui-admin';
+import type { SbcBookReader } from '@openwebclient/ui-books';
+import type {
+  SbcCarousel,
+  SbcCatalogFilterBar,
+  SbcCommunityPanel,
+  SbcContentDetails,
+  SbcCustomLists,
+  SbcDownloadsPanel,
+  SbcHero,
+  SbcReleaseCalendar,
+  SbcSearchView,
   SbcTrailerPreview,
 } from '@openwebclient/ui-catalog';
 import type {
   SbcDevToolsOverlay,
+  SbcErrorScreen,
   SbcGlossaryPanel,
   SbcGuidedTour,
   SbcLayoutInspector,
@@ -36,12 +35,16 @@ import type {
 import type { SbcNotificationCenter, SbcSideNav } from '@openwebclient/ui-kit';
 import type { SbcLiveCountdown, SbcLiveTvGuide, SbcSyncPlayPanel } from '@openwebclient/ui-live';
 import type { SbcAudioMiniPlayer, SbcMusicHub } from '@openwebclient/ui-music';
+import type { SbcVideoPlayer } from '@openwebclient/ui-player';
 import type {
   SbcCastPicker,
+  SbcEndSlate,
+  SbcEpisodeDrawer,
   SbcSourceLauncher,
   SbcSubtitlePreviewer,
-  SbcVideoPlayer,
-} from '@openwebclient/ui-player';
+} from '@openwebclient/ui-player-chrome';
+import type { SbcRecyclerRail } from '@openwebclient/ui-recycler';
+import type { SbcPhotoViewer } from '@openwebclient/ui-reader';
 
 declare global {
   interface HTMLElementTagNameMap {
@@ -60,6 +63,7 @@ declare global {
     'sbc-devtools-overlay': SbcDevToolsOverlay;
     'sbc-downloads-panel': SbcDownloadsPanel;
     'sbc-end-slate': SbcEndSlate;
+    'sbc-episode-drawer': SbcEpisodeDrawer;
     'sbc-error-screen': SbcErrorScreen;
     'sbc-glossary-panel': SbcGlossaryPanel;
     'sbc-guided-tour': SbcGuidedTour;
