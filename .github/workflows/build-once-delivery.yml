@@ -53,8 +53,7 @@ jobs:
 
   build:
     name: Build & E2E
-    needs: [typecheck-and-lint, unit-tests]
-    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && needs.typecheck-and-lint.result == 'success' && needs.unit-tests.result == 'success' }}
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
