@@ -1,0 +1,36 @@
+name: PR Policy
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, edited, labeled, unlabeled]
+
+concurrency:
+  group: pr-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-quality-and-changeset-gate:
+    name: PR Policy
+    if: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Enforce PR template sections, conventional title, and ticket linkage
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          LABEL_ARG=""
+          if [ -n "$PR_LABELS" ]; then LABEL_ARG="--labels $PR_LABELS"; fi
+          npx build-once-gov check-changeset --root . --provider github-pr --repo "$GITHUB_REPOSITORY" --pr "${{ github.event.pull_request.number }}" $LABEL_ARG
