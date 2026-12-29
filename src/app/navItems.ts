@@ -6,10 +6,10 @@ import type { SideNavItem } from '@openwebclient/ui-kit';
  * Builds the capability-driven primary navigation rail based on the
  * injected `MediaBackendContract.capabilities` and active `i18n` locale.
  */
-export function buildNavItems(
+export const buildNavItems = (
   caps: Readonly<BackendCapabilities>,
   i18n: Pick<I18nInstance, 't'>,
-): SideNavItem[] {
+): SideNavItem[] => {
   const entries: ReadonlyArray<readonly [boolean, string, string]> = [
     [true, '/', i18n.t('nav.home')],
     [true, '/browse', i18n.t('nav.browse')],
@@ -27,4 +27,4 @@ export function buildNavItems(
   ];
 
   return entries.filter(([enabled]) => enabled).map(([, path, label]) => ({ path, label }));
-}
+};

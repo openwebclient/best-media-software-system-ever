@@ -12,11 +12,11 @@ export interface JellyfinNetworkResources {
  * Provisions a zero-NAT isolated VPC with an S3 Gateway Endpoint, strict security groups,
  * and a private EC2 Instance Connect Endpoint for operator SSH access.
  */
-export function createJellyfinPrivateNetwork(
+export const createJellyfinPrivateNetwork = (
   scope: Construct,
   prefix: string,
   jellyfinPort: number,
-): JellyfinNetworkResources {
+): JellyfinNetworkResources => {
   const vpc = new ec2.Vpc(scope, 'JellyfinPrivateVpc', {
     vpcName: `${prefix}-vpc`,
     maxAzs: 1,
@@ -62,4 +62,4 @@ export function createJellyfinPrivateNetwork(
   });
 
   return { vpc, jellyfinSecurityGroup, eicEndpoint };
-}
+};

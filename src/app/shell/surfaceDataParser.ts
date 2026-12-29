@@ -13,7 +13,7 @@ export interface MediaSurfaceData {
 const strArr = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
 /** Parses `#bmsse-surface-data` JSON into typed PersonaLens, GuidedTour, and Glossary payloads. */
-export function toMediaSurfaceData(raw: unknown): MediaSurfaceData | null {
+export const toMediaSurfaceData = (raw: unknown): MediaSurfaceData | null => {
   if (!isRecord(raw)) return null;
 
   const personaEntries: PersonaLensEntry[] = toRecordArray(raw['personaEntries']).flatMap((e) => {
@@ -46,4 +46,4 @@ export function toMediaSurfaceData(raw: unknown): MediaSurfaceData | null {
   }
 
   return { personaEntries, tourSteps, glossary };
-}
+};

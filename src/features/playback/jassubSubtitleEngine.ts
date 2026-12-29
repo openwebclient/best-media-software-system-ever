@@ -12,15 +12,15 @@ export const DEFAULT_FALLBACK_FONT = '/fonts/NotoSans-Regular.woff2';
 /** Clamps subtitle sync offsets to `[-10000, +10000]` milliseconds. */
 export const clampOffsetMs = (raw: number): number => (Number.isFinite(raw) ? Math.max(-10_000, Math.min(10_000, Math.round(raw))) : 0);
 
-function parseAssTime(raw: string): number {
+const parseAssTime = (raw: string): number => {
   const m = /^(\d+):(\d{2}):(\d{2})(?:[.,](\d{1,3}))?$/.exec(raw.trim());
   if (!m) return 0;
   const frac = m[4] ?? '0';
   return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(frac) / (frac.length === 2 ? 100 : 1000);
-}
+};
 
 /** Parses styled ASS/SSA `Dialogue:` lines (preserving `{\anN}` alignment & signs) or WebVTT cues. */
-export function parseStyledSubtitleCues(content: string): readonly ActiveSubtitleCue[] {
+export const parseStyledSubtitleCues = (content: string): readonly ActiveSubtitleCue[] => {
   const cues: ActiveSubtitleCue[] = [];
   for (const line of content.split(/\r?\n/)) {
     if (!line.startsWith('Dialogue:')) continue;
@@ -35,15 +35,15 @@ export function parseStyledSubtitleCues(content: string): readonly ActiveSubtitl
     }
   }
   return cues;
-}
+};
 
 /** Resolves embedded MKV font attachments plus a guaranteed CJK/Unicode fallback font. */
-export function resolveSubtitleFonts(attachments: readonly string[] = [], fallbackFontUrl = DEFAULT_FALLBACK_FONT): readonly string[] {
+export const resolveSubtitleFonts = (attachments: readonly string[] = [], fallbackFontUrl = DEFAULT_FALLBACK_FONT): readonly string[] => {
   return [...new Set([...attachments, fallbackFontUrl].map((u) => String(u || '').trim()).filter(Boolean))];
-}
+};
 
 /** Creates a 60fps WASM JASSUB (`libass`) subtitle engine with ±ms sync offset and dual-subtitle support. */
-export function createJassubSubtitleEngine(options: JassubSubtitleEngineOptions = {}): JassubSubtitleEngine {
+export const createJassubSubtitleEngine = (options: JassubSubtitleEngineOptions = {}): JassubSubtitleEngine => {
   const workerUrl = options.workerUrl ?? '/assets/jassub/jassub-worker.js';
   const wasmUrl = options.wasmUrl ?? '/assets/jassub/jassub-worker.wasm';
   const fallbackFont = options.fallbackFontUrl ?? DEFAULT_FALLBACK_FONT;
@@ -92,4 +92,4 @@ export function createJassubSubtitleEngine(options: JassubSubtitleEngineOptions 
       secondaryCues = [];
     },
   };
-}
+};

@@ -7,10 +7,10 @@ export { APP_ROUTES };
 export type { CreateMediaAppOptions };
 
 /** Creates a composer app pre-wired with eager synchronous route renderers (SSR and test suites). */
-export function createMediaApp(options: CreateMediaAppOptions = {}): ComposerApp {
+export const createMediaApp = (options: CreateMediaAppOptions = {}): ComposerApp => {
   registerEagerViewRenderers(VIEW_RENDERERS);
   return createComposerApp({
     ...options,
     routes: options.routes ?? APP_ROUTES,
   });
-}
+};

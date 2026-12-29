@@ -10,25 +10,25 @@ import type { ComposedBackendAdapter, ComposerState, LibraryRecord } from '#type
 import { isRecord, readOptString, toRecordArray } from '#utils';
 
 /** Shared store-patch, notification, and telemetry helpers for media action controllers. */
-export function createControllerHelpers(
+export const createControllerHelpers = (
   backend: Pick<ComposedBackendAdapter, 'id'>,
   store: ReactiveStore<ComposerState>,
   telemetry?: TelemetryPipeline | null,
-) {
+) => {
   return {
     notify: (message: string): void => { store.dispatch('NOTIFICATION/PUSH', { message }); },
     patch: (data: Record<string, unknown>): void => { store.dispatch('STATE/PATCH', data); },
     track: (event: string, data: Record<string, unknown> = {}): void => { telemetry?.track(event, { ...data, backendId: backend.id }); },
   };
-}
+};
 
 /** Extracts optional `sessionToken` and `playSessionId` fields from resolved playback info. */
-export function playbackSessionTokens(info: PlaybackInfoResult | null | undefined): { sessionToken?: string; playSessionId?: string | null } {
+export const playbackSessionTokens = (info: PlaybackInfoResult | null | undefined): { sessionToken?: string; playSessionId?: string | null } => {
   return {
     ...(info?.sessionToken !== undefined ? { sessionToken: info.sessionToken } : {}),
     ...(info?.playSessionId !== undefined ? { playSessionId: info.playSessionId } : {}),
   };
-}
+};
 
 /** Result returned by `app.playNetworkUrl()` for VLC network streams and YouTube URLs. */
 export interface PlayNetworkUrlResult { resolved: ParsedNetworkStream; blocked: boolean; reason?: string; }
@@ -41,14 +41,14 @@ export interface NetworkPlaybackDeps {
 
 const MATURE_RATINGS = new Set(['TV-MA', 'R', 'NC-17', '18+']);
 
-export function isMatureRatingBlocked(isKidsProfile: boolean | undefined, rating: unknown, maturityUnlocked: boolean | undefined): boolean {
+export const isMatureRatingBlocked = (isKidsProfile: boolean | undefined, rating: unknown, maturityUnlocked: boolean | undefined): boolean => {
   return Boolean(isKidsProfile) && MATURE_RATINGS.has(String(rating || '').toUpperCase()) && !maturityUnlocked;
-}
+};
 
-export function startInitialAdPod(
+export const startInitialAdPod = (
   playbackInfo: PlaybackInfoResult | null | undefined,
   adBreakManager: ReturnType<typeof createAdBreakManager> | null | undefined,
-): void {
+): void => {
   const rawPod: unknown = playbackInfo?.adBreaks?.[0];
   if (!isRecord(rawPod) || !adBreakManager?.startPod) return;
   const rawId = readOptString(rawPod, 'id') ?? '', durationSec = typeof rawPod['durationSec'] === 'number' ? rawPod['durationSec'] : 15;
@@ -56,11 +56,11 @@ export function startInitialAdPod(
     typeof a['id'] === 'string' && typeof a['durationSec'] === 'number' ? [{ id: a['id'], durationSec: a['durationSec'] }] : [],
   );
   adBreakManager.startPod({ id: rawId || 'pod-preroll', ads: ads.length > 0 ? ads : [{ id: rawId || 'ad-1', durationSec }] });
-}
+};
 
 /** Resolves any VLC-compatible network link or YouTube URL and loads it into the composer's playback state machine. */
-export function createPlayNetworkUrlAction({ store, router, telemetry, announcer, playback, onPlaybackInfo }: NetworkPlaybackDeps) {
-  return async function playNetworkUrl(rawUrl: string, options: ResolveNetworkStreamOptions & { title?: string; isLive?: boolean } = {}): Promise<PlayNetworkUrlResult> {
+export const createPlayNetworkUrlAction = ({ store, router, telemetry, announcer, playback, onPlaybackInfo }: NetworkPlaybackDeps) => {
+  return async (rawUrl: string, options: ResolveNetworkStreamOptions & { title?: string; isLive?: boolean } = {}): Promise<PlayNetworkUrlResult> => {
     const resolved = resolveNetworkStream(rawUrl, options);
     if (resolved.requiresGateway) {
       store.dispatch('NOTIFICATION/PUSH', { message: resolved.gatewayGuidance ?? `Protocol ${resolved.protocol}:// requires a remux gateway.` });
@@ -88,14 +88,14 @@ export function createPlayNetworkUrlAction({ store, router, telemetry, announcer
     router.navigate(`/player/${encodeURIComponent(itemId)}`);
     return { resolved, blocked: false };
   };
-}
+};
 
 /** Resolves all catalog or live-channel items belonging to a media library collection. */
-export async function resolveLibraryCollectionItems(
+export const resolveLibraryCollectionItems = async (
   backend: ComposedBackendAdapter,
   state: ComposerState,
   lib: LibraryRecord,
-): Promise<Array<Record<string, unknown>>> {
+): Promise<Array<Record<string, unknown>>> => {
   if (lib.id === 'lib-livetv' || lib.kind === 'livetv') {
     const ch = selectLiveTvState(state).channels;
     return ch.length > 0 ? ch : DEFAULT_LIVE_CHANNELS.map((c) => ({ ...c }));
@@ -116,13 +116,13 @@ export async function resolveLibraryCollectionItems(
     }
   }
   return out;
-}
+};
 
 /** Normalizes raw season entries into `{ id, title }` objects for episode selector rendering. */
-export function normalizeSeasonList(raw: unknown): Array<{ id: string; title: string }> {
+export const normalizeSeasonList = (raw: unknown): Array<{ id: string; title: string }> => {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((s, i) => isRecord(s) ? [{
     id: readOptString(s, 'id') || `season-${i + 1}`,
     title: readOptString(s, 'title') ?? readOptString(s, 'name') ?? `Season ${i + 1}`,
   }] : []);
-}
+};

@@ -15,18 +15,18 @@ const REUSABLE_VIEWS: Readonly<Record<string, string>> = {
 
 const renderSeqByHost = new WeakMap<object, number>();
 
-function hasRouteRender(matched: RouteDefinition | null | undefined): matched is RouteDefinition & { render: (ctx: ViewRendererContext) => void } {
+const hasRouteRender = (matched: RouteDefinition | null | undefined): matched is RouteDefinition & { render: (ctx: ViewRendererContext) => void } => {
   return Boolean(matched && typeof matched['render'] === 'function');
-}
+};
 
-function nextHostSequence(viewHost: HTMLElement): number {
+const nextHostSequence = (viewHost: HTMLElement): number => {
   const nextSeq = (renderSeqByHost.get(viewHost) ?? 0) + 1;
   renderSeqByHost.set(viewHost, nextSeq);
   return nextSeq;
-}
+};
 
 /** Renders the active composer route view into viewHost; loads uncached lazy route chunks without stale mounts. */
-export function renderActiveView({ app, view, route, state, viewHost, playerContext }: RenderActiveViewArgs): boolean {
+export const renderActiveView = ({ app, view, route, state, viewHost, playerContext }: RenderActiveViewArgs): boolean => {
   if (view !== 'player' && playerContext.el) teardownPlayerContext(playerContext, app);
 
   if (view !== 'player') {
@@ -79,4 +79,4 @@ export function renderActiveView({ app, view, route, state, viewHost, playerCont
     });
 
   return true;
-}
+};

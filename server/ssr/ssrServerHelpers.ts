@@ -24,11 +24,11 @@ export const BUILTIN_THEMES: Readonly<Record<string, BuiltInThemeId>> = Object.f
 });
 
 /** Resolves a safe static asset file path inside `distDir`, rejecting path traversal attempts. */
-export function resolveSafeDistFile(distDir: string, pathname: string): string | null {
+export const resolveSafeDistFile = (distDir: string, pathname: string): string | null => {
   const normalized = pathname.replace(/^\/+/, '');
   const resolvedRoot = path.resolve(distDir);
   const candidate = path.resolve(resolvedRoot, normalized);
 
   if (!candidate.startsWith(`${resolvedRoot}${path.sep}`)) return null;
   return candidate;
-}
+};

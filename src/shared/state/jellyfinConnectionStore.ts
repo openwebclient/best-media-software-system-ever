@@ -35,30 +35,30 @@ export interface JellyfinConnectionStore {
 export const OPENCLIENT_JELLYFIN_STORAGE_KEY = 'openclient:jellyfin-connection';
 
 /** Normalizes and validates an HTTP(S) Jellyfin bridge URL, stripping trailing slashes. */
-export function normalizeJellyfinServerUrl(raw: string): string {
+export const normalizeJellyfinServerUrl = (raw: string): string => {
   const u = new URL(raw.trim());
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new TypeError('Use http(s)://');
   return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
-}
+};
 
 /** Redacts tokens, auth headers, and `api_key` query parameters from diagnostic messages. */
-export function sanitizeJellyfinDiagnostic(message: string, token?: string | null): string {
+export const sanitizeJellyfinDiagnostic = (message: string, token?: string | null): string => {
   const s = token && token.length > 3 ? message.split(token).join('[redacted]') : message;
   return s.replace(/Token="[^"]*"|(?:X-Emby-Token[:=]\s*|Bearer\s+)[^\s,;]+/gi, '[redacted]').replace(/([?&]api_key=)[^&\s]+/gi, '$1[redacted]');
-}
+};
 
 const str = (o: object, k: string): string | null => { const v = Reflect.get(o, k); return typeof v === 'string' ? v : null; };
 
-function parseRec(raw: unknown): JellyfinConnectionRecord | null {
+const parseRec = (raw: unknown): JellyfinConnectionRecord | null => {
   if (!raw || typeof raw !== 'object') return null;
   try {
     const g = (k: string) => str(raw, k), serverUrl = normalizeJellyfinServerUrl(g('serverUrl') || ''), ver = g('serverVersion'), ts = Reflect.get(raw, 'connectedAt');
     return { serverUrl, serverName: g('serverName') ?? serverUrl, userId: g('userId'), username: g('username'), accessToken: g('accessToken'), ...(ver ? { serverVersion: ver } : {}), ...(typeof ts === 'number' ? { connectedAt: ts } : {}) };
   } catch { return null; }
-}
+};
 
 /** Creates a secret-safe, reactive `localStorage`-backed Jellyfin connection store. */
-export function createJellyfinConnectionStore(options: { readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null; readonly storageKey?: string } = {}): JellyfinConnectionStore {
+export const createJellyfinConnectionStore = (options: { readonly storage?: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null; readonly storageKey?: string } = {}): JellyfinConnectionStore => {
   const key = options.storageKey ?? OPENCLIENT_JELLYFIN_STORAGE_KEY, subs = new Set<() => void>();
   let store = options.storage, active: string | null = null, list: JellyfinConnectionRecord[] = [];
   if (store === undefined) try { store = localStorage; } catch { store = null; }
@@ -88,13 +88,13 @@ export function createJellyfinConnectionStore(options: { readonly storage?: Pick
     getRedactedSummary() { const a = get(); return { connected: Boolean(a), serverUrl: a?.serverUrl ?? null, serverName: a?.serverName ?? null, userId: a?.userId ?? null, username: a?.username ?? null }; },
     subscribe(f) { subs.add(f); return () => { subs.delete(f); }; },
   };
-}
+};
 
 /** Probes `/System/Info/Public` on a Jellyfin bridge URL with Mixed-Content, CORS/PNA, and latency diagnostics. */
-export async function probeJellyfinServer(
+export const probeJellyfinServer = async (
   rawUrl: string,
   options: { readonly fetchImpl?: typeof fetch | null; readonly pageProtocol?: string | undefined; readonly timeoutMs?: number } = {},
-): Promise<JellyfinServerProbeResult> {
+): Promise<JellyfinServerProbeResult> => {
   const t0 = Date.now(), dt = () => Math.max(1, Date.now() - t0);
   const fail = (errorCode: NonNullable<JellyfinServerProbeResult['errorCode']>, message: string, serverUrl = ''): JellyfinServerProbeResult => ({ ok: false, serverUrl, latencyMs: serverUrl ? dt() : 0, errorCode, message });
   let url = '';
@@ -116,7 +116,7 @@ export async function probeJellyfinServer(
     if (isE && /Abort|Timeout/.test(err.name)) return fail('TIMEOUT', `Timeout ${ms}ms`, url);
     return fail('CORS_OR_PNA_BLOCKED', `${proto === 'https:' ? 'CORS/PNA' : 'Offline'}: ${sanitizeJellyfinDiagnostic(isE ? err.message : String(err))}`, url);
   }
-}
+};
 
 /** Shared default browser `jellyfinConnectionStore` singleton. */
 export const jellyfinConnectionStore: JellyfinConnectionStore = createJellyfinConnectionStore();

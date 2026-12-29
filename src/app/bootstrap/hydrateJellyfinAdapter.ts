@@ -11,7 +11,7 @@ export interface HydrateJellyfinAdapterOptions {
 }
 
 /** Creates a `createJellyfinBackendAdapter` pre-hydrated with a persisted `{ userId, accessToken }` session. */
-export function createHydratedJellyfinBackend({ connection, fetchImpl, deviceContext = null }: HydrateJellyfinAdapterOptions): ComposedBackendAdapter {
+export const createHydratedJellyfinBackend = ({ connection, fetchImpl, deviceContext = null }: HydrateJellyfinAdapterOptions): ComposedBackendAdapter => {
   let tok = connection.accessToken ?? null, uid = connection.userId ?? null;
   const uname = connection.username ?? null, base = fetchImpl ?? (typeof fetch < 'u' ? fetch.bind(globalThis) : null);
 
@@ -38,4 +38,4 @@ export function createHydratedJellyfinBackend({ connection, fetchImpl, deviceCon
     playback: { ...a.playback, async resolvePlaybackInfo(id, o) { const i = await a.playback.resolvePlaybackInfo(id, o); return !tok || i.streamUrl.includes('api_key=') ? i : { ...i, streamUrl: `${i.streamUrl}${i.streamUrl.includes('?') ? '&' : '?'}api_key=${encodeURIComponent(tok)}` }; } },
     connectSocket(o = {}) { return a.connectSocket(o.accessToken === undefined && tok ? { ...o, accessToken: tok } : o); },
   };
-}
+};

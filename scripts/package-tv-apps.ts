@@ -11,24 +11,24 @@ import { resolveScriptEnvDefaults } from './config/index.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-function readFlag(args: readonly string[], name: string): string | undefined {
+const readFlag = (args: readonly string[], name: string): string | undefined => {
   const idx = args.indexOf(name);
   return idx !== -1 ? args[idx + 1] : undefined;
-}
+};
 
 /** Parses CLI flags and composition-root defaults for Smart TV `.wgt` / `.ipk` packaging. */
-export function parseTvPackageArgs(
+export const parseTvPackageArgs = (
   args: readonly string[],
   repoRoot = REPO_ROOT,
   envDefaults = resolveScriptEnvDefaults(),
-): { readonly serverUrl: string | undefined; readonly outRoot: string } {
+): { readonly serverUrl: string | undefined; readonly outRoot: string } => {
   const serverUrl = readFlag(args, '--server') || envDefaults.jellyfinServerUrl || undefined;
   const outRoot = path.resolve(repoRoot, readFlag(args, '--out') || path.join('dist', 'tv-packages'));
   return { serverUrl, outRoot };
-}
+};
 
 /** Packages Tizen `.wgt` and webOS `.ipk.zip` sideloadable Smart TV bundles. */
-export async function runPackageTvApps(args: readonly string[], repoRoot = REPO_ROOT) {
+export const runPackageTvApps = async (args: readonly string[], repoRoot = REPO_ROOT) => {
   const { serverUrl, outRoot } = parseTvPackageArgs(args, repoRoot);
   const specs: ReadonlyArray<{ targetId: string; filename: string }> = [
     { targetId: 'tizen', filename: 'openclient-media-tizen.wgt' },
@@ -56,7 +56,7 @@ export async function runPackageTvApps(args: readonly string[], repoRoot = REPO_
   }
 
   return { ok: true, serverUrl: serverUrl ?? 'in-memory-demo', artifacts };
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   runPackageTvApps(process.argv.slice(2))

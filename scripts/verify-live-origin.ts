@@ -15,10 +15,10 @@ export interface VerifyOptions {
 }
 
 /** Parses CLI flags for live-origin verification using composition-root defaults. */
-export function parseVerifyArgs(
+export const parseVerifyArgs = (
   argv: readonly string[],
   defaults = resolveLiveVerifyDefaults(),
-): VerifyOptions {
+): VerifyOptions => {
   const get = (flag: string, fallback: string): string => {
     const idx = argv.indexOf(flag);
     const val = idx !== -1 ? argv[idx + 1] : undefined;
@@ -32,13 +32,13 @@ export function parseVerifyArgs(
     intervalMs: Number(get('--interval-ms', '5000')),
     settleMs: Number(get('--settle-ms', '2500')),
   };
-}
+};
 
 /** Polls `version.json` on the live origin until `commitSha` matches `expectedSha`. */
-export async function pollVersionManifest(
+export const pollVersionManifest = async (
   opts: VerifyOptions,
   fetchFn: typeof fetch = fetch,
-): Promise<{ attempt: number; manifest: Record<string, unknown> }> {
+): Promise<{ attempt: number; manifest: Record<string, unknown> }> => {
   let lastSeen: unknown = null;
 
   for (let i = 1; i <= opts.attempts; i += 1) {
@@ -63,10 +63,10 @@ export async function pollVersionManifest(
   throw new Error(
     `version.json commitSha mismatch after ${opts.attempts} attempts (expected "${opts.expectedSha}", lastSeen=${JSON.stringify(lastSeen)})`,
   );
-}
+};
 
 /** Evaluates whether a Chrome CDP smoke report passes all zero-error and containment invariants. */
-export function isSmokeReportPassing(smoke: SmokeReport): boolean {
+export const isSmokeReportPassing = (smoke: SmokeReport): boolean => {
   return (
     smoke.consoleErrors.length === 0 &&
     smoke.pageExceptions.length === 0 &&
@@ -76,9 +76,9 @@ export function isSmokeReportPassing(smoke: SmokeReport): boolean {
     smoke.layoutChecks.length > 0 &&
     smoke.layoutChecks.every((c) => c.ok)
   );
-}
+};
 
-async function main(): Promise<void> {
+const main = async (): Promise<void> => {
   const opts = parseVerifyArgs(process.argv.slice(2));
   const versionCheck = await pollVersionManifest(opts);
   const smoke = await runChromeCdpSmoke(opts.url, opts.settleMs);
@@ -86,7 +86,7 @@ async function main(): Promise<void> {
 
   console.log(JSON.stringify({ ok, url: opts.url, versionCheck, ...smoke }, null, 2));
   if (!ok) process.exit(1);
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   main().catch((err: unknown) => {

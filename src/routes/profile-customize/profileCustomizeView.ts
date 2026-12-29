@@ -2,7 +2,7 @@ import { selectProfilesState } from '#selectors';
 import { mountEl, toProfileRecords, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/profile-customize` avatar, name, and primary profile editor view. */
-export function renderProfileCustomizeView({ state, viewHost }: ViewRendererContext): void {
+export const renderProfileCustomizeView = ({ state, viewHost }: ViewRendererContext): void => {
   const p = selectProfilesState(state), items = toProfileRecords(p.items), a = items.find((x) => x.id === p.activeProfileId) ?? items[0];
   mountEl(viewHost, 'sbc-profile-customization', {
     config: {
@@ -11,4 +11,4 @@ export function renderProfileCustomizeView({ state, viewHost }: ViewRendererCont
       profiles: items.map((x, i) => ({ id: x.id || `profile-${i}`, name: x.name || 'Profile', isPrimary: i === 0 })),
     },
   });
-}
+};

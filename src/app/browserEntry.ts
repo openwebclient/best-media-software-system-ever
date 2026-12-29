@@ -25,7 +25,7 @@ let unmountViews: (() => void) | null = null, stopApp: (() => void) | null = nul
 let cachedTargetConfig: TargetConfig | null = null, pendingSsrState: SsrInitialStatePayload | null = null;
 let activeMode = 'jellyfin', activeServerOverride: string | null = null;
 
-export function parseTargetConfigPayload(raw: unknown): TargetConfig {
+export const parseTargetConfigPayload = (raw: unknown): TargetConfig => {
   const targetId = readOptString(raw, 'targetId');
   if (!isRecord(raw) || !targetId) throw new TypeError('missing targetId');
   const featureFlags = isRecord(raw['featureFlags']) ? raw['featureFlags'] : undefined;
@@ -35,14 +35,14 @@ export function parseTargetConfigPayload(raw: unknown): TargetConfig {
     ...pickStrings(raw, ['authMode']),
     ...(featureFlags !== undefined ? { featureFlags } : {}),
   };
-}
+};
 
-export function withTarget(base: TargetConfig, targetId: string): TargetConfig {
+export const withTarget = (base: TargetConfig, targetId: string): TargetConfig => {
   const isTv = TV_TARGETS.has(targetId);
   return { ...base, targetId, deviceOverrides: { ...(base.deviceOverrides ?? {}), safeAreaInsetPx: isTv ? 32 : 0 }, featureFlags: { ...(base.featureFlags ?? {}), virtualKeyboard: isTv } };
-}
+};
 
-export function createSelectedBackend(mode: string, serverUrl: string | null): ComposedBackendAdapter {
+export const createSelectedBackend = (mode: string, serverUrl: string | null): ComposedBackendAdapter => {
   if (mode === 'jellyfin-live') {
     const saved = jellyfinConnectionStore.getConnection();
     return createHydratedJellyfinBackend({
@@ -51,9 +51,9 @@ export function createSelectedBackend(mode: string, serverUrl: string | null): C
   }
   if (mode === 'ott-live') return createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' });
   return createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
-}
+};
 
-async function startWithMode(mode: string, serverOverride: string | null = null, announceKind?: 'target' | 'backend' | 'fallback', navigateTo?: string): Promise<void> {
+const startWithMode = async (mode: string, serverOverride: string | null = null, announceKind?: 'target' | 'backend' | 'fallback', navigateTo?: string): Promise<void> => {
   unmountViews?.(); stopApp?.();
   const targetConfig = cachedTargetConfig;
   if (!targetConfig) return;
@@ -108,9 +108,9 @@ async function startWithMode(mode: string, serverOverride: string | null = null,
     if (!el.parentNode) document.body.appendChild(el);
     el.textContent = JSON.stringify(runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true }));
   }
-}
+};
 
-async function bootstrapBrowserApp(): Promise<void> {
+const bootstrapBrowserApp = async (): Promise<void> => {
   pendingSsrState = readSsrInitialState();
   if (pendingSsrState?.targetConfig) cachedTargetConfig = pendingSsrState.targetConfig;
   else {
@@ -132,14 +132,14 @@ async function bootstrapBrowserApp(): Promise<void> {
 
   const saved = !sp.get('backend') && !boot.serverUrl ? jellyfinConnectionStore.getConnection() : null;
   await startWithMode(saved ? 'jellyfin-live' : boot.mode, saved?.serverUrl ?? boot.serverUrl);
-}
+};
 
 /** Runs browser bootstrap when the DOM is available, surfacing failures in the root mount. */
-export function runBrowserEntry(): void {
+export const runBrowserEntry = (): void => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   bootstrapBrowserApp().catch((err: unknown) => {
     const root = document.getElementById('app');
     if (root) root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
     console.error(err);
   });
-}
+};

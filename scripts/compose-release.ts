@@ -9,14 +9,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
 /** Resolves the `--target` CLI argument (defaulting to `'desktop-web'`). */
-export function parseRequestedTarget(args: readonly string[]): string {
+export const parseRequestedTarget = (args: readonly string[]): string => {
   const targetIdx = args.indexOf('--target');
   const nextVal = targetIdx !== -1 ? args[targetIdx + 1] : undefined;
   return nextVal || 'desktop-web';
-}
+};
 
 /** Composes one or all release targets under `repoRoot` and returns summary metadata. */
-export async function runComposeReleaseCli(args: readonly string[], repoRoot = REPO_ROOT) {
+export const runComposeReleaseCli = async (args: readonly string[], repoRoot = REPO_ROOT) => {
   const requested = parseRequestedTarget(args);
   const targetFiles = (await fs.readdir(path.join(repoRoot, 'targets')))
     .filter((f) => f.endsWith('.json'))
@@ -46,7 +46,7 @@ export async function runComposeReleaseCli(args: readonly string[], repoRoot = R
   }
 
   return results;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   runComposeReleaseCli(process.argv.slice(2))

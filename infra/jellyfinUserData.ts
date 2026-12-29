@@ -15,7 +15,7 @@ export interface JellyfinBootstrapOptions {
  * regional AL2023 repos, loads a pre-staged `jellyfin/jellyfin` image tarball, seeds the
  * `/jellyfin` subpath `network.xml`, and launches the container with zero NAT Gateway egress.
  */
-export function buildJellyfinBootstrapUserData(options: JellyfinBootstrapOptions): ec2.UserData {
+export const buildJellyfinBootstrapUserData = (options: JellyfinBootstrapOptions): ec2.UserData => {
   const userData = ec2.UserData.forLinux();
   const normalizedBase = options.basePath.replace(/^\/+|\/+$/g, '');
 
@@ -45,4 +45,4 @@ export function buildJellyfinBootstrapUserData(options: JellyfinBootstrapOptions
   );
 
   return userData;
-}
+};

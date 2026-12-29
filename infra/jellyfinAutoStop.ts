@@ -16,10 +16,10 @@ export interface AutoStopScheduleProps {
  * Attaches a `$0/month` EventBridge Scheduler rule with a strictly scoped `ec2:StopInstances`
  * role so on-demand demo compute cannot accidentally accrue 24/7 charges.
  */
-export function attachNightlyAutoStopSchedule(
+export const attachNightlyAutoStopSchedule = (
   scope: Construct,
   props: AutoStopScheduleProps,
-): scheduler.CfnSchedule {
+): scheduler.CfnSchedule => {
   const stack = cdk.Stack.of(scope);
   const instanceArn = stack.formatArn({
     service: 'ec2',
@@ -52,4 +52,4 @@ export function attachNightlyAutoStopSchedule(
       input: JSON.stringify({ InstanceIds: [props.instanceId] }),
     },
   });
-}
+};

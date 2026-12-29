@@ -3,7 +3,7 @@ import type { TargetConfig, TargetPackagingConfig } from '../../src/shared/types
 import { isRecord, safeJsonParse } from '../../src/shared/utils/index.ts';
 import { OEM_CANVAS_BACKGROUND_COLOR } from '../../src/shared/styles/themeTokens.ts';
 
-function crc32(buf: Buffer): number {
+const crc32 = (buf: Buffer): number => {
   let crc = 0xffffffff;
   for (let i = 0; i < buf.length; i += 1) {
     crc ^= buf[i] ?? 0;
@@ -12,9 +12,9 @@ function crc32(buf: Buffer): number {
     }
   }
   return (crc ^ 0xffffffff) >>> 0;
-}
+};
 
-function pngChunk(type: string, data: Buffer): Buffer {
+const pngChunk = (type: string, data: Buffer): Buffer => {
   const head = Buffer.alloc(8);
   head.writeUInt32BE(data.length, 0);
   head.write(type, 4, 4, 'ascii');
@@ -24,10 +24,10 @@ function pngChunk(type: string, data: Buffer): Buffer {
   tail.writeUInt32BE(crc32(body), 0);
 
   return Buffer.concat([head, data, tail]);
-}
+};
 
 /** Generates a minimal valid RGBA PNG tile required by LG webOS (`icon.png`/`largeIcon.png`) and Samsung Tizen. */
-export function buildTvLauncherIconPng(size: number): Buffer {
+export const buildTvLauncherIconPng = (size: number): Buffer => {
   const rowBytes = 1 + size * 4;
   const raw = Buffer.alloc(rowBytes * size);
 
@@ -56,9 +56,9 @@ export function buildTvLauncherIconPng(size: number): Buffer {
     pngChunk('IDAT', deflateSync(raw)),
     pngChunk('IEND', Buffer.alloc(0)),
   ]);
-}
+};
 
-export function renderTizenConfigXml(targetConfig: TargetConfig, releaseId: string): string {
+export const renderTizenConfigXml = (targetConfig: TargetConfig, releaseId: string): string => {
   const pkgId = targetConfig.packaging?.packageId || 'org.openclient.media.tizen';
   const tizenVer = targetConfig.packaging?.tizenVersion || '4.0';
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -72,9 +72,9 @@ export function renderTizenConfigXml(targetConfig: TargetConfig, releaseId: stri
   <description>Composed build-once release (${releaseId})</description>
 </widget>
 `;
-}
+};
 
-export function renderWebosAppInfo(targetConfig: TargetConfig, releaseId: string): string {
+export const renderWebosAppInfo = (targetConfig: TargetConfig, releaseId: string): string => {
   return JSON.stringify(
     {
       id: targetConfig.packaging?.appId || 'org.openclient.media.webos',
@@ -91,9 +91,9 @@ export function renderWebosAppInfo(targetConfig: TargetConfig, releaseId: string
     null,
     2,
   );
-}
+};
 
-function parsePackaging(raw: unknown): TargetPackagingConfig | undefined {
+const parsePackaging = (raw: unknown): TargetPackagingConfig | undefined => {
   if (!isRecord(raw)) return undefined;
   return {
     ...(typeof raw['format'] === 'string' ? { format: raw['format'] } : {}),
@@ -102,10 +102,10 @@ function parsePackaging(raw: unknown): TargetPackagingConfig | undefined {
     ...(typeof raw['appId'] === 'string' ? { appId: raw['appId'] } : {}),
     ...(typeof raw['vendor'] === 'string' ? { vendor: raw['vendor'] } : {}),
   };
-}
+};
 
 /** Parses and validates a JSON target release profile file into a strict `TargetConfig`. */
-export function parseTargetConfigFile(rawText: string, filePath: string): TargetConfig {
+export const parseTargetConfigFile = (rawText: string, filePath: string): TargetConfig => {
   const raw = safeJsonParse(rawText);
   if (!isRecord(raw) || typeof raw['targetId'] !== 'string' || !raw['targetId']) {
     throw new TypeError(`Invalid target config in ${filePath}: missing targetId`);
@@ -120,4 +120,4 @@ export function parseTargetConfigFile(rawText: string, filePath: string): Target
     ...(isRecord(raw['deviceOverrides']) ? { deviceOverrides: raw['deviceOverrides'] } : {}),
     ...(packaging !== undefined ? { packaging } : {}),
   };
-}
+};

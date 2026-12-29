@@ -14,10 +14,10 @@ export interface RegistrySyncArgs {
 }
 
 /** Parses CLI flags and composition-root defaults for `sync-component-registry`. */
-export function parseRegistrySyncArgs(
+export const parseRegistrySyncArgs = (
   args: readonly string[],
   envDefaults = resolveScriptEnvDefaults(),
-): RegistrySyncArgs {
+): RegistrySyncArgs => {
   const registryIdx = args.indexOf('--registry');
   const flagUrl = registryIdx >= 0 ? args[registryIdx + 1] : undefined;
   return {
@@ -26,10 +26,10 @@ export function parseRegistrySyncArgs(
     verifyOnRegistry: args.includes('--verify'),
     writeNpmrc: args.includes('--write-npmrc'),
   };
-}
+};
 
 /** Resolves and optionally writes `.npmrc` for `@openwebclient/*` component packages. */
-export async function runSyncComponentRegistry(args: readonly string[], cwd = process.cwd()) {
+export const runSyncComponentRegistry = async (args: readonly string[], cwd = process.cwd()) => {
   const parsed = parseRegistrySyncArgs(args);
   const report = await resolveComposerComponentRegistry({
     ...(parsed.registryUrl !== undefined ? { registryUrl: parsed.registryUrl } : {}),
@@ -41,7 +41,7 @@ export async function runSyncComponentRegistry(args: readonly string[], cwd = pr
     await fs.writeFile(path.resolve(cwd, '.npmrc'), report.npmrc, 'utf8');
   }
   return report;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   runSyncComponentRegistry(process.argv.slice(2))

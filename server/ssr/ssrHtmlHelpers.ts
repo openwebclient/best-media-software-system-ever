@@ -18,36 +18,36 @@ export const STATIC_ROUTE_TITLES: Readonly<Record<string, string>> = Object.free
   '/settings': 'Settings',
 });
 
-export function escapeSsrText(raw: string): string {
+export const escapeSsrText = (raw: string): string => {
   return String(raw)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
+};
 
-export function normalizeSsrPath(rawUrlPath: string, basePath: string): string {
+export const normalizeSsrPath = (rawUrlPath: string, basePath: string): string => {
   const clean = (rawUrlPath.split('?')[0] || '/').replace(/\/+$/, '') || '/';
   const base = basePath.replace(/\/+$/, '');
   if (base && base !== '/' && clean.startsWith(base)) {
     return clean.slice(base.length) || '/';
   }
   return clean;
-}
+};
 
-export function isKnownStaticSsrRoute(pathname: string): boolean {
+export const isKnownStaticSsrRoute = (pathname: string): boolean => {
   return APP_ROUTES.some(
     (route) => route.path !== '*' && !route.path.includes(':') && route.path === pathname,
   );
-}
+};
 
-export function buildItemSeoAndBody(
+export const buildItemSeoAndBody = (
   item: MediaItem,
   mode: 'details' | 'watch',
   siteName: string,
   canonicalUrl: string,
   origin: string,
-): { seo: SeoMetadataInput; bodyHtml: string } {
+): { seo: SeoMetadataInput; bodyHtml: string } => {
   const imageUrl = typeof item['posterUrl'] === 'string'
     ? item['posterUrl']
     : typeof item['backdropUrl'] === 'string'
@@ -74,15 +74,15 @@ export function buildItemSeoAndBody(
       '</main>',
     ].filter(Boolean).join('\n'),
   };
-}
+};
 
 /** Builds SSR status, SEO metadata, and semantic HTML body for a `/library/:id` route. */
-export function buildLibrarySsrSeoAndBody(
+export const buildLibrarySsrSeoAndBody = (
   libId: string,
   matchedName: string | null,
   siteName: string,
   canonicalUrl: string,
-): { status: number; seo: SeoMetadataInput; bodyHtml: string } {
+): { status: number; seo: SeoMetadataInput; bodyHtml: string } => {
   if (!matchedName) {
     return {
       status: 404,
@@ -95,9 +95,9 @@ export function buildLibrarySsrSeoAndBody(
     seo: { title: `${matchedName} · ${siteName}`, description: `Browse ${matchedName} collection on ${siteName}`, canonicalUrl, ogType: 'website' },
     bodyHtml: `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(matchedName)}</h1></main>`,
   };
-}
+};
 
-export function injectBrowserImportMap(html: string): string {
+export const injectBrowserImportMap = (html: string): string => {
   const snippet = [
     '  <link rel="icon" href="data:," />',
     '  <script type="importmap">',
@@ -105,4 +105,4 @@ export function injectBrowserImportMap(html: string): string {
     '  </script>',
   ].join('\n');
   return html.replace('</head>', `${snippet}\n</head>`);
-}
+};

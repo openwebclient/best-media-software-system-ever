@@ -12,7 +12,7 @@ const bt = (op: string, l: string, a = false) => `<button${a ? ' class="jf-a"' :
 const fld = (l: string, n: string, t = '', v = '') => `<label>${l}<input name="${n}"${t ? ` type="${t}"` : ''} value="${escapeHtml(v)}"></label>`;
 const row = (s: string, sb = false) => `<div class="jf-r${sb ? ' jf-sb' : ''}">${s}</div>`;
 
-function mountConnect(el: OpenClientJellyfinConnect, sig: AbortSignal | undefined, reg: (fn: () => void) => void): void {
+const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefined, reg: (fn: () => void) => void): void => {
   let store = el.connectionStore ?? jellyfinConnectionStore, modal = Boolean(el.modal || el.hasAttribute?.('modal'));
   let fOpt = el.fetchImpl !== undefined ? { fetchImpl: el.fetchImpl } : {};
   let url = '', pw = true, user = '', busy = false, status = '', tone = '';
@@ -91,7 +91,7 @@ function mountConnect(el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
   });
 
   draw();
-}
+};
 
 /** Interactive Zero-Framework Jellyfin Bridge Connection & QuickConnect Custom Element. */
 export class OpenClientJellyfinConnect extends BaseElement {
@@ -103,7 +103,7 @@ export class OpenClientJellyfinConnect extends BaseElement {
 }
 
 /** Registers `<openclient-jellyfin-connect>` lazily when `customElements` is available. */
-export function registerJellyfinConnectElement(): string {
+export const registerJellyfinConnectElement = (): string => {
   if (typeof customElements < 'u' && !customElements.get(OPENCLIENT_JELLYFIN_CONNECT_TAG)) customElements.define(OPENCLIENT_JELLYFIN_CONNECT_TAG, OpenClientJellyfinConnect);
   return OPENCLIENT_JELLYFIN_CONNECT_TAG;
-}
+};

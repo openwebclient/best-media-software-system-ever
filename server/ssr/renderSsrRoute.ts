@@ -43,7 +43,7 @@ export interface SsrRouteResult {
  * Runtime-agnostic Server-Side Rendering (SSR) route renderer for Node,
  * Cloudflare Workers, and AWS Lambda@Edge using `renderSsrDocument`.
  */
-export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<SsrRouteResult> {
+export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<SsrRouteResult> => {
   const {
     urlPath,
     origin = 'https://media.example.com',
@@ -134,4 +134,4 @@ export async function renderSsrRoute(options: RenderSsrRouteOptions): Promise<Ss
     html,
     initialState,
   };
-}
+};

@@ -14,7 +14,7 @@ export interface UserAndAdminDeps {
 /** Aggregated dependency contract for `createMediaActionsController`. */
 export type MediaActionsControllerDeps = PlaybackAndCatalogDeps & UserAndAdminDeps & AccountAndPrivacyDeps;
 
-export function createMediaActionsController(deps: MediaActionsControllerDeps) {
+export const createMediaActionsController = (deps: MediaActionsControllerDeps) => {
   if (!deps?.backend || !deps?.deviceContext || !deps?.store || !deps?.router) throw new TypeError('Missing media controller deps');
 
   const { backend, store, i18n, telemetry } = deps;
@@ -63,4 +63,4 @@ export function createMediaActionsController(deps: MediaActionsControllerDeps) {
       return r;
     },
   };
-}
+};

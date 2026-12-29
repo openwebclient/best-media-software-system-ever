@@ -26,32 +26,32 @@ export interface LiveVerifyDefaults {
 }
 
 /** Resolves Jellyfin server URL and npm registry defaults at the script composition boundary. */
-export function resolveScriptEnvDefaults(
+export const resolveScriptEnvDefaults = (
   env: Readonly<Record<string, string | undefined>> = process.env,
-): ScriptServerDefaults {
+): ScriptServerDefaults => {
   return Object.freeze({
     jellyfinServerUrl: env['JELLYFIN_SERVER_URL'] || undefined,
     npmRegistryUrl: env['NPM_REGISTRY_URL'] || undefined,
   });
-}
+};
 
 /** Resolves SSR server CLI defaults from `process.env` and repository root. */
-export function resolveSsrScriptDefaults(
+export const resolveSsrScriptDefaults = (
   repoRoot: string,
   env: Readonly<Record<string, string | undefined>> = process.env,
-): SsrScriptDefaults {
+): SsrScriptDefaults => {
   return Object.freeze({
     port: Number(env['PORT'] || 4180),
     distDir: path.resolve(repoRoot, env['SSR_DIST_DIR'] || 'dist'),
     targetId: env['SSR_TARGET'] || 'desktop-web',
     basePath: env['SSR_BASE_PATH'] || '/',
   });
-}
+};
 
 /** Resolves candidate Chrome/Chromium executable paths with `CHROME_PATH` first. */
-export function resolveChromeSmokeDefaults(
+export const resolveChromeSmokeDefaults = (
   env: Readonly<Record<string, string | undefined>> = process.env,
-): ChromeSmokeDefaults {
+): ChromeSmokeDefaults => {
   return Object.freeze({
     chromeBins: Object.freeze(
       [
@@ -64,14 +64,14 @@ export function resolveChromeSmokeDefaults(
       ].filter(Boolean),
     ),
   });
-}
+};
 
 /** Resolves live-origin post-deploy verification defaults. */
-export function resolveLiveVerifyDefaults(
+export const resolveLiveVerifyDefaults = (
   env: Readonly<Record<string, string | undefined>> = process.env,
-): LiveVerifyDefaults {
+): LiveVerifyDefaults => {
   return Object.freeze({
     defaultUrl: 'https://openwebclient.github.io/best-media-software-system-ever/',
     expectedSha: (env['GITHUB_SHA'] || '').trim(),
   });
-}
+};

@@ -10,7 +10,7 @@ export interface HydrateFromBackendOptions {
   cast: ReturnType<typeof createCastController>;
 }
 
-export async function hydrateFromBackend({ backend, store, syncPlay, cast }: HydrateFromBackendOptions): Promise<void> {
+export const hydrateFromBackend = async ({ backend, store, syncPlay, cast }: HydrateFromBackendOptions): Promise<void> => {
   const c = backend.capabilities;
   const [libraries, home, watchlist, profiles, channels, programs, timers] = await Promise.all([
     backend.catalog.getLibraries(), backend.catalog.getHomeFeed(), backend.userData.getWatchlist(), backend.profiles.list(),
@@ -30,4 +30,4 @@ export async function hydrateFromBackend({ backend, store, syncPlay, cast }: Hyd
     },
     profiles: { items: profiles, activeProfileId: sess.activeProfileId || profiles[0]?.id || null },
   });
-}
+};

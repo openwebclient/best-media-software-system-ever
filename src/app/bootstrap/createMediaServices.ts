@@ -15,9 +15,9 @@ export interface CreateMediaServicesOptions {
   telemetrySinks?: ReadonlyArray<(envelope: core.TelemetryEnvelope) => void>;
 }
 
-export function createMediaServices({
+export const createMediaServices = ({
   targetConfig, backend, deviceContext, eventBus, telemetrySinks = [],
-}: CreateMediaServicesOptions): MediaServicesBundle {
+}: CreateMediaServicesOptions): MediaServicesBundle => {
   const initialState: ComposerState = {
     ...core.createDefaultClientState(),
     featureFlags: { ...(targetConfig.featureFlags || {}) },
@@ -55,4 +55,4 @@ export function createMediaServices({
     pwa: core.createPwaManager(eb),
     tts: plat.createTtsEngine({ enabled: Boolean(deviceContext.isTTSEnabled), locale: i18n.getLocale(), eventBus }),
   };
-}
+};

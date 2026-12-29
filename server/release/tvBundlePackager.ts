@@ -20,7 +20,7 @@ const CRC_TABLE = (() => {
   return table;
 })();
 
-function crc32(buf: Buffer): number {
+const crc32 = (buf: Buffer): number => {
   let c = 0xffffffff;
   for (let i = 0; i < buf.length; i += 1) {
     const idx = (c ^ (buf[i] ?? 0)) & 0xff;
@@ -28,10 +28,10 @@ function crc32(buf: Buffer): number {
   }
 
   return (c ^ 0xffffffff) >>> 0;
-}
+};
 
 /** Builds a valid standard Store-mode ZIP buffer (used directly for Tizen `.wgt` and webOS staging bundles). */
-export function buildStoreZipArchive(entries: ReadonlyArray<ZipEntryInput>): Buffer {
+export const buildStoreZipArchive = (entries: ReadonlyArray<ZipEntryInput>): Buffer => {
   const localParts: Buffer[] = [];
   const centralParts: Buffer[] = [];
   let offset = 0;
@@ -77,9 +77,9 @@ export function buildStoreZipArchive(entries: ReadonlyArray<ZipEntryInput>): Buf
   eocd.writeUInt32LE(offset, 16);
 
   return Buffer.concat([...localParts, centralBuf, eocd]);
-}
+};
 
-async function collectFiles(rootDir: string, currentDir = rootDir): Promise<ZipEntryInput[]> {
+const collectFiles = async (rootDir: string, currentDir = rootDir): Promise<ZipEntryInput[]> => {
   const results: ZipEntryInput[] = [];
   const dirEntries = await fs.readdir(currentDir, { withFileTypes: true });
   dirEntries.sort((a, b) => a.name.localeCompare(b.name));
@@ -94,13 +94,13 @@ async function collectFiles(rootDir: string, currentDir = rootDir): Promise<ZipE
   }
 
   return results;
-}
+};
 
 /** Packages a composed Smart TV target directory into a sideloadable `.wgt` (Tizen) or `.zip` (webOS staging) archive. */
-export async function packageTvTargetDirectory(
+export const packageTvTargetDirectory = async (
   sourceDir: string,
   archivePath: string,
-): Promise<{ readonly archivePath: string; readonly fileCount: number; readonly bytes: number }> {
+): Promise<{ readonly archivePath: string; readonly fileCount: number; readonly bytes: number }> => {
   const files = await collectFiles(sourceDir);
   if (files.length === 0) {
     throw new Error(`packageTvTargetDirectory: no files found in ${sourceDir}`);
@@ -111,4 +111,4 @@ export async function packageTvTargetDirectory(
   await fs.writeFile(archivePath, archiveBuffer);
 
   return { archivePath, fileCount: files.length, bytes: archiveBuffer.length };
-}
+};

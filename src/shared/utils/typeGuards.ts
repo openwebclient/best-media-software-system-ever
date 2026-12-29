@@ -19,10 +19,10 @@ export const readOptNumber = (obj: unknown, key: string): number | undefined =>
   (isRecord(obj) && typeof obj[key] === 'number' && Number.isFinite(obj[key]) ? obj[key] : undefined);
 
 /** Returns true when playback state has a real stream URL or matching resolved playback info. */
-export function hasPlayableSource(
+export const hasPlayableSource = (
   state: Pick<PlaybackState, 'item' | 'streamUrl'>,
   info?: Pick<PlaybackInfoResult, 'itemId' | 'streamUrl'> | null,
-): boolean {
+): boolean => {
   if (!state.item) return false;
   if (typeof state.streamUrl === 'string' && state.streamUrl.trim().length > 0) return true;
   return Boolean(
@@ -31,4 +31,4 @@ export function hasPlayableSource(
       typeof info.streamUrl === 'string' &&
       info.streamUrl.trim().length > 0,
   );
-}
+};

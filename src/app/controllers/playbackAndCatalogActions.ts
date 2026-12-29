@@ -26,13 +26,13 @@ export interface PlaybackAndCatalogDeps {
   adBreakManager?: ReturnType<typeof createAdBreakManager> | null;
 }
 
-export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
+export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
   const { backend, deviceContext, store, router, telemetry, announcer, playback, audioQueue, drm, adBreakManager } = d;
   const { notify, patch, track } = createControllerHelpers(backend, store, telemetry);
   let lastPlaybackInfo: PlaybackInfoResult | null = null;
   const patchCatalog = (p: Record<string, unknown>): void => patch({ catalog: { ...selectCatalogFromStore(store), ...p } });
 
-  async function openItemDetails(itemId: string) {
+  const openItemDetails = async (itemId: string) => {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
 
@@ -56,9 +56,9 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
     patchCatalog({ selectedItem: { ...item, seasons, activeSeasonId, episodes } });
     track('catalog:view_details', { itemId: item.id });
     return router.navigate(`/details/${item.id}`);
-  }
+  };
 
-  async function openLibraryDetails(libraryId: string) {
+  const openLibraryDetails = async (libraryId: string) => {
     const st = selectStoreState(store);
     const lib = selectLibraries(st).find((l) => l.id === libraryId) ?? { id: libraryId, name: libraryId, kind: 'mixed' };
     const items = await resolveLibraryCollectionItems(backend, st, lib);
@@ -66,9 +66,9 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
     patchCatalog({ selectedItem: { id: lib.id, title: lib.name, kind: lib.kind, contentKind: 'collection', collectionItems: items } });
     track('catalog:view_library', { libraryId: lib.id, count: items.length });
     return router.navigate(`/library/${encodeURIComponent(lib.id)}`);
-  }
+  };
 
-  async function playItem(itemId: string, { upNextItem = null }: { upNextItem?: Record<string, unknown> | null } = {}) {
+  const playItem = async (itemId: string, { upNextItem = null }: { upNextItem?: Record<string, unknown> | null } = {}) => {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
 
@@ -108,21 +108,21 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
     announcer.announce(`Playing ${item.title}`);
     router.navigate(`/player/${item.id}`);
     return state;
-  }
+  };
 
-  async function hydratePlayerRoute(itemId: string) {
+  const hydratePlayerRoute = async (itemId: string) => {
     return hydratePlayerRouteItem({ store, playback, telemetry, playItem }, itemId);
-  }
+  };
 
-  async function playEpisode(item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, ep: MediaEpisode | null | undefined) {
+  const playEpisode = async (item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, ep: MediaEpisode | null | undefined) => {
     if (!ep?.id) return null;
     const eps = Array.isArray(item?.episodes) ? item.episodes : [];
     const idx = eps.findIndex((x) => x.id === ep.id);
     track('catalog:select_episode', { seriesId: item?.id ?? null, episodeId: ep.id });
     return playItem(ep.id, { upNextItem: idx >= 0 && idx + 1 < eps.length ? (eps[idx + 1] ?? null) : null });
-  }
+  };
 
-  async function stopPlayback() {
+  const stopPlayback = async () => {
     const cur = selectPlaybackState(playback);
     if (!cur.item || cur.status === 'idle') return cur;
 
@@ -130,18 +130,18 @@ export function createPlaybackAndCatalogActions(d: PlaybackAndCatalogDeps) {
     await backend.playback.stopPlayback?.({ itemId: cur.item.id, positionSec: cur.positionSec, ...playbackSessionTokens(lastPlaybackInfo) });
     track('playback:stop', { itemId: cur.item.id, positionSec: cur.positionSec });
     return stopped;
-  }
+  };
 
-  async function searchCatalog(query: string) {
+  const searchCatalog = async (query: string) => {
     const results = await backend.catalog.search(query);
     patchCatalog({ query: String(query || ''), searchResults: results });
     track('catalog:search', { query, count: results.length });
     return results;
-  }
+  };
 
   return {
     getLastPlaybackInfo: () => lastPlaybackInfo,
     openItemDetails, openLibraryDetails, playItem, playEpisode, hydratePlayerRoute, stopPlayback, searchCatalog,
     playNetworkUrl: createPlayNetworkUrlAction({ store, router, telemetry, announcer, playback, onPlaybackInfo: (info) => { lastPlaybackInfo = info; } }),
   };
-}
+};

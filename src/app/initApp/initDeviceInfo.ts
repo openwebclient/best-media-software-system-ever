@@ -22,13 +22,13 @@ export interface InitDeviceInfoOptions {
   recordStage?: (stage: string, detail?: Record<string, unknown>) => void;
 }
 
-export function initRuntimeBasePath({ runtimeGlobal, recordStage }: InitRuntimeBasePathOptions = {}) {
+export const initRuntimeBasePath = ({ runtimeGlobal, recordStage }: InitRuntimeBasePathOptions = {}) => {
   const runtimeSnapshot = getRuntimeBasePathSnapshot(runtimeGlobal !== undefined ? { runtimeGlobal } : {});
   recordStage?.('runtime-base-path', { ...runtimeSnapshot });
   return runtimeSnapshot;
-}
+};
 
-export function initDeviceInfo({ targetConfig, backend, eventBus, runtimeGlobal, lifecycle = {}, recordStage }: InitDeviceInfoOptions) {
+export const initDeviceInfo = ({ targetConfig, backend, eventBus, runtimeGlobal, lifecycle = {}, recordStage }: InitDeviceInfoOptions) => {
   if (!targetConfig?.targetId) throw new TypeError('initDeviceInfo requires a non-empty targetId.');
 
   const deviceContext = createDeviceContext({
@@ -45,4 +45,4 @@ export function initDeviceInfo({ targetConfig, backend, eventBus, runtimeGlobal,
 
   recordStage?.('device-and-backend', { targetId: deviceContext.targetId, clientClass: deviceContext.clientClass, inputMode: inputManager.getMode(), packagedRuntime: deviceContext.packagedRuntime, backendId: backend?.id });
   return { deviceContext, inputManager };
-}
+};

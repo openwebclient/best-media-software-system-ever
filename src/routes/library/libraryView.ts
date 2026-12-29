@@ -6,7 +6,7 @@ import { buildLibraryCollectionDetails, LIB_FALLBACK_NAMES } from '../../feature
 import { mountEl, resolveCatalogArtworkUrl, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders a `/library/:id` collection view inside `<sbc-content-details>` (`contentKind: 'collection'`). */
-export function renderLibraryView({ route, state, viewHost }: ViewRendererContext): void {
+export const renderLibraryView = ({ route, state, viewHost }: ViewRendererContext): void => {
   const libId = decodeURIComponent(String(route.params['id'] || 'all'));
   const lib = selectLibraries(state).find((l) => l.id === libId) ?? {
     id: libId, name: LIB_FALLBACK_NAMES[libId] ?? libId, kind: libId === 'lib-livetv' ? 'livetv' : 'mixed',
@@ -25,4 +25,4 @@ export function renderLibraryView({ route, state, viewHost }: ViewRendererContex
   }
 
   mountEl(viewHost, 'sbc-content-details', { item: buildLibraryCollectionDetails(lib, items, resolveCatalogArtworkUrl) });
-}
+};

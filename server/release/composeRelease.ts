@@ -30,7 +30,7 @@ export interface ComposeTargetReleaseOptions {
   ref?: string;
 }
 
-export async function composeTargetRelease(options: ComposeTargetReleaseOptions = {}) {
+export const composeTargetRelease = async (options: ComposeTargetReleaseOptions = {}) => {
   const defaults = resolveReleaseDefaults({
     ...(options.commitSha !== undefined ? { commitSha: options.commitSha } : {}),
     ...(options.ref !== undefined ? { ref: options.ref } : {}),
@@ -154,4 +154,4 @@ export async function composeTargetRelease(options: ComposeTargetReleaseOptions 
   }
 
   return { targetId, outDir, manifest, packagingFiles };
-}
+};

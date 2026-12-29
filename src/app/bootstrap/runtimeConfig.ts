@@ -31,9 +31,9 @@ export interface ResolveRuntimeBootConfigInput {
  * Resolves browser backend mode & server URL with strict precedence:
  * URL query (`?backend`/`?server`) > `window.__OPENCLIENT_CONFIG__` > SSR state > `'jellyfin'`.
  */
-export function resolveRuntimeBootConfig(
+export const resolveRuntimeBootConfig = (
   input: ResolveRuntimeBootConfigInput = {},
-): ResolvedRuntimeBootConfig {
+): ResolvedRuntimeBootConfig => {
   const resolved: unknown = resolveEnvBootConfig(input);
   const rawMode = typeof resolved === 'object' && resolved !== null ? Reflect.get(resolved, 'mode') : undefined;
   const rawServer = typeof resolved === 'object' && resolved !== null ? Reflect.get(resolved, 'serverUrl') : undefined;
@@ -44,12 +44,12 @@ export function resolveRuntimeBootConfig(
     serverUrl: typeof rawServer === 'string' ? rawServer : null,
     uiMode: rawUiMode === 'tv' ? 'tv' : 'web',
   };
-}
+};
 
 /** Renders a safe `openclient-config.js` payload for Docker runtime env injection or Jellyfin `--webdir` drop-ins. */
-export function renderOpenClientConfigScript(config: OpenClientRuntimeConfig = {}): string {
+export const renderOpenClientConfigScript = (config: OpenClientRuntimeConfig = {}): string => {
   return renderEnvConfigScript(config);
-}
+};
 
 /** Canonical alias for `renderOpenClientConfigScript` matching `@openwebclient/client-env-config/boot-config`. */
 export const renderRuntimeConfigScript = renderOpenClientConfigScript;
