@@ -9,7 +9,7 @@ const AUDIO_METHODS: Readonly<Record<string, 'togglePlay' | 'next' | 'prev' | 't
   'toggle-play': 'togglePlay', next: 'next', prev: 'prev', shuffle: 'toggleShuffle', repeat: 'cycleRepeat',
 };
 
-export function bindEcosystemEvents(app: ComposerApp, rootContainer: EventTarget, on: EventBinder['on'], renderView: () => void): void {
+export const bindEcosystemEvents = (app: ComposerApp, rootContainer: EventTarget, on: EventBinder['on'], renderView: () => void): void => {
   const { tr, nav, notify } = createBinderActions(app);
   const pending = new Set<string>();
   const runFb = createFeedbackRunner(pending, rootContainer, renderView);
@@ -147,4 +147,4 @@ export function bindEcosystemEvents(app: ComposerApp, rootContainer: EventTarget
   }, true);
 
   bindJellyfinEvents(app, rootContainer, on, renderView);
-}
+};

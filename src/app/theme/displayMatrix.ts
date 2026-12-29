@@ -54,11 +54,11 @@ export const scaleToContainerWidth = (s: number, min = 320, max = 1920): number 
   sbcScaleToWidth(s, { minWidth: min, maxWidth: max });
 
 /** Deterministically resolves a layout from `(deviceContext, dimensions)` with strict-binding & override precedence. */
-export function resolveDisplayLayout(
+export const resolveDisplayLayout = (
   dc: DisplayDeviceInput,
   dim: ContainerDimensions,
   ov?: DisplayLayoutMode | DisplayResolveOptions | null,
-): ResolvedDisplayLayout {
+): ResolvedDisplayLayout => {
   const o: DisplayResolveOptions = typeof ov === 'string' ? { strictBinding: false, overrideMode: ov, overrideSource: 'api' } : (ov ?? {});
   const strict = o.strictBinding ?? true, oMode = strict ? null : (o.overrideMode ?? null);
   const res = sbcResolveDisplayLayout(normDev(!strict && o.overrideDevice ? o.overrideDevice : dc), dim, {
@@ -68,15 +68,15 @@ export function resolveDisplayLayout(
   });
   const sc = !oMode && !strict && typeof o.overrideScale === 'number' && Number.isFinite(o.overrideScale) ? res.scale01 : null;
   return adaptLayout(res, o.overrideSource, Boolean(o.overrideDevice), sc);
-}
+};
 
 /** Binds `ResizeObserver` (with `window.resize` fallback) to stamp Display Matrix attributes & sync nav chrome. */
-export function bindContainerDisplayMatrix(
+export const bindContainerDisplayMatrix = (
   el: HTMLElement,
   dc: DisplayDeviceInput,
   onChange: (l: ResolvedDisplayLayout) => void,
   opts: DisplayMatrixOptions = {},
-): DisplayMatrixController {
+): DisplayMatrixController => {
   const win = opts.windowRef !== undefined ? opts.windowRef : (typeof window !== 'undefined' ? window : null);
   let simDev: DisplayDeviceInput | null = null;
   let lastScale: number | null = opts.overrideScale ?? null;
@@ -145,4 +145,4 @@ export function bindContainerDisplayMatrix(
     },
     cleanup: () => { inner.disconnect(); win?.removeEventListener?.('resize', onResize); },
   };
-}
+};

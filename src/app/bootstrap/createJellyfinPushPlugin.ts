@@ -12,7 +12,7 @@ export interface JellyfinPushPluginOptions {
 }
 
 /** EventBus plugin bridging real-time Jellyfin `/socket` pushes into playback, notifications, and catalog hydration. */
-export function createJellyfinPushPlugin({ playback, store, onLibraryChanged, onSyncPlayPush }: JellyfinPushPluginOptions): PluginDescriptor {
+export const createJellyfinPushPlugin = ({ playback, store, onLibraryChanged, onSyncPlayPush }: JellyfinPushPluginOptions): PluginDescriptor => {
   return {
     name: 'jellyfin-push',
     install(ctx) {
@@ -40,4 +40,4 @@ export function createJellyfinPushPlugin({ playback, store, onLibraryChanged, on
       return () => { for (const u of unsubs) u(); };
     },
   };
-}
+};

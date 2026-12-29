@@ -8,16 +8,16 @@ export const toNonNegInt = (n: unknown): number =>
   (typeof n === 'number' && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
 
 /** Builds a WebSocket room URL with `channel` and optional `token` query params. */
-export function buildChatSocketUrl(endpointUrl: string, channelId: string, authToken?: string): string {
+export const buildChatSocketUrl = (endpointUrl: string, channelId: string, authToken?: string): string => {
   const url = new URL(endpointUrl);
   if (!url.searchParams.has('channel')) url.searchParams.set('channel', channelId);
   const tok = authToken?.trim();
   if (tok && !url.searchParams.has('token')) url.searchParams.set('token', tok);
   return url.toString();
-}
+};
 
 /** Safely parses a raw JSON string or frame object into a typed `LiveChatServerFrame`. */
-export function parseLiveChatServerFrame(input: LiveChatServerFrame | string): LiveChatServerFrame | null {
+export const parseLiveChatServerFrame = (input: LiveChatServerFrame | string): LiveChatServerFrame | null => {
   const raw: unknown = typeof input === 'string' ? safeJsonParse(input) : input;
   if (!isRecord(raw) || typeof raw['type'] !== 'string') return null;
 
@@ -49,14 +49,14 @@ export function parseLiveChatServerFrame(input: LiveChatServerFrame | string): L
   const code = readOptString(raw, 'code'), message = readOptString(raw, 'message');
   if (raw['type'] === 'error' && code !== undefined && message !== undefined) return { type: 'error', code, message };
   return null;
-}
+};
 
 /** Opens a leak-free WebSocket + heartbeat session with deterministic teardown. */
-export function openChatSocketSession(opts: {
+export const openChatSocketSession = (opts: {
   url: string; channelId: string; userId: string; presenceIntervalMs: number;
   createSocket?: (url: string) => LiveChatSocketLike; now: () => number;
   onOpen: () => void; onClose: () => void; onMessage: (raw: string) => void;
-}): { send: (payload: Record<string, unknown>) => void; close: () => void; isOpen: () => boolean } {
+}): { send: (payload: Record<string, unknown>) => void; close: () => void; isOpen: () => boolean } => {
   const sock = (opts.createSocket ?? ((u: string): LiveChatSocketLike => {
     if (typeof WebSocket !== 'function') throw new Error('Global WebSocket unavailable; inject createSocket.');
     return new WebSocket(u);
@@ -88,4 +88,4 @@ export function openChatSocketSession(opts: {
       sock.close(1000, 'client_disconnect');
     },
   };
-}
+};

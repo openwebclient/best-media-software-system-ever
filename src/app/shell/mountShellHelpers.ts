@@ -29,7 +29,7 @@ export interface ComposerShellRefs {
 }
 
 /** Queries all strongly-typed custom elements and shell slots within `rootContainer`. */
-export function queryComposerShellRefs(rootContainer: HTMLElement): ComposerShellRefs {
+export const queryComposerShellRefs = (rootContainer: HTMLElement): ComposerShellRefs => {
   const q = <T extends Element>(sel: string): T | null => rootContainer.querySelector<T>(sel);
 
   return {
@@ -47,14 +47,14 @@ export function queryComposerShellRefs(rootContainer: HTMLElement): ComposerShel
     personaEl: q<SbcPersonaLens>('#bmsse-persona-lens'),
     overlayEl: q<SbcDevToolsOverlay>('#bmsse-devtools'),
   };
-}
+};
 
 /** Creates the composer Ops Signals client bound to HTTPS `<meta name="ops-signals-url">` when enabled. */
-export function createComposerOpsSignals(
+export const createComposerOpsSignals = (
   appId: string,
   app: Pick<ComposerApp, 'deviceContext'>,
   rootContainer: HTMLElement,
-) {
+) => {
   const sig = rootContainer.ownerDocument?.querySelector?.('meta[name="ops-signals-url"]')?.getAttribute('content')?.trim();
   const isHttps = typeof window !== 'undefined' && window.location?.protocol === 'https:';
 
@@ -66,14 +66,14 @@ export function createComposerOpsSignals(
     flushIntervalMs: 8000,
     attachBrowserListeners: isHttps,
   });
-}
+};
 
 /** Synchronizes `<sbc-audio-mini-player>` state and lazy-loads its component group once a track is active. */
-export function syncAudioMiniPlayerBar(audioBar: SbcAudioMiniPlayer | null, audioQueue: ComposerApp['audioQueue']): void {
+export const syncAudioMiniPlayerBar = (audioBar: SbcAudioMiniPlayer | null, audioQueue: ComposerApp['audioQueue']): void => {
   if (!audioBar) return;
   const audioState = selectAudioQueueState(audioQueue);
   if (audioState.currentTrack && typeof customElements !== 'undefined' && !customElements.get('sbc-audio-mini-player')) {
     void ensureAudioMiniPlayerRegistered().then(() => { audioBar.queueState = selectAudioQueueState(audioQueue); });
   }
   audioBar.queueState = audioState;
-}
+};

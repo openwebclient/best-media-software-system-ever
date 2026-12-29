@@ -5,7 +5,7 @@ import { buildComposerDetailsItem } from '../../features/catalog/index.ts';
 import { mountEl, resolveCatalogArtworkUrl, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/details/:id` item details view inside `<sbc-content-details>`. */
-export function renderDetailsView({ route, state, viewHost }: ViewRendererContext): void {
+export const renderDetailsView = ({ route, state, viewHost }: ViewRendererContext): void => {
   const cat = selectCatalogState(state);
   const sel = toContentDetailsItem(selectSelectedItem(state));
   const rid = route?.params?.['id'];
@@ -19,4 +19,4 @@ export function renderDetailsView({ route, state, viewHost }: ViewRendererContex
   const id = String(raw.id ?? ''), inWatchlist = selectIsItemInWatchlist(state, id);
   const art = resolveCatalogArtworkUrl(id, raw.backdropUrl ?? raw.posterUrl);
   mountEl(viewHost, 'sbc-content-details', { inWatchlist, item: buildComposerDetailsItem(raw, inWatchlist, art) });
-}
+};

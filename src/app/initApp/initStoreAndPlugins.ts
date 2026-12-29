@@ -16,7 +16,7 @@ export interface InitStoreAndPluginsOptions {
   recordStage?: (stage: string, detail?: Record<string, unknown>) => void;
 }
 
-export function initStoreAndPlugins({ targetConfig, backend, deviceContext, eventBus, telemetrySinks = [], recordStage }: InitStoreAndPluginsOptions) {
+export const initStoreAndPlugins = ({ targetConfig, backend, deviceContext, eventBus, telemetrySinks = [], recordStage }: InitStoreAndPluginsOptions) => {
   if (!targetConfig || !backend || !deviceContext || !eventBus) throw new TypeError('initStoreAndPlugins options required.');
 
   const services = createMediaServices({ targetConfig, backend, deviceContext, eventBus, telemetrySinks });
@@ -42,4 +42,4 @@ export function initStoreAndPlugins({ targetConfig, backend, deviceContext, even
 
   recordStage?.('reactive-services', { backendId: backend.id, flags: services.featureFlags.getAll(), plugins: pluginRegistry.list() });
   return { ...services, pluginRegistry };
-}
+};

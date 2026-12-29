@@ -16,25 +16,25 @@ export interface SsrServerOptions {
   readonly createBackend?: (mode: string) => ComposedBackendAdapter;
 }
 
-function sendText(res: ServerResponse, status: number, body: string): void {
+const sendText = (res: ServerResponse, status: number, body: string): void => {
   res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' });
   res.end(body);
-}
+};
 
-function defaultCreateBackend(mode: string): ComposedBackendAdapter {
+const defaultCreateBackend = (mode: string): ComposedBackendAdapter => {
   return createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
-}
+};
 
-function isStaticAssetPath(pathname: string): boolean {
+const isStaticAssetPath = (pathname: string): boolean => {
   const ext = path.extname(pathname).toLowerCase();
   return ext.length > 0 && ext !== '.html';
-}
+};
 
-function renderUrlRoute(
+const renderUrlRoute = (
   url: URL,
   options: SsrServerOptions,
   backendFactory: (mode: string) => ComposedBackendAdapter,
-) {
+) => {
   const mode = url.searchParams.get('backend') || 'jellyfin';
   const rawTheme = url.searchParams.get('theme') || 'jellyfin-dark';
   const theme: BuiltInThemeId = BUILTIN_THEMES[rawTheme] ?? 'jellyfin-dark';
@@ -49,28 +49,28 @@ function renderUrlRoute(
     lang,
     themeId: theme,
   });
-}
+};
 
 /**
  * Web-Standard Fetch handler (`(Request) => Promise<Response>`) for Cloudflare
  * Workers, Deno Deploy, Bun, and AWS Lambda@Edge SSR deployments.
  */
-export function createEdgeFetchHandler(options: SsrServerOptions) {
+export const createEdgeFetchHandler = (options: SsrServerOptions) => {
   const backendFactory = options.createBackend ?? defaultCreateBackend;
   return async (request: Request): Promise<Response> => {
     const result = await renderUrlRoute(new URL(request.url), options, backendFactory);
     return new Response(result.html, { status: result.status, headers: result.headers });
   };
-}
+};
 
 /**
  * Minimal Node `node:http` reference SSR server serving static `dist/` assets
  * alongside SEO-rendered HTML routes with `window.__OPENCLIENT_INITIAL_STATE__`.
  */
-export function createSsrHttpServer(options: SsrServerOptions) {
+export const createSsrHttpServer = (options: SsrServerOptions) => {
   const backendFactory = options.createBackend ?? defaultCreateBackend;
 
-  async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
+  const handleRequest = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
     const host = req.headers.host || '127.0.0.1';
     const rawUrl = req.url || '/';
     const url = new URL(rawUrl, `http://${host}`);
@@ -95,7 +95,7 @@ export function createSsrHttpServer(options: SsrServerOptions) {
 
     res.writeHead(result.status, { ...result.headers });
     res.end(result.html);
-  }
+  };
 
   const server = http.createServer((req, res) => {
     void handleRequest(req, res).catch((err: unknown) => {
@@ -122,4 +122,4 @@ export function createSsrHttpServer(options: SsrServerOptions) {
       });
     },
   };
-}
+};

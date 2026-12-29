@@ -33,7 +33,7 @@ export interface SmokeReport {
 const asRec = (v: unknown): Record<string, unknown> | null => (isRecord(v) ? v : null);
 
 /** Parses a raw Chrome DevTools Protocol WebSocket payload into a typed `CdpMessage`. */
-export function parseCdpMessage(raw: string): CdpMessage {
+export const parseCdpMessage = (raw: string): CdpMessage => {
   const parsed = safeJsonParse(raw);
   if (!isRecord(parsed)) return {};
 
@@ -49,10 +49,10 @@ export function parseCdpMessage(raw: string): CdpMessage {
     ...(errObj ? { error: { ...(typeof errObj['message'] === 'string' ? { message: errObj['message'] } : {}) } } : {}),
     ...(paramsObj ? { params: paramsObj } : {}),
   };
-}
+};
 
 /** Finds the first inspectable `'page'` target's `webSocketDebuggerUrl` from `/json/list`. */
-export function findPageWsUrl(targetsJson: unknown): string | undefined {
+export const findPageWsUrl = (targetsJson: unknown): string | undefined => {
   if (!Array.isArray(targetsJson)) return undefined;
   for (const t of targetsJson) {
     if (isRecord(t) && t['type'] === 'page' && typeof t['webSocketDebuggerUrl'] === 'string') {
@@ -60,19 +60,19 @@ export function findPageWsUrl(targetsJson: unknown): string | undefined {
     }
   }
   return undefined;
-}
+};
 
 /** Locates the first accessible Chrome/Chromium binary configured for CDP smoke runs. */
-export async function findChromeBinary(): Promise<string> {
+export const findChromeBinary = async (): Promise<string> => {
   const { chromeBins } = resolveChromeSmokeDefaults();
   for (const bin of chromeBins) {
     try { await fs.access(bin); return bin; } catch { continue; }
   }
   throw new Error(`No Chrome executable found in: ${chromeBins.join(', ')}`);
-}
+};
 
 /** Records a CDP console/log/network/page event into the mutable smoke report. */
-export function recordCdpEvent(msg: CdpMessage, report: SmokeReport, onLoad: () => void): void {
+export const recordCdpEvent = (msg: CdpMessage, report: SmokeReport, onLoad: () => void): void => {
   const p = msg.params;
   if (msg.method === 'Page.loadEventFired') { onLoad(); return; }
   if (!p) return;
@@ -92,4 +92,4 @@ export function recordCdpEvent(msg: CdpMessage, report: SmokeReport, onLoad: () 
   } else if (msg.method === 'Network.loadingFailed' && !p['canceled']) {
     report.failedAssets.push({ url: String(p['requestId'] ?? ''), error: String(p['errorText'] || 'loadingFailed') });
   }
-}
+};

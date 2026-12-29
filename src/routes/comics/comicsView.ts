@@ -2,7 +2,7 @@ import { OPEN_COMICS_AND_MANGA_LIBRARY } from '@openwebclient/backend-contract';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/comics` RTL Manga and LTR Comics reader view. */
-export function renderComicsView({ viewHost }: ViewRendererContext): void {
+export const renderComicsView = ({ viewHost }: ViewRendererContext): void => {
   renderPanelHeader(viewHost, 'Comics &amp; Manga Reader', 'RTL Manga &amp; LTR Action Comics.');
   const picker = mountEl(viewHost, 'div', { className: 'bmsse-comic-picker' });
   const reader = mountEl(viewHost, 'sbc-book-reader');
@@ -20,4 +20,4 @@ export function renderComicsView({ viewHost }: ViewRendererContext): void {
     if (c) pick(c);
   });
   pick(OPEN_COMICS_AND_MANGA_LIBRARY[0]?.id ?? '');
-}
+};

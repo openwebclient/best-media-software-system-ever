@@ -4,6 +4,11 @@ export default defineGovernanceConfig({
   presets: ['rfc-001', 'spa-app'],
   lint: {
     noFrameworks: true,
+    functions: {
+      mode: 'enforce',
+      strictness: 1.0,
+      newFilesStrictness: 1.0,
+    },
     structure: {
       spaSrcTopology: {
         mode: 'enforce',

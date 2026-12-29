@@ -4,7 +4,7 @@ import { readOptString } from '#utils';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/live-tv` IPTV channels and EPG guide view. */
-export function renderLiveTvView({ app, state, viewHost }: ViewRendererContext): void {
+export const renderLiveTvView = ({ app, state, viewHost }: ViewRendererContext): void => {
   renderPanelHeader(viewHost, 'Live TV &amp; IPTV', '24/7 HLS channels or .m3u import.');
   const l = selectLiveTvState(state);
   mountEl(viewHost, 'sbc-live-tv-guide', {
@@ -13,4 +13,4 @@ export function renderLiveTvView({ app, state, viewHost }: ViewRendererContext):
     timers: l.timers,
     supportsDvr: app.backend.capabilities.dvrTimers,
   });
-}
+};

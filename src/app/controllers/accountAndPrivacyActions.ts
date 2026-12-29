@@ -13,10 +13,10 @@ export interface AccountAndPrivacyDeps {
   telemetry?: TelemetryPipeline | null;
 }
 
-export function createAccountAndPrivacyActions({ backend, store, router, telemetry }: AccountAndPrivacyDeps) {
+export const createAccountAndPrivacyActions = ({ backend, store, router, telemetry }: AccountAndPrivacyDeps) => {
   const { notify, patch, track } = createControllerHelpers(backend, store, telemetry);
 
-  async function selectProfile(profileId: string): Promise<string> {
+  const selectProfile = async (profileId: string): Promise<string> => {
     await backend.profiles.select(profileId);
     store.dispatch('PROFILE/SELECT', profileId);
     patch({ maturityUnlocked: false });
@@ -25,7 +25,7 @@ export function createAccountAndPrivacyActions({ backend, store, router, telemet
     track('profile:select', { profileId });
     router.navigate('/');
     return profileId;
-  }
+  };
 
   const syncProfiles = async (): Promise<ProfileRecord[]> => {
     const items = await backend.profiles.list();
@@ -33,31 +33,31 @@ export function createAccountAndPrivacyActions({ backend, store, router, telemet
     return items;
   };
 
-  async function upsertProfile(profile: ProfileRecord): Promise<ProfileRecord> {
+  const upsertProfile = async (profile: ProfileRecord): Promise<ProfileRecord> => {
     const created = await backend.profiles.upsert(profile);
     await syncProfiles();
     track('profile:upsert', { profileId: created.id, isKids: Boolean(created['isKids']) });
     notify('Profile saved.');
     return created;
-  }
+  };
 
-  async function removeProfile(profileId: string): Promise<ProfileRecord[]> {
+  const removeProfile = async (profileId: string): Promise<ProfileRecord[]> => {
     await backend.profiles.remove(profileId);
     const items = await syncProfiles();
     track('profile:remove', { profileId });
     return items;
-  }
+  };
 
-  function verifyMaturityPin(pin: string): { verified: boolean } {
+  const verifyMaturityPin = (pin: string): { verified: boolean } => {
     const clean = String(pin || '').trim();
     const verified = /^\d{4}$/.test(clean) && clean !== '0000';
     patch({ maturityUnlocked: verified });
     track('profile:pin_verify', { verified });
     notify(verified ? 'PIN verified.' : 'Invalid PIN.');
     return { verified };
-  }
+  };
 
-  async function submitAuth({ mode = 'email', email = '', password = '', code = '' }: { mode?: string; email?: string; password?: string; code?: string } = {}) {
+  const submitAuth = async ({ mode = 'email', email = '', password = '', code = '' }: { mode?: string; email?: string; password?: string; code?: string } = {}) => {
     track('auth:login_attempt', { mode });
     try {
       const id = email || code || 'demo@example.com';
@@ -78,7 +78,7 @@ export function createAccountAndPrivacyActions({ backend, store, router, telemet
       notify(`Auth failed: ${msg || 'error'}`);
       return { ok: false, error };
     }
-  }
+  };
 
   return {
     selectProfile, upsertProfile, removeProfile, verifyMaturityPin, submitAuth,
@@ -87,4 +87,4 @@ export function createAccountAndPrivacyActions({ backend, store, router, telemet
     clearSearchHistory() { patch({ catalog: { ...selectCatalogFromStore(store), query: '', searchResults: [] } }); track('privacy:clear_search_history'); notify('History cleared.'); return { cleared: true }; },
     setDoNotSell(enabled = true) { const v = Boolean(enabled); patch({ privacy: { doNotSell: v } }); track('privacy:do_not_sell', { enabled: v }); notify(`Do Not Sell ${v ? 'enabled' : 'disabled'}.`); return { doNotSell: v }; },
   };
-}
+};

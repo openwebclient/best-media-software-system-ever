@@ -67,7 +67,7 @@ export const CLOUD_MEDIA_HOST_MAP: Readonly<
 });
 
 /** Resolves cost-optimized defaults for hosting a media server on any cloud provider. */
-export function resolveMediaHostPolicy(spec: MediaOriginHostSpec): ResolvedMediaHostPolicy {
+export const resolveMediaHostPolicy = (spec: MediaOriginHostSpec): ResolvedMediaHostPolicy => {
   const isProduction = ['prd', 'prod', 'production'].includes(spec.stage.toLowerCase());
 
   return Object.freeze({
@@ -81,4 +81,4 @@ export function resolveMediaHostPolicy(spec: MediaOriginHostSpec): ResolvedMedia
     retainStatefulVolumes: isProduction,
     zeroNatGateway: true,
   });
-}
+};

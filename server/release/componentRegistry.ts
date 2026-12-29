@@ -22,9 +22,9 @@ export interface ComposerComponentPackageSpec {
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 /** Reads the composer's consumed `@openwebclient/*` packages directly from `package.json`. */
-export function loadComposerComponentPackageSpecs(
+export const loadComposerComponentPackageSpecs = (
   packageJsonPath = path.join(REPO_ROOT, 'package.json'),
-): ReadonlyArray<ComposerComponentPackageSpec> {
+): ReadonlyArray<ComposerComponentPackageSpec> => {
   const raw = JSON.parse(fs.readFileSync(packageJsonPath, 'utf8')) as {
     dependencies?: Record<string, string>;
   };
@@ -35,7 +35,7 @@ export function loadComposerComponentPackageSpecs(
       .sort()
       .map((name) => ({ name, dirName: name.slice(prefix.length) })),
   );
-}
+};
 
 /** Registry resolution options for syncing published `@openwebclient/*` component packages. */
 export interface ResolveComposerComponentRegistryOptions {
@@ -62,9 +62,9 @@ export interface ComponentRegistryProvenance {
  * composer layer against any injected npm registry (or local `dist-packages/`
  * during offline development) by delegating directly to `@build-once-spa/npm-publisher`.
  */
-export async function resolveComposerComponentRegistry(
+export const resolveComposerComponentRegistry = async (
   options: ResolveComposerComponentRegistryOptions = {},
-): Promise<ConsumerDependencySyncReport> {
+): Promise<ConsumerDependencySyncReport> => {
   const version = options.version || '0.1.0';
   const localRoot = options.localPackagesRoot || resolveReleaseDefaults().localPackagesRoot;
   const scope = options.scope || COMPONENT_PACKAGE_SCOPE;
@@ -83,25 +83,25 @@ export async function resolveComposerComponentRegistry(
       localPath: `${localRoot}/${spec.dirName}`,
     })),
   });
-}
+};
 
-export function renderComposerNpmrc(options: {
+export const renderComposerNpmrc = (options: {
   registryUrl?: string;
   scope?: string;
   authTokenEnv?: string;
-} = {}): string {
+} = {}): string => {
   const config = createRegistryConfig({
     ...(options.registryUrl !== undefined ? { registryUrl: options.registryUrl } : {}),
     scope: options.scope || COMPONENT_PACKAGE_SCOPE,
     ...(options.authTokenEnv !== undefined ? { authTokenEnv: options.authTokenEnv } : {}),
   });
   return renderNpmrc(config);
-}
+};
 
-export function buildComponentRegistryProvenance(options: {
+export const buildComponentRegistryProvenance = (options: {
   registryUrl?: string;
   scope?: string;
-} = {}): ComponentRegistryProvenance {
+} = {}): ComponentRegistryProvenance => {
   const config = createRegistryConfig({
     ...(options.registryUrl !== undefined ? { registryUrl: options.registryUrl } : {}),
     scope: options.scope || COMPONENT_PACKAGE_SCOPE,
@@ -111,4 +111,4 @@ export function buildComponentRegistryProvenance(options: {
     registryUrl: config.registryUrl,
     packages: loadComposerComponentPackageSpecs().map((spec) => spec.name),
   });
-}
+};

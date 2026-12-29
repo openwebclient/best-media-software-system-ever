@@ -11,7 +11,7 @@ export const DEFAULT_MAX_CHAT_MESSAGES = 150;
 export const DEFAULT_PRESENCE_INTERVAL_MS = 5_000;
 
 /** Creates a zero-framework real-time live chat, moderation, and viewer-presence engine. */
-export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEngine {
+export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEngine => {
   const channelId = options.channelId.trim();
   if (!channelId) throw new Error('channelId is required.');
 
@@ -145,4 +145,4 @@ export function createLiveChatEngine(options: LiveChatEngineOptions): LiveChatEn
     subscribe: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
     destroy: () => { destroyed = true; closeSession(); listeners.clear(); messages.length = 0; timeouts.clear(); },
   };
-}
+};

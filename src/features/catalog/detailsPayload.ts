@@ -11,7 +11,7 @@ export const LIB_FALLBACK_NAMES: Readonly<Record<string, string>> = {
   'lib-movies': 'Movies', 'lib-shows': 'TV Shows', 'lib-music': 'Music', 'lib-livetv': 'Live TV', all: 'Featured & Simulcasts',
 };
 
-function inferDetailsKind(raw: ContentDetailsItem): ContentDetailsKind {
+const inferDetailsKind = (raw: ContentDetailsItem): ContentDetailsKind => {
   if (raw.contentKind) return raw.contentKind;
   if (Array.isArray(raw.collectionItems)) return 'collection';
 
@@ -29,29 +29,29 @@ function inferDetailsKind(raw: ContentDetailsItem): ContentDetailsKind {
     return 'series';
   }
   return 'movie';
-}
+};
 
 const nonEmpty = <T>(xs: readonly T[] | undefined, fb: readonly T[]): readonly T[] =>
   (Array.isArray(xs) && xs.length > 0 ? xs : fb);
 
-function formatDurationLabel(entry: Record<string, unknown>): string | undefined {
+const formatDurationLabel = (entry: Record<string, unknown>): string | undefined => {
   if (typeof entry['durationLabel'] === 'string' && entry['durationLabel']) return entry['durationLabel'];
   if (entry['isLive']) return 'LIVE';
   if (typeof entry['durationSec'] === 'number' && entry['durationSec'] > 0) {
     return `${Math.max(1, Math.round(entry['durationSec'] / 60))}m`;
   }
   return undefined;
-}
+};
 
 /**
  * Builds a `contentKind: 'collection'` `<sbc-content-details>` payload for a media library
  * with breadcrumbs (`Home / Libraries / <Name>`), lead artwork, and clickable title grid items.
  */
-export function buildLibraryCollectionDetails(
+export const buildLibraryCollectionDetails = (
   library: { id: string; name: string; kind?: string },
   items: ReadonlyArray<Record<string, unknown>>,
   resolveArt: (id: string, rawUrl: unknown, artSlug?: unknown) => string | undefined,
-): ContentDetailsItem {
+): ContentDetailsItem => {
   const collectionItems: ContentCollectionEntry[] = items.map((entry) => {
     const id = String(entry['id'] ?? '');
     const art = resolveArt(id, entry['backdropUrl'] ?? entry['posterUrl'], entry['artSlug']);
@@ -75,17 +75,17 @@ export function buildLibraryCollectionDetails(
     breadcrumbs: [{ label: 'Home', path: '/' }, { label: 'Libraries', path: '/libraries' }, { label: library.name }],
     collectionItems,
   };
-}
+};
 
 /**
  * Enriches a catalog item for `<sbc-content-details>` with resolved content kind,
  * navigation breadcrumbs, watchlist state, artwork, and structured series/live fallbacks.
  */
-export function buildComposerDetailsItem(
+export const buildComposerDetailsItem = (
   raw: ContentDetailsItem,
   inWatchlist: boolean,
   resolvedArt?: string,
-): ContentDetailsItem {
+): ContentDetailsItem => {
   const id = String(raw.id ?? 'item');
   const title = String(raw.title ?? 'Details');
   const contentKind = inferDetailsKind(raw);
@@ -126,4 +126,4 @@ export function buildComposerDetailsItem(
   }
 
   return base;
-}
+};

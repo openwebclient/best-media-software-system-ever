@@ -12,10 +12,10 @@ import { resolveScriptEnvDefaults } from './config/index.ts';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
 
-function readFlag(args: readonly string[], name: string): string | undefined {
+const readFlag = (args: readonly string[], name: string): string | undefined => {
   const idx = args.indexOf(name);
   return idx !== -1 ? args[idx + 1] : undefined;
-}
+};
 
 /** Parsed options for building a Jellyfin `--webdir` / Docker drop-in bundle. */
 export interface DropinCliOptions {
@@ -28,11 +28,11 @@ export interface DropinCliOptions {
 }
 
 /** Parses CLI flags and composition-root defaults for `build-jellyfin-dropin`. */
-export function parseDropinArgs(
+export const parseDropinArgs = (
   args: readonly string[],
   repoRoot = REPO_ROOT,
   envDefaults = resolveScriptEnvDefaults(),
-): DropinCliOptions {
+): DropinCliOptions => {
   const targetId = readFlag(args, '--target') || 'desktop-web';
   const outDir = path.resolve(repoRoot, readFlag(args, '--out') || 'dist');
 
@@ -45,13 +45,13 @@ export function parseDropinArgs(
     ? 'same-origin'
     : (readFlag(args, '--server') || envDefaults.jellyfinServerUrl || '/jellyfin');
   return { targetId, outDir, uiMode, zipArg, sameOrigin, serverUrl };
-}
+};
 
-async function archiveDropinBundle(
+const archiveDropinBundle = async (
   outDir: string,
   zipOutPath: string,
   repoRoot = REPO_ROOT,
-): Promise<{ zipPath: string; checksumPath: string; sha256: string }> {
+): Promise<{ zipPath: string; checksumPath: string; sha256: string }> => {
   const absZip = path.resolve(repoRoot, zipOutPath);
   const checksumPath = `${absZip}.sha256`;
 
@@ -69,10 +69,10 @@ async function archiveDropinBundle(
     checksumPath: path.relative(repoRoot, checksumPath),
     sha256,
   };
-}
+};
 
 /** Composes and writes a Jellyfin drop-in distribution bundle and optional checksummed archive. */
-export async function buildJellyfinDropin(args: readonly string[], repoRoot = REPO_ROOT) {
+export const buildJellyfinDropin = async (args: readonly string[], repoRoot = REPO_ROOT) => {
   const opts = parseDropinArgs(args, repoRoot);
   const release = await composeTargetRelease({ repoRoot, targetId: opts.targetId, outDir: opts.outDir });
   const configJs = renderOpenClientConfigScript({
@@ -95,7 +95,7 @@ export async function buildJellyfinDropin(args: readonly string[], repoRoot = RE
       ? 'Extract zip or mount outDir directly into Jellyfin via --webdir or JELLYFIN_WEB_DIR.'
       : 'Serve outDir via Nginx/Docker or any static host.',
   };
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   buildJellyfinDropin(process.argv.slice(2))

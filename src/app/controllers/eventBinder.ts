@@ -24,7 +24,7 @@ const DIR_MAP: Readonly<Record<string, 'up' | 'down' | 'left' | 'right'>> = {
 };
 const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
 
-function readKeyTarget(event: Event) {
+const readKeyTarget = (event: Event) => {
   const g = (k: string): unknown => Reflect.get(event, k);
   const key = g('key'), code = g('keyCode'), composed = g('composedPath');
   const first = typeof composed === 'function' ? Reflect.apply(composed, event, [])?.[0] : null;
@@ -35,7 +35,7 @@ function readKeyTarget(event: Event) {
     shiftKey: Boolean(g('shiftKey')),
     target: first ?? event.target,
   };
-}
+};
 
 /** Posts an offline media cache control message to the active service worker when available. */
 export const postSw = (type: string, url?: string | null): void => {
@@ -43,21 +43,21 @@ export const postSw = (type: string, url?: string | null): void => {
 };
 
 /** Pushes a user-visible toast notification through the composer reactive store. */
-export function pushNotification(app: Pick<ComposerApp, 'store'>, message: string): void {
+export const pushNotification = (app: Pick<ComposerApp, 'store'>, message: string): void => {
   app.store.dispatch('NOTIFICATION/PUSH', { message });
-}
+};
 
 /** Shared telemetry, navigation, and notification helpers for view event binders. */
-export function createBinderActions(app: Pick<ComposerApp, 'store' | 'router' | 'telemetry'>) {
+export const createBinderActions = (app: Pick<ComposerApp, 'store' | 'router' | 'telemetry'>) => {
   return {
     tr: (event: string, data?: object): void => { app.telemetry?.track(event, isRecord(data) ? data : {}); },
     nav: (path: string): void => { app.router.navigate(path); },
     notify: (message: string): void => { pushNotification(app, message); },
   };
-}
+};
 
 /** Creates a leak-free CustomEvent listener binder with optional post-handler re-rendering. */
-export function createEventBinder(rootContainer: EventTarget, renderView?: () => void): EventBinder {
+export const createEventBinder = (rootContainer: EventTarget, renderView?: () => void): EventBinder => {
   const listeners: Array<[string, EventListener]> = [];
 
   return {
@@ -76,10 +76,10 @@ export function createEventBinder(rootContainer: EventTarget, renderView?: () =>
       for (const [ev, fn] of listeners) rootContainer.removeEventListener(ev, fn);
     },
   };
-}
+};
 
 /** Creates the Shadow-DOM-safe keyboard and Smart TV LRUD navigation event handler for the shell. */
-export function createShellKeyHandler({ app, navEl, devTools, spatialNav, layoutInspectorEl, onSearchShortcut }: ShellKeyHandlerDeps): EventListener {
+export const createShellKeyHandler = ({ app, navEl, devTools, spatialNav, layoutInspectorEl, onSearchShortcut }: ShellKeyHandlerDeps): EventListener => {
   return (event) => {
     if (event.defaultPrevented) return;
     const kb = readKeyTarget(event);
@@ -128,4 +128,4 @@ export function createShellKeyHandler({ app, navEl, devTools, spatialNav, layout
       else if (app.router.getCurrent().path !== '/') app.router.navigate('/');
     }
   };
-}
+};

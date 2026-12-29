@@ -24,7 +24,7 @@ export interface CreateMediaAppOptions {
 }
 
 /** Creates the media composer application without statically pulling synchronous all-view bundles. */
-export function createComposerApp({
+export const createComposerApp = ({
   targetConfig,
   routes = APP_ROUTE_METADATA,
   backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
@@ -32,7 +32,7 @@ export function createComposerApp({
   telemetrySinks = [],
   lifecycle = {},
   notificationAutoDismissMs,
-}: CreateMediaAppOptions = {}): ComposerApp {
+}: CreateMediaAppOptions = {}): ComposerApp => {
   if (!targetConfig?.targetId) throw new TypeError('Missing targetId');
 
   const activeBackend = assertMediaBackendContract(backend);
@@ -65,7 +65,7 @@ export function createComposerApp({
 
   const hydrate = (): Promise<void> => hydrateFromBackend({ backend: activeBackend, store: services.store, syncPlay: services.syncPlay, cast: services.cast });
 
-  async function boot(): Promise<{ stop(): void }> {
+  const boot = async (): Promise<{ stop(): void }> => {
     const shellTags = await registerComponentGroup('shell');
     await hydrate();
 
@@ -89,7 +89,7 @@ export function createComposerApp({
     eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
 
     return { stop: () => { unsubscribePlayerRoute(); stopRouter(); services.pluginRegistry.destroyAll(); } };
-  }
+  };
 
   return Object.freeze({
     targetConfig, backend: activeBackend, runtimeSnapshot, deviceContext, eventBus,
@@ -98,4 +98,4 @@ export function createComposerApp({
     resolveAsset: (assetPath: string) => resolveStaticAssetUrl(assetPath, runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
     getBootStages: () => bootStages.slice(),
   });
-}
+};

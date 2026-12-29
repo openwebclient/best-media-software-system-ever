@@ -34,11 +34,11 @@ const BACKEND_OPTIONS = [
  * Mounts the production-blended `sbc-devtools-overlay` (Theme, Target, Source, Flags, Telemetry)
  * and installs the Suitest/Appium/Playwright automation bridge with symmetric cleanup.
  */
-export function mountDevToolsAndAutomation(
+export const mountDevToolsAndAutomation = (
   app: ComposerApp,
   rootContainer: HTMLElement,
   opts: ComposerDevToolsOptions = {},
-): { sync(): void; toggle(): void; isOpen(): boolean; close(): void; teardown(): void } {
+): { sync(): void; toggle(): void; isOpen(): boolean; close(): void; teardown(): void } => {
   const recentEvents: Array<{ eventName: string; timestamp: number }> = [];
   const offBus = app.eventBus.on('*', (ev) => {
     recentEvents.push({ eventName: readOptString(ev, 'type') || 'event', timestamp: Date.now() });
@@ -48,7 +48,7 @@ export function mountDevToolsAndAutomation(
   const overlay = opts.overlayEl ?? rootContainer.ownerDocument?.createElement?.('sbc-devtools-overlay');
   if (overlay && !opts.overlayEl) rootContainer.appendChild(overlay);
 
-  function sync(): void {
+  const sync = (): void => {
     const route = app.router.getCurrent();
     app.seo.apply({ title: route.matched?.view ? route.matched.view.toUpperCase() : 'Home', description: `${app.targetConfig.displayName} (${app.backend.id})` });
     if (!overlay) return;
@@ -69,7 +69,7 @@ export function mountDevToolsAndAutomation(
       qos: { status: selectPlaybackState(app.playback).status, strictBinding: opts.displayMatrix?.getCurrent().strictBinding, ...(opts.getTelemetrySnapshot?.() ?? {}) },
       recentEvents,
     };
-  }
+  };
 
   const { on, unbind } = createEventBinder(rootContainer);
   const onDt = <T>(ev: string, fn: (d: T) => void, doSync = true) =>
@@ -112,4 +112,4 @@ export function mountDevToolsAndAutomation(
     close: () => setOpen(false),
     teardown() { offBus(); unbind(); automation.uninstall(); },
   };
-}
+};

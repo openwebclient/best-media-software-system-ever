@@ -7,11 +7,11 @@ import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
 import { createBinderActions, createEventBinder, postSw } from './eventBinder.ts';
 
 /** Binds all sbc-* CustomEvents on rootContainer to composer domain actions and returns a symmetric unbind callback. */
-export function bindViewEvents(
+export const bindViewEvents = (
   app: ComposerApp,
   rootContainer: EventTarget,
   renderView: () => void,
-): () => void {
+): () => void => {
   const { on, unbind } = createEventBinder(rootContainer, renderView);
   const { tr, nav, notify } = createBinderActions(app);
 
@@ -143,4 +143,4 @@ export function bindViewEvents(
 
   bindEcosystemEvents(app, rootContainer, on, renderView);
   return unbind;
-}
+};

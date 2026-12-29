@@ -7,20 +7,20 @@ import { mountEl, renderPanelHeader } from '../../components/rendererPrimitives.
 import { toErrorScreenInfo } from '../../components/errorScreenInfo.ts';
 
 /** Pauses and releases any mounted `<video>` / `<audio>` preview elements inside a view host container. */
-export function teardownHostVideos(viewHost: HTMLElement | null | undefined): void {
+export const teardownHostVideos = (viewHost: HTMLElement | null | undefined): void => {
   if (!viewHost) return;
 
   teardownAmbientVideo(viewHost, 'video, audio');
   viewHost.querySelectorAll?.('sbc-hero').forEach((hero) => {
     if (hero.shadowRoot) teardownAmbientVideo(hero.shadowRoot, 'video, audio');
   });
-}
+};
 
 /** Stops any playing HTMLMediaElement inside a player component and tears it down cleanly. */
-export function teardownPlayerContext(
+export const teardownPlayerContext = (
   playerContext: PlayerMountContext,
   app: Pick<ComposerApp, 'stopPlayback'>,
-): void {
+): void => {
   const el = playerContext.el;
   if (!el) return;
 
@@ -39,15 +39,15 @@ export function teardownPlayerContext(
   }
 
   void app.stopPlayback?.();
-}
+};
 
 /** Renders and keeps the persistent `<sbc-video-player>` instance synchronized with playback state. */
-export function renderPlayerView(
+export const renderPlayerView = (
   app: ComposerApp,
   state: ComposerState,
   viewHost: HTMLElement,
   playerContext: PlayerMountContext,
-): boolean {
+): boolean => {
   const pbInfo = app.getLastPlaybackInfo?.();
   const pbState = selectPlaybackState(app.playback);
   const errorInfo = state.activeError ? toErrorScreenInfo(state.activeError, '') : null;
@@ -114,4 +114,4 @@ export function renderPlayerView(
   }
 
   return mountedNew;
-}
+};

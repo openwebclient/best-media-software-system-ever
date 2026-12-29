@@ -8,7 +8,7 @@ import { JellyfinHostStack } from '../jellyfinHostStack.ts';
 import { UnifiedMediaPlatformStack } from '../unifiedMediaStack.ts';
 
 /** Builds the AWS CDK application graph for `spa` or `unified` deployment modes. */
-export function createMediaCdkApp(app = new cdk.App()): cdk.App {
+export const createMediaCdkApp = (app = new cdk.App()): cdk.App => {
   const cfg = resolveCdkAppDefaults((key) => app.node.tryGetContext(key));
   const env: cdk.Environment = { ...(cfg.account !== undefined ? { account: cfg.account } : {}), region: cfg.region };
 
@@ -29,7 +29,7 @@ export function createMediaCdkApp(app = new cdk.App()): cdk.App {
     });
   }
   return app;
-}
+};
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   createMediaCdkApp();

@@ -1,7 +1,7 @@
 import { mountEl, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/music` album, tracklist, lyrics, and chapters hub view. */
-export function renderMusicView({ viewHost }: ViewRendererContext): void {
+export const renderMusicView = ({ viewHost }: ViewRendererContext): void => {
   mountEl(viewHost, 'sbc-music-hub', {
     musicState: {
       albumTitle: 'Original Soundtrack', artistName: 'OpenClient Orchestra',
@@ -10,4 +10,4 @@ export function renderMusicView({ viewHost }: ViewRendererContext): void {
       chapters: [{ id: 'ch-1', title: 'Chapter 1: Departure', startSec: 0 }, { id: 'ch-2', title: 'Chapter 2: Arrival', startSec: 420 }],
     },
   });
-}
+};

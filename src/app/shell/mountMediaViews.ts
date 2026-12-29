@@ -28,11 +28,11 @@ export type { MountMediaViewsOptions } from '#types';
 const APP_ID = 'best-media-software-system-ever';
 
 /** Mounts the zero-framework OpenClient Media shell, Display Matrix, shared Lab/Inspector chrome, and route render loop. */
-export function mountMediaViews(
+export const mountMediaViews = (
   app: ComposerApp,
   rootContainer: HTMLElement | null | undefined,
   { onSwitchBackend = null, onSwitchTarget = null, onConnectJellyfin = null, onDisconnectJellyfin = null, windowRef = typeof window !== 'undefined' ? window : null }: MountMediaViewsOptions = {},
-): () => void {
+): () => void => {
   if (!rootContainer) throw new TypeError('Missing root DOM container');
   const doc = rootContainer.ownerDocument;
   const pres = tok.applyDeviceTargetPresentation(app.deviceContext, doc?.documentElement ?? null);
@@ -88,7 +88,7 @@ export function mountMediaViews(
   });
 
   let lastSectionPath = '/', lastRenderedState: ComposerState | null = null, lastRoutePath = '', lastRecordedRoute = '';
-  function renderView(fromStoreTick = false): void {
+  const renderView = (fromStoreTick = false): void => {
     const route = app.router.getCurrent(), state = selectStoreState(app.store), view = route.matched?.view || 'home';
     if (fromStoreTick && route.path === lastRoutePath && view === 'player' && playerContext.el && viewHost.contains(playerContext.el) && isPlayheadOnlyTick(lastRenderedState, state)) {
       lastRenderedState = state; if (devTools.isOpen()) devTools.sync(); return;
@@ -127,7 +127,7 @@ export function mountMediaViews(
     }
     if (refs.diagEl) refs.diagEl.textContent = JSON.stringify({ app: APP_ID, targetId: app.deviceContext.targetId, backendId: app.backend.id, route: route.path, view }, null, 2);
     devTools.sync();
-  }
+  };
 
   const listeners: ReadonlyArray<readonly [Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null, string, EventListener]> = [
     [windowRef, 'keydown', createShellKeyHandler({ app, navEl, devTools, spatialNav, layoutInspectorEl, onSearchShortcut: () => queueMicrotask(() => viewHost.querySelector?.<SbcSearchView>('sbc-search-view')?.focusInput?.()) })],
@@ -164,4 +164,4 @@ export function mountMediaViews(
 
     for (const cleanup of [unbindModality, unbindTouchGestures, unbindEvents, unsubRouter, unsubStore]) cleanup?.();
   };
-}
+};

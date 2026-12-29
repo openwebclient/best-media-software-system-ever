@@ -9,7 +9,7 @@ import { collectSeedCatalog, toCatalogCard, toRecordList } from '../../features/
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/browse` catalog view with genre filter pills, scale toggles, and `<sbc-recycler-rail>`. */
-export function renderBrowseView({ state, viewHost }: ViewRendererContext): void {
+export const renderBrowseView = ({ state, viewHost }: ViewRendererContext): void => {
   renderPanelHeader(viewHost, 'Browse Open-Source Catalog', 'Filter by 8 genres or test 108 / 250 / 500-item rails.');
   const baseItems = collectSeedCatalog(state);
   let activeCategory = 'all', activeScale = 0;
@@ -43,4 +43,4 @@ export function renderBrowseView({ state, viewHost }: ViewRendererContext): void
     rail.items = filtered.map(toCatalogCard);
   };
   syncRail();
-}
+};

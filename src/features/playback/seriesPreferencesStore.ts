@@ -10,7 +10,7 @@ const KEY = 'openclient:series-playback-prefs:v1', PREF_ID = 'openclient-series-
 const clampRate = (r: unknown): number | undefined =>
   typeof r === 'number' && Number.isFinite(r) ? Math.max(0.25, Math.min(4, Number(r.toFixed(2)))) : undefined;
 
-function toSeriesPreference(id: string, raw: unknown): SeriesPlaybackPreference | null {
+const toSeriesPreference = (id: string, raw: unknown): SeriesPlaybackPreference | null => {
   if (!isRecord(raw)) return null;
   const sec = raw['secondarySubtitleLanguage'];
   const secondary = sec === null ? null : (typeof sec === 'string' ? sec : undefined);
@@ -22,10 +22,10 @@ function toSeriesPreference(id: string, raw: unknown): SeriesPlaybackPreference 
     playbackRate: clampRate(raw['playbackRate']) ?? 1,
     updatedAt: readOptString(raw, 'updatedAt') ?? new Date().toISOString(),
   };
-}
+};
 
 /** Creates a per-series playback preference store persisted locally and synced to Jellyfin 10.10+. */
-export function createSeriesPreferencesStore(options: SeriesPreferencesStoreOptions = {}): SeriesPreferencesStore {
+export const createSeriesPreferencesStore = (options: SeriesPreferencesStoreOptions = {}): SeriesPreferencesStore => {
   const storageKey = options.storageKey ?? KEY, storage = options.storage ?? null, sync = options.jellyfinSync ?? null;
   const prefs = new Map<string, SeriesPlaybackPreference>();
 
@@ -41,7 +41,7 @@ export function createSeriesPreferencesStore(options: SeriesPreferencesStoreOpti
   const persist = (): void => { if (storage) storage.setItem(storageKey, JSON.stringify(Object.fromEntries(prefs.entries()))); };
   const prefId = sync?.displayPreferencesId ?? PREF_ID, clientName = sync?.clientName ?? 'openclient';
 
-  async function reqJf(method: 'GET' | 'POST', body?: unknown) {
+  const reqJf = async (method: 'GET' | 'POST', body?: unknown) => {
     const fetchFn = sync?.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
     if (!sync || !fetchFn) return null;
     const url = `${sync.serverUrl.replace(/\/+$/, '')}/DisplayPreferences/${encodeURIComponent(prefId)}?userId=${encodeURIComponent(sync.userId)}&client=${encodeURIComponent(clientName)}`;
@@ -50,7 +50,7 @@ export function createSeriesPreferencesStore(options: SeriesPreferencesStoreOpti
       headers: { 'content-type': 'application/json', authorization: `MediaBrowser Token="${sync.accessToken}"` },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
-  }
+  };
 
   return {
     getPreference: (id: string) => prefs.get(id) ?? null,
@@ -91,4 +91,4 @@ export function createSeriesPreferencesStore(options: SeriesPreferencesStoreOpti
       return n;
     },
   };
-}
+};

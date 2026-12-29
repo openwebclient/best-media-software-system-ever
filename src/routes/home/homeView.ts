@@ -15,7 +15,7 @@ export interface HeroPreviewGateInput {
 }
 
 /** Returns true only when muted hero preview video is safe for device, memory, bandwidth, and motion preferences. */
-export function canAutoplayHeroPreview(i: HeroPreviewGateInput): boolean {
+export const canAutoplayHeroPreview = (i: HeroPreviewGateInput): boolean => {
   const lowMem = (i.lowMemoryMode || i.isAnOldDevice) ? true : undefined;
   return i.clientClass !== 'console' && canPlayAmbientPreview({
     ...(i.clientClass !== undefined ? { clientClass: i.clientClass } : {}),
@@ -23,9 +23,9 @@ export function canAutoplayHeroPreview(i: HeroPreviewGateInput): boolean {
     ...(lowMem !== undefined ? { lowMemoryMode: lowMem } : {}),
     ...(i.saveData !== undefined ? { saveData: i.saveData } : {}),
   });
-}
+};
 
-function isHeroPreviewAllowed(app: ComposerApp): boolean {
+const isHeroPreviewAllowed = (app: ComposerApp): boolean => {
   const mem: unknown = typeof navigator !== 'undefined' ? Reflect.get(navigator, 'deviceMemory') : undefined;
   const lowMem = Boolean(app.deviceContext?.isAnOldDevice || app.featureFlags?.getAll?.()['lowMemoryMode'] || (typeof mem === 'number' && mem <= 2));
   const gate = detectRuntimeAmbientPreviewGate({
@@ -33,10 +33,10 @@ function isHeroPreviewAllowed(app: ComposerApp): boolean {
     ...(lowMem ? { lowMemoryMode: true } : {}),
   });
   return app.deviceContext?.clientClass !== 'console' && canPlayAmbientPreview(gate);
-}
+};
 
 /** Renders the `/` home hero and catalog rails view. */
-export function renderHomeView({ app, state, viewHost }: ViewRendererContext): void {
+export const renderHomeView = ({ app, state, viewHost }: ViewRendererContext): void => {
   const catalog = selectCatalogState(state);
 
   if (catalog.hero) {
@@ -67,4 +67,4 @@ export function renderHomeView({ app, state, viewHost }: ViewRendererContext): v
     const cards = toRecordArray(rail['items']).filter((e) => typeof e['id'] === 'string').map(toCatalogCard);
     mountEl(container, 'sbc-carousel', { titleText: title, items: cards });
   }
-}
+};

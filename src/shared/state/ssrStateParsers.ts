@@ -3,7 +3,7 @@ import type { LibraryRecord, TargetConfig } from '#types';
 import { isRecord, pickStrings, readOptString } from '#utils';
 
 /** Parses an unknown serialized `targetConfig` value into a validated `TargetConfig`. */
-export function parseSsrTargetConfig(raw: unknown): TargetConfig | undefined {
+export const parseSsrTargetConfig = (raw: unknown): TargetConfig | undefined => {
   const targetId = readOptString(raw, 'targetId');
   if (!isRecord(raw) || !targetId) return undefined;
   const featureFlags = isRecord(raw['featureFlags']) ? raw['featureFlags'] : undefined;
@@ -13,20 +13,20 @@ export function parseSsrTargetConfig(raw: unknown): TargetConfig | undefined {
     ...pickStrings(raw, ['authMode']),
     ...(featureFlags !== undefined ? { featureFlags } : {}),
   };
-}
+};
 
 /** Parses an unknown serialized `libraries` array into validated `LibraryRecord` objects. */
-export function parseSsrLibraries(raw: unknown): LibraryRecord[] | undefined {
+export const parseSsrLibraries = (raw: unknown): LibraryRecord[] | undefined => {
   if (!Array.isArray(raw)) return undefined;
   return raw.flatMap((entry) =>
     isRecord(entry) && typeof entry['id'] === 'string' && typeof entry['name'] === 'string'
       ? [{ id: entry['id'], name: entry['name'], kind: typeof entry['kind'] === 'string' ? entry['kind'] : 'mixed' }]
       : [],
   );
-}
+};
 
 /** Coerces a plain object from SSR state JSON into a strict `MediaItem`, or returns `null`. */
-export function toSsrMediaItem(raw: unknown): MediaItem | null {
+export const toSsrMediaItem = (raw: unknown): MediaItem | null => {
   if (!isRecord(raw) || typeof raw['id'] !== 'string') return null;
   const s = (k: string, fb = ''): string => (typeof raw[k] === 'string' ? raw[k] : fb);
   const sn = (k: string): string | null => (typeof raw[k] === 'string' ? raw[k] : null);
@@ -56,14 +56,14 @@ export function toSsrMediaItem(raw: unknown): MediaItem | null {
     artist: sn('artist'),
     album: sn('album'),
   };
-}
+};
 
 /** Parses serialized SSR catalog rails and resolves items through `toSsrMediaItem`. */
-export function parseSsrRails(raw: unknown): HomeFeedResult['rails'] | undefined {
+export const parseSsrRails = (raw: unknown): HomeFeedResult['rails'] | undefined => {
   if (!Array.isArray(raw)) return undefined;
   return raw.flatMap((r) => {
     if (!isRecord(r)) return [];
     const items = (Array.isArray(r['items']) ? r['items'] : []).map(toSsrMediaItem).filter((x): x is MediaItem => x !== null);
     return [{ id: typeof r['id'] === 'string' ? r['id'] : 'rail', title: typeof r['title'] === 'string' ? r['title'] : '', items }];
   });
-}
+};

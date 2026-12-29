@@ -22,7 +22,7 @@ export interface SsrRuntimeWindowLike {
   __OPENCLIENT_INITIAL_STATE__?: unknown;
 }
 
-function parseCatalog(raw: unknown): SsrInitialStatePayload['catalog'] | undefined {
+const parseCatalog = (raw: unknown): SsrInitialStatePayload['catalog'] | undefined => {
   if (!isRecord(raw)) return undefined;
   const rails = parseSsrRails(raw['rails']);
   const hero = toSsrMediaItem(raw['hero']);
@@ -32,16 +32,16 @@ function parseCatalog(raw: unknown): SsrInitialStatePayload['catalog'] | undefin
     ...(rails !== undefined ? { rails } : {}),
     ...(raw['selectedItem'] !== undefined ? { selectedItem } : {}),
   };
-}
+};
 
 /**
  * Reads and validates the XSS-escaped `window.__OPENCLIENT_INITIAL_STATE__`
  * payload injected by `renderSsrDocument` on the server.
  */
-export function readSsrInitialState(
+export const readSsrInitialState = (
   runtimeGlobal: SsrRuntimeWindowLike | object | null | undefined =
     typeof window !== 'undefined' ? window : null,
-): SsrInitialStatePayload | null {
+): SsrInitialStatePayload | null => {
   if (!runtimeGlobal || typeof runtimeGlobal !== 'object') return null;
 
   const raw = Reflect.get(runtimeGlobal, '__OPENCLIENT_INITIAL_STATE__');
@@ -59,16 +59,16 @@ export function readSsrInitialState(
     ...(libraries !== undefined ? { libraries } : {}),
     ...(catalog !== undefined ? { catalog } : {}),
   };
-}
+};
 
 /**
  * Pre-seeds the composer ReactiveStore from SSR-hydrated catalog and library
  * snapshots so the first interactive client paint renders immediately.
  */
-export function applySsrInitialState(
+export const applySsrInitialState = (
   store: ReactiveStore<ComposerState>,
   payload: SsrInitialStatePayload | null | undefined,
-): boolean {
+): boolean => {
   if (!payload) return false;
 
   const patch: Record<string, unknown> = {};
@@ -86,4 +86,4 @@ export function applySsrInitialState(
   if (Object.keys(patch).length === 0) return false;
   store.dispatch('STATE/PATCH', patch);
   return true;
-}
+};

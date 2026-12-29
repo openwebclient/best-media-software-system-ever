@@ -34,32 +34,32 @@ interface ControlRef {
 
 const IDLE_LABEL_ATTR = 'data-sbc-idle-label';
 
-function callMethod(target: Record<string, unknown>, name: string, ...args: unknown[]): unknown {
+const callMethod = (target: Record<string, unknown>, name: string, ...args: unknown[]): unknown => {
   const fn = target[name];
   return typeof fn === 'function' ? Reflect.apply(fn, target, args) : null;
-}
+};
 
-function getAttr(el: Record<string, unknown>, name: string): string | null {
+const getAttr = (el: Record<string, unknown>, name: string): string | null => {
   const value = typeof el['getAttribute'] === 'function' ? callMethod(el, 'getAttribute', name) : el[name];
   return typeof value === 'string' ? value : null;
-}
+};
 
-function setAttr(el: Record<string, unknown>, name: string, value: string): void {
+const setAttr = (el: Record<string, unknown>, name: string, value: string): void => {
   if (typeof el['setAttribute'] === 'function') callMethod(el, 'setAttribute', name, value);
   else Reflect.set(el, name, value);
-}
+};
 
-function removeAttr(el: Record<string, unknown>, name: string): void {
+const removeAttr = (el: Record<string, unknown>, name: string): void => {
   if (typeof el['removeAttribute'] === 'function') callMethod(el, 'removeAttribute', name);
   else Reflect.deleteProperty(el, name);
-}
+};
 
-function readLabel(el: Record<string, unknown>): string {
+const readLabel = (el: Record<string, unknown>): string => {
   const text = el['textContent'] ?? el['innerText'];
   return typeof text === 'string' ? text : '';
-}
+};
 
-function queryControl(rootContainer: EventTarget, spec: FeedbackButtonSpec): ControlRef | null {
+const queryControl = (rootContainer: EventTarget, spec: FeedbackButtonSpec): ControlRef | null => {
   if (!isRecord(rootContainer)) return null;
   const host = callMethod(rootContainer, 'querySelector', spec.tag);
   const shadow = isRecord(host) ? host['shadowRoot'] : null;
@@ -79,9 +79,9 @@ function queryControl(rootContainer: EventTarget, spec: FeedbackButtonSpec): Con
 
   const button = callMethod(shadow, 'querySelector', spec.selector);
   return isRecord(button) ? { host, button } : null;
-}
+};
 
-function markBusy(ref: ControlRef, busyLabel: string): void {
+const markBusy = (ref: ControlRef, busyLabel: string): void => {
   const idle = readLabel(ref.button);
   if (idle && getAttr(ref.button, IDLE_LABEL_ATTR) === null) setAttr(ref.button, IDLE_LABEL_ATTR, idle);
 
@@ -91,9 +91,9 @@ function markBusy(ref: ControlRef, busyLabel: string): void {
 
   Reflect.set(ref.button, 'disabled', true);
   setAttr(ref.button, 'disabled', '');
-}
+};
 
-function clearBusy(ref: ControlRef): void {
+const clearBusy = (ref: ControlRef): void => {
   const idle = getAttr(ref.button, IDLE_LABEL_ATTR);
   if (idle !== null) {
     Reflect.set(ref.button, 'textContent', idle);
@@ -103,30 +103,30 @@ function clearBusy(ref: ControlRef): void {
   removeAttr(ref.button, 'disabled');
   setAttr(ref.button, 'aria-busy', 'false');
   if (getAttr(ref.host, 'aria-busy') === 'true') setAttr(ref.host, 'aria-busy', 'false');
-}
+};
 
 /** Moves focus to the mounted route view host so route navigation never strands focus on `<body>`. */
-export function focusViewContainer(rootContainer: EventTarget): void {
+export const focusViewContainer = (rootContainer: EventTarget): void => {
   if (!isRecord(rootContainer)) return;
   const target = callMethod(rootContainer, 'querySelector', '#bmsse-view') ?? callMethod(rootContainer, 'querySelector', 'main');
   if (!isRecord(target)) return;
   if (getAttr(target, 'tabindex') === null) setAttr(target, 'tabindex', '-1');
   callMethod(target, 'focus', { preventScroll: true });
-}
+};
 
 /** Reserves an action key synchronously to prevent double-fire while work is pending. */
-export function claimPending(pending: Set<string>, key: string): boolean {
+export const claimPending = (pending: Set<string>, key: string): boolean => {
   if (pending.has(key)) return false;
   pending.add(key);
   return true;
-}
+};
 
 /** Returns a concise user-facing message for an unknown thrown value. */
 export const errorMessage = (error: unknown): string =>
   (error instanceof Error && error.message) || String(error) || 'unknown error';
 
 /** Enters busy/disabled/label feedback synchronously on the matching shadow button. */
-export function beginPendingFeedback(rootContainer: EventTarget, spec: FeedbackButtonSpec, busyLabel: string): PendingFeedback {
+export const beginPendingFeedback = (rootContainer: EventTarget, spec: FeedbackButtonSpec, busyLabel: string): PendingFeedback => {
   const initial = queryControl(rootContainer, spec);
   const dead = (ref: ControlRef | null): ref is null => !ref || ref.button['isConnected'] === false;
   if (initial) markBusy(initial, busyLabel);
@@ -138,10 +138,10 @@ export function beginPendingFeedback(rootContainer: EventTarget, spec: FeedbackB
       else callMethod(cur.button, 'focus', { preventScroll: true });
     },
   };
-}
+};
 
 /** Runs an async action with immediate busy feedback, double-fire guard, settled render, and focus retention. */
-export async function runFeedbackAction(opts: FeedbackActionOptions): Promise<void> {
+export const runFeedbackAction = async (opts: FeedbackActionOptions): Promise<void> => {
   if (!claimPending(opts.pending, opts.key)) return;
   const feedback = beginPendingFeedback(opts.rootContainer, opts.target, opts.busyLabel);
   try {
@@ -156,7 +156,7 @@ export async function runFeedbackAction(opts: FeedbackActionOptions): Promise<vo
     if (focus === 'view') focusViewContainer(opts.rootContainer);
     else if (focus === 'control') feedback.focus();
   }
-}
+};
 
 /** Binds shared pending-set, container, and re-render state into a concise action runner. */
 export const createFeedbackRunner = (

@@ -12,7 +12,7 @@ const RESIZE_SEQUENCE: ReadonlyArray<readonly [number, number]> = [[1280, 800], 
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 /** Launches system headless Chrome via CDP and verifies 0 errors, hydrated DOM, and bidirectional box containment. */
-export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<SmokeReport> {
+export const runChromeCdpSmoke = async (url: string, settleMs: number): Promise<SmokeReport> => {
   const userDataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bmsse-live-cdp-'));
   const child = spawn(await findChromeBinary(), [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
@@ -133,4 +133,4 @@ export async function runChromeCdpSmoke(url: string, settleMs: number): Promise<
     child.kill('SIGKILL');
     await fs.rm(userDataDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }).catch(() => undefined);
   }
-}
+};

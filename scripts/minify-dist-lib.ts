@@ -5,7 +5,7 @@ import { minifySync } from 'rolldown/utils';
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-async function collectJsFiles(dir: string, out: string[] = []): Promise<string[]> {
+const collectJsFiles = async (dir: string, out: string[] = []): Promise<string[]> => {
   const entries = (await fs.readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name));
   for (const entry of entries) {
     const full = path.join(dir, entry.name);
@@ -13,22 +13,22 @@ async function collectJsFiles(dir: string, out: string[] = []): Promise<string[]
     else if (entry.isFile() && entry.name.endsWith('.js')) out.push(full);
   }
   return out;
-}
+};
 
 /** Minifies a compiled ESM JavaScript module using `rolldown/utils` `minifySync` while preserving exports. */
-export function minifyDistLibCode(source: string, fileName = 'module.js'): string {
+export const minifyDistLibCode = (source: string, fileName = 'module.js'): string => {
   const result = minifySync(fileName, source, { compress: true, mangle: true });
   if (result.errors.length > 0) {
     const messages = result.errors.map((e) => e.message).join('; ');
     throw new Error(`minifySync failed for ${fileName}: ${messages}`);
   }
   return result.code;
-}
+};
 
 /** Recursively minifies all compiled `.js` artifacts under `dist-lib/` and returns counts and bytes saved. */
-export async function minifyDistLib(
+export const minifyDistLib = async (
   rootDir = DEFAULT_ROOT,
-): Promise<{ filesProcessed: number; bytesSaved: number }> {
+): Promise<{ filesProcessed: number; bytesSaved: number }> => {
   const distLibDir = path.join(rootDir, 'dist-lib');
   const files = await collectJsFiles(distLibDir);
   let bytesSaved = 0;
@@ -43,7 +43,7 @@ export async function minifyDistLib(
   }
 
   return { filesProcessed: files.length, bytesSaved };
-}
+};
 
 if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   const stats = await minifyDistLib();

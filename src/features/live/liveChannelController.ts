@@ -7,15 +7,15 @@ import type {
 export const DEFAULT_LIVE_EDGE_THRESHOLD_SEC = 4;
 
 /** Formats elapsed broadcast duration from `startedAtMs` into `HH:MM:SS`. */
-export function formatUptimeLabel(startedAtMs: number | null, nowMs: number): string {
+export const formatUptimeLabel = (startedAtMs: number | null, nowMs: number): string => {
   if (startedAtMs === null || !Number.isFinite(startedAtMs) || !Number.isFinite(nowMs)) return '00:00:00';
   const sec = Math.max(0, Math.floor((nowMs - startedAtMs) / 1000));
   const p = (n: number) => String(n).padStart(2, '0');
   return `${p(Math.floor(sec / 3600))}:${p(Math.floor((sec % 3600) / 60))}:${p(sec % 60)}`;
-}
+};
 
 /** Validates a Low-Latency HLS (LL-HLS) / live playback URL and appends a hardware-KMS-signed `?token=` cleanly. */
-export function buildIvsPlaybackUrl(options: IvsPlaybackTokenOptions): string {
+export const buildIvsPlaybackUrl = (options: IvsPlaybackTokenOptions): string => {
   const raw = options.playbackUrl.trim();
   if (!raw) throw new Error('playbackUrl is required.');
 
@@ -29,10 +29,10 @@ export function buildIvsPlaybackUrl(options: IvsPlaybackTokenOptions): string {
     parsed.searchParams.set('token', token);
   }
   return parsed.toString();
-}
+};
 
 /** Creates a live channel header, live-edge lag recovery, follow/notify, and raid controller. */
-export function createLiveChannelController(options: LiveChannelControllerOptions): LiveChannelController {
+export const createLiveChannelController = (options: LiveChannelControllerOptions): LiveChannelController => {
   const channelId = options.channelId.trim();
   if (!channelId) throw new Error('channelId is required.');
 
@@ -92,4 +92,4 @@ export function createLiveChannelController(options: LiveChannelControllerOption
     subscribe: (fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
     destroy: () => { listeners.clear(); },
   };
-}
+};

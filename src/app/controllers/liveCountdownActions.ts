@@ -26,7 +26,7 @@ interface CountdownTarget {
   readonly title: string;
 }
 
-function resolveCountdownTarget(app: ComposerApp, event: unknown): CountdownTarget {
+const resolveCountdownTarget = (app: ComposerApp, event: unknown): CountdownTarget => {
   const eventId = readOptString(event, 'id');
   const live = selectLiveTvFromStore(app.store);
   const program = live.programs.find((p) => p.id === eventId);
@@ -46,10 +46,10 @@ function resolveCountdownTarget(app: ComposerApp, event: unknown): CountdownTarg
     ...(streamUrl !== undefined ? { streamUrl } : {}),
     title,
   };
-}
+};
 
 /** Handles `sbc-live-countdown-action`: Back navigates to `/live-tv`; Tune starts live playback. */
-export async function handleLiveCountdownAction(d: LiveCountdownActionDetail, deps: LiveCountdownActionDeps): Promise<void> {
+export const handleLiveCountdownAction = async (d: LiveCountdownActionDetail, deps: LiveCountdownActionDeps): Promise<void> => {
   const eventId = readOptString(d.event, 'id');
   if (d.action === 'back') {
     deps.tr('livetv:countdown_back', { eventId: eventId ?? null });
@@ -103,4 +103,4 @@ export async function handleLiveCountdownAction(d: LiveCountdownActionDetail, de
     if (navigated) focusViewContainer(deps.rootContainer);
     else feedback.focus();
   }
-}
+};

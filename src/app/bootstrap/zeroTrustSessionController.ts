@@ -16,7 +16,7 @@ export type {
 } from './types/zeroTrust.ts';
 
 /** Creates a live zero-trust auth & `BEX-*` playback lease controller wired to `OpenClientSecurityPlane`. */
-export function createZeroTrustSessionController(options: ZeroTrustSessionControllerOptions): ZeroTrustSessionController {
+export const createZeroTrustSessionController = (options: ZeroTrustSessionControllerOptions): ZeroTrustSessionController => {
   const baseUrl = readStr(options?.baseUrl) || readStr(options?.env?.['SECURITY_PLANE_URL']);
   if (!options?.client && !baseUrl) throw new TypeError('baseUrl or client required.');
 
@@ -44,13 +44,13 @@ export function createZeroTrustSessionController(options: ZeroTrustSessionContro
     errorCode?: string,
   ): RefreshSessionResult => ({ outcome, session: s, statusCode, ...(errorCode ? { errorCode } : {}) });
 
-  function signOut(reason = 'manual'): void {
+  const signOut = (reason = 'manual'): void => {
     const familyId = session?.familyId ?? null;
     session = null;
     emit(reason === 'replay-revoked' ? 'auth:replay-revoked' : 'auth:signed-out', { familyId, reason });
-  }
+  };
 
-  async function runRefresh(): Promise<RefreshSessionResult> {
+  const runRefresh = async (): Promise<RefreshSessionResult> => {
     if (!session) return res('signed-out', null, 401);
     const cur = session;
 
@@ -77,11 +77,11 @@ export function createZeroTrustSessionController(options: ZeroTrustSessionContro
 
     signOut('terminal-4xx');
     return res('signed-out', null, env.code, errCode);
-  }
+  };
 
-  function refreshSession(): Promise<RefreshSessionResult> {
+  const refreshSession = (): Promise<RefreshSessionResult> => {
     return (pendingRefresh ??= runRefresh().finally(() => { pendingRefresh = null; }));
-  }
+  };
 
   return {
     async startDeviceActivation(
@@ -141,4 +141,4 @@ export function createZeroTrustSessionController(options: ZeroTrustSessionContro
     setSession: (next: ZeroTrustSession | null) => { session = next ? { ...next } : null; },
     signOut,
   };
-}
+};

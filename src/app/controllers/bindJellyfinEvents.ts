@@ -4,7 +4,7 @@ import { isRecord, readOptString } from '#utils';
 import { createFeedbackRunner, type FeedbackButtonSpec } from '../../components/actionFeedback.ts';
 import { createBinderActions, type EventBinder } from './eventBinder.ts';
 
-export function bindJellyfinEvents(app: ComposerApp, rootContainer: EventTarget, on: EventBinder['on'], renderView: () => void): void {
+export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget, on: EventBinder['on'], renderView: () => void): void => {
   const { tr, nav, notify } = createBinderActions(app);
   const pending = new Set<string>();
   const runFb = createFeedbackRunner(pending, rootContainer, renderView);
@@ -158,4 +158,4 @@ export function bindJellyfinEvents(app: ComposerApp, rootContainer: EventTarget,
       },
     );
   }, false);
-}
+};

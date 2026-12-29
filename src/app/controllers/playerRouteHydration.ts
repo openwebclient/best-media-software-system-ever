@@ -12,28 +12,28 @@ export interface PlayerRouteHydrationDeps {
   playItem: (itemId: string) => Promise<unknown>;
 }
 
-function markUnavailable(
+const markUnavailable = (
   deps: Pick<PlayerRouteHydrationDeps, 'store' | 'telemetry'>,
   itemId: string,
   code: string,
   message: string,
   reason: NonNullable<PlayerRouteHydrationResult['reason']>,
   retryable = false,
-): PlayerRouteHydrationResult {
+): PlayerRouteHydrationResult => {
   deps.store.dispatch('ERROR/SET', { code, category: 'media', message, retryable });
   deps.telemetry?.track('playback:route_unavailable', { itemId, code });
   return { ok: false, itemId, reason };
-}
+};
 
-function clearActiveError(store: ReactiveStore<ComposerState>): void {
+const clearActiveError = (store: ReactiveStore<ComposerState>): void => {
   if (selectStoreState(store).activeError) store.dispatch('ERROR/SET', null);
-}
+};
 
 /** Resolves a direct-loaded player item ID through the backend and loads real playback state, or marks an explicit unavailable error. */
-export async function hydratePlayerRouteItem(
+export const hydratePlayerRouteItem = async (
   deps: PlayerRouteHydrationDeps,
   rawItemId: string,
-): Promise<PlayerRouteHydrationResult> {
+): Promise<PlayerRouteHydrationResult> => {
   const itemId = String(rawItemId ?? '').trim();
   if (!itemId) {
     return markUnavailable(deps, itemId, 'ERR_NOT_FOUND', 'Player unavailable: missing item ID.', 'empty-id');
@@ -70,4 +70,4 @@ export async function hydratePlayerRouteItem(
     deps.telemetry?.track('playback:route_error', { itemId, reason: err instanceof Error ? err.message : String(err) });
     return markUnavailable(deps, itemId, 'ERR_PLAYER_LOAD_FAILED', `Player unavailable: failed to load "${itemId}".`, 'load-failed', true);
   }
-}
+};

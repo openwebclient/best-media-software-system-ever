@@ -53,28 +53,28 @@ const cachedRenderers = new Map<string, ComposerViewRenderer>();
 const inFlightLoads = new Map<string, Promise<ComposerViewRenderer>>();
 
 /** Pre-registers synchronously imported view renderers (e.g., unit tests or SSR). */
-export function registerEagerViewRenderers(renderers: Readonly<Record<string, ComposerViewRenderer>>): void {
+export const registerEagerViewRenderers = (renderers: Readonly<Record<string, ComposerViewRenderer>>): void => {
   for (const [view, fn] of Object.entries(renderers)) {
     cachedRenderers.set(view, fn);
   }
-}
+};
 
 /** Returns a cached view renderer if loaded synchronously or via a prior `loadViewRenderer` call. */
-export function getCachedViewRenderer(view: string): ComposerViewRenderer | null {
+export const getCachedViewRenderer = (view: string): ComposerViewRenderer | null => {
   if (!(view in LAZY_VIEW_LOADERS)) return renderErrorView;
   return cachedRenderers.get(view) ?? null;
-}
+};
 
 /** Checks whether `view` belongs to the canonical `ComposerViewId` table. */
-export function isKnownComposerView(view: string): view is ComposerViewId {
+export const isKnownComposerView = (view: string): view is ComposerViewId => {
   return Object.hasOwn(LAZY_VIEW_LOADERS, view);
-}
+};
 
 /** Loads, caches, and deduplicates in-flight chunk imports for a composer view identifier. */
-export async function loadViewRenderer(
+export const loadViewRenderer = async (
   view: string,
   loaders: Readonly<Record<string, LazyViewLoader>> = LAZY_VIEW_LOADERS,
-): Promise<ComposerViewRenderer> {
+): Promise<ComposerViewRenderer> => {
   if (!Object.hasOwn(loaders, view)) return renderErrorView;
   const cached = cachedRenderers.get(view);
   if (cached) return cached;
@@ -97,10 +97,10 @@ export async function loadViewRenderer(
     });
   inFlightLoads.set(view, task);
   return task;
-}
+};
 
 /** Clears cached lazy-loaded view renderers (intended strictly for unit test isolation). */
-export function clearViewRendererCacheForTests(): void {
+export const clearViewRendererCacheForTests = (): void => {
   cachedRenderers.clear();
   inFlightLoads.clear();
-}
+};

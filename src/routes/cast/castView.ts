@@ -3,7 +3,7 @@ import { pickStrings, readOptString } from '#utils';
 import { mountEl, type ViewRendererContext } from '../../components/index.ts';
 
 /** Renders the `/cast` remote casting target picker view. */
-export function renderCastView({ app, viewHost }: ViewRendererContext): void {
+export const renderCastView = ({ app, viewHost }: ViewRendererContext): void => {
   const st = selectCastState(app.cast);
   mountEl(viewHost, 'sbc-cast-picker', {
     castState: {
@@ -11,4 +11,4 @@ export function renderCastView({ app, viewHost }: ViewRendererContext): void {
       sessions: st.sessions.map((s) => ({ id: String(s['id'] ?? ''), ...pickStrings(s, ['deviceName']), nowPlaying: readOptString(s, 'nowPlaying') ?? null })),
     },
   });
-}
+};
