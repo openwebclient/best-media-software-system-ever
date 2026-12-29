@@ -75,6 +75,7 @@ jobs:
         run: npm run test:e2e:run
 
   deploy-firebase:
+    name: Firebase
     needs: [typecheck-and-lint, unit-tests, build]
     if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-firebase-hosting-deploy.yml@main
@@ -95,6 +96,7 @@ jobs:
       SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
 
   cleanup-firebase-preview:
+    name: Firebase Preview
     if: ${{ github.event_name == 'pull_request' && github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository }}
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-firebase-hosting-deploy.yml@main
     with:
@@ -112,6 +114,7 @@ jobs:
       SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
 
   deploy-pages:
+    name: GitHub Pages
     needs: [typecheck-and-lint, unit-tests, build]
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-static-deploy.yml@main
@@ -130,6 +133,7 @@ jobs:
       SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
 
   deploy-aws-preview:
+    name: AWS Preview
     needs: [typecheck-and-lint, unit-tests, build]
     if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && vars.SPA_BUCKET_NAME != '' && vars.CLOUDFRONT_DISTRIBUTION_ID != '' && vars.SPA_SITE_URL != '' }}
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main
