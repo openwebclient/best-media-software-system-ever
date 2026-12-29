@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   pr-quality-and-changeset-gate:
-    name: PR Policy
+    name: Checks
     if: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     steps:
