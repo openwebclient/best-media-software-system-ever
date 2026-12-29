@@ -13,7 +13,13 @@ import type {
 } from './types/index.ts';
 
 export { DEFAULT_TIZEN_MEDIA_KEYS, TV_BACK_KEY_CODES, bindAppVisibilityLifecycle };
-export type * from './types/index.ts';
+export type {
+  TizenTvInputDeviceLike, TizenApplicationHandleLike, TizenNamespaceLike, WebOsNamespaceLike,
+  TvRuntimeGlobalLike, RegisterTizenHardwareKeysOptions, TizenKeyRegistrationMode,
+  TizenHardwareKeysHandle, TvBackAction, TvBackActionResult, TvExitDispatchTarget,
+  TvExitConfirmationGuardOptions, TvExitConfirmationGuard, VisibilityDocumentLike,
+  VisibilityWindowLike, AppVisibilityLifecycleOptions, AppVisibilityLifecycleHandle
+} from './types/tvDeviceLab.ts';
 
 const runGuarded = (action: () => void, onError?: (err: unknown, key?: string) => void, key?: string): boolean => {
   try { action(); return true; } catch (error: unknown) { onError?.(error, key); return false; }

@@ -9,7 +9,11 @@ import type {
   ZeroTrustSession, ZeroTrustSessionController, ZeroTrustSessionControllerOptions, ZeroTrustSessionEvent,
 } from './types/index.ts';
 
-export type * from './types/index.ts';
+export type {
+  ZeroTrustSession, DeviceActivationChallenge, ActivationPollResult, RefreshSessionResult,
+  PlaybackAuthorizationResult, ZeroTrustSessionEvent, ZeroTrustSessionControllerOptions,
+  ZeroTrustSessionController
+} from './types/zeroTrust.ts';
 
 /** Creates a live zero-trust auth & `BEX-*` playback lease controller wired to `OpenClientSecurityPlane`. */
 export function createZeroTrustSessionController(options: ZeroTrustSessionControllerOptions): ZeroTrustSessionController {
