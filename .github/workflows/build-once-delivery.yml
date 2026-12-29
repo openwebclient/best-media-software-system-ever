@@ -36,9 +36,25 @@ jobs:
       - name: Typecheck, lint, quality, and AI context checks (parallel)
         run: npx build-once-gov run-parallel typecheck lint quality:check context:check
 
-  coverage-and-e2e-gate:
-    name: Coverage & E2E
+  unit-tests:
+    name: Tests & Coverage
     if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run coverage gate (unit + integration)
+        run: npm run test:coverage:gate
+
+  build:
+    name: Build & E2E
+    needs: [typecheck-and-lint, unit-tests]
+    if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && needs.typecheck-and-lint.result == 'success' && needs.unit-tests.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -56,11 +72,11 @@ jobs:
           name: composer-dist-${{ github.sha }}
           path: dist
           retention-days: 1
-      - name: Run coverage gate and headless Chromium E2E suite (parallel)
-        run: npx build-once-gov run-parallel test:coverage:gate:run test:e2e:run
+      - name: Run headless Chromium E2E suite
+        run: npm run test:e2e:run
 
   deploy-firebase:
-    needs: [typecheck-and-lint, coverage-and-e2e-gate]
+    needs: [typecheck-and-lint, unit-tests, build]
     if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-firebase-hosting-deploy.yml@main
     with:
@@ -97,7 +113,7 @@ jobs:
       SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
 
   deploy-pages:
-    needs: [typecheck-and-lint, coverage-and-e2e-gate]
+    needs: [typecheck-and-lint, unit-tests, build]
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-static-deploy.yml@main
     with:
@@ -115,7 +131,7 @@ jobs:
       SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
 
   deploy-aws-preview:
-    needs: [typecheck-and-lint, coverage-and-e2e-gate]
+    needs: [typecheck-and-lint, unit-tests, build]
     if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'closed') && vars.SPA_BUCKET_NAME != '' && vars.CLOUDFRONT_DISTRIBUTION_ID != '' && vars.SPA_SITE_URL != '' }}
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/spa-preview-release.yml@main
     with:
