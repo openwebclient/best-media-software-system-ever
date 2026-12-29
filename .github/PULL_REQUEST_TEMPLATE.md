@@ -28,7 +28,7 @@
 
 ## Testing Instructions
 
-**Deployed Ephemeral Preview URL:** `<preview-url>` *(automatically backfilled by `build-once-gov sync-preview` once the PR preview deploys; client-side PRs fail `check-changeset` if this placeholder remains unreplaced)*
+**Deployed Ephemeral Preview URL:** `<preview-url>` *(automatically backfilled by `build-once-gov sync-preview` once the PR preview deploys; client-side PRs warn in `check-changeset` if this placeholder remains unreplaced)*
 **Build Provenance Manifest:** `<preview-url>/version.json` *(confirm `commitSha` matches PR head)*
 
 ### Happy Paths
