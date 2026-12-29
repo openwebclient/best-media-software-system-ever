@@ -44,19 +44,18 @@ export const toContentDetailsItem = (raw: unknown): ContentDetailsItem | null =>
   return { ...raw, id, title: typeof raw['title'] === 'string' ? raw['title'] : id };
 };
 
-const liveRecordToDetails = (rec: Record<string, unknown>, id: string, fallbackSyn: string): ContentDetailsItem => {
-  const title = optStr(rec['title']) ?? optStr(rec['name']) ?? id;
-  const nowPlaying = optStr(rec['nowPlaying']), nextUp = optStr(rec['nextUp']);
-  const synopsis = optStr(rec['synopsis'])
-    ?? (nowPlaying ? `Live: ${nowPlaying}${nextUp ? ` · Up next: ${nextUp}` : ''}` : fallbackSyn);
-  return { id, title, kind: 'LIVE', synopsis, streamUrl: optStr(rec['streamUrl']), isLive: true };
+const liveRecordToDetails = (rec: Record<string, unknown>, id: string): ContentDetailsItem => {
+  const title = optStr(rec['title']) ?? optStr(rec['name']) ?? id, np = optStr(rec['nowPlaying']), nu = optStr(rec['nextUp']);
+  return {
+    id, title, kind: 'LIVE', streamUrl: optStr(rec['streamUrl']), isLive: true,
+    synopsis: optStr(rec['synopsis']) ?? (np ? `Live: ${np}${nu ? ` · Up next: ${nu}` : ''}` : 'Live IPTV channel.'),
+  };
 };
 
 /** Resolves a live TV channel or default IPTV preset into a `ContentDetailsItem`. */
 export const findLiveChannelAsDetails = (state: ComposerState, id: string): ContentDetailsItem | null => {
   const fromStore = selectLiveTvState(state).channels.find((c) => String(c['id'] ?? '') === id);
-  if (fromStore) return liveRecordToDetails(fromStore, id, 'Live IPTV channel.');
-
+  if (fromStore) return liveRecordToDetails(fromStore, id);
   const preset = DEFAULT_LIVE_CHANNELS.find((c) => String(c.id ?? '') === id);
-  return preset && isRecord(preset) ? liveRecordToDetails(preset, String(preset['id'] ?? id), 'Live IPTV channel.') : null;
+  return preset && isRecord(preset) ? liveRecordToDetails(preset, String(preset['id'] ?? id)) : null;
 };

@@ -44,9 +44,6 @@ export const selectIsItemInWatchlistFromStore = (store: StoreReader, id: string)
 /** Reads the household profiles slice directly from a reactive store. */
 export const selectProfilesFromStore = fromStore(selectProfilesState);
 
-/** Reads the active profile directly from a reactive store. */
-export const selectActiveProfileFromStore = fromStore(selectActiveProfile);
-
 /** Reads the Live TV slice directly from a reactive store. */
 export const selectLiveTvFromStore = fromStore(selectLiveTvState);
 

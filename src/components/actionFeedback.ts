@@ -86,19 +86,15 @@ const markBusy = (ref: ControlRef, busyLabel: string): void => {
   if (idle && getAttr(ref.button, IDLE_LABEL_ATTR) === null) setAttr(ref.button, IDLE_LABEL_ATTR, idle);
 
   Reflect.set(ref.button, 'textContent', busyLabel);
+  Reflect.set(ref.button, 'disabled', true);
   setAttr(ref.button, 'aria-busy', 'true');
   setAttr(ref.host, 'aria-busy', 'true');
-
-  Reflect.set(ref.button, 'disabled', true);
   setAttr(ref.button, 'disabled', '');
 };
 
 const clearBusy = (ref: ControlRef): void => {
   const idle = getAttr(ref.button, IDLE_LABEL_ATTR);
-  if (idle !== null) {
-    Reflect.set(ref.button, 'textContent', idle);
-    removeAttr(ref.button, IDLE_LABEL_ATTR);
-  }
+  if (idle !== null) { Reflect.set(ref.button, 'textContent', idle); removeAttr(ref.button, IDLE_LABEL_ATTR); }
   Reflect.set(ref.button, 'disabled', false);
   removeAttr(ref.button, 'disabled');
   setAttr(ref.button, 'aria-busy', 'false');

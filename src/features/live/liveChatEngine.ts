@@ -7,13 +7,12 @@ import type {
 /** Default hard cap on retained live chat messages to bound Smart TV heap usage. */
 export const DEFAULT_MAX_CHAT_MESSAGES = 150;
 
-/** Default viewer-presence heartbeat cadence in milliseconds (5 seconds). */
-export const DEFAULT_PRESENCE_INTERVAL_MS = 5_000;
+const DEFAULT_PRESENCE_INTERVAL_MS = 5_000;
 
 /** Creates a zero-framework real-time live chat, moderation, and viewer-presence engine. */
 export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEngine => {
   const channelId = options.channelId.trim();
-  if (!channelId) throw new Error('channelId is required.');
+  if (!channelId) throw new Error('channelId required');
 
   const cap = Math.max(1, Math.floor(options.maxMessages ?? DEFAULT_MAX_CHAT_MESSAGES));
   const presenceMs = toNonNegInt(options.presenceIntervalMs ?? DEFAULT_PRESENCE_INTERVAL_MS);
@@ -34,53 +33,41 @@ export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEn
     connected: session?.isOpen() ?? false, channelId, messages: [...messages], droppedCount,
     viewerCount, slowModeSec, lastPresenceAtMs, activeTimeouts: activeTimeouts(now()),
   });
+  const emit = (): void => { if (!destroyed) { const s = getState(); for (const fn of listeners) fn(s); } };
 
-  const emit = (): void => { if (!destroyed) { const snap = getState(); for (const fn of listeners) fn(snap); } };
   const pushMsg = (m: LiveChatMessage): void => {
     if (messages.some((x) => x.id === m.id)) return;
     messages.push(m);
-
-    if (messages.length > cap) {
-      const overflow = messages.length - cap;
-      messages.splice(0, overflow);
-      droppedCount += overflow;
-    }
+    if (messages.length > cap) { const ov = messages.length - cap; messages.splice(0, ov); droppedCount += ov; }
   };
 
   const purgeUser = (uid: string, exp: number): void => {
     timeouts.set(uid, exp);
-    for (let i = messages.length - 1; i >= 0; i -= 1) {
-      if (messages[i]?.userId === uid) messages.splice(i, 1);
-    }
+    for (let i = messages.length - 1; i >= 0; i -= 1) if (messages[i]?.userId === uid) messages.splice(i, 1);
   };
 
   const updatePresence = (count: number, ts?: number): LivePresenceSnapshot => {
-    viewerCount = toNonNegInt(count);
-    lastPresenceAtMs = ts ?? now();
-    emit();
+    viewerCount = toNonNegInt(count); lastPresenceAtMs = ts ?? now(); emit();
     return { channelId, viewerCount, updatedAtMs: lastPresenceAtMs };
   };
 
   const removeMsg = (id: string): boolean => {
     const i = messages.findIndex((m) => m.id === id);
     if (i === -1) return false;
-    messages.splice(i, 1);
-    return true;
+    messages.splice(i, 1); return true;
   };
 
   const receiveFrame = (frame: LiveChatServerFrame | string): void => {
     if (destroyed) return;
     const p = parseLiveChatServerFrame(frame);
     if (!p) return;
-
-    if (p.type === 'chat') { pushMsg(p.message); emit(); return; }
-    if (p.type === 'delete') { if (removeMsg(p.messageId)) emit(); return; }
-    if (p.type === 'timeout') { purgeUser(p.userId, p.expiresAtMs ?? now() + Math.max(1, p.durationSec) * 1000); emit(); return; }
-    if (p.type === 'presence') updatePresence(p.viewerCount, p.updatedAtMs);
+    if (p.type === 'chat') { pushMsg(p.message); emit(); }
+    else if (p.type === 'delete') { if (removeMsg(p.messageId)) emit(); }
+    else if (p.type === 'timeout') { purgeUser(p.userId, p.expiresAtMs ?? now() + Math.max(1, p.durationSec) * 1000); emit(); }
+    else if (p.type === 'presence') updatePresence(p.viewerCount, p.updatedAtMs);
   };
-  const reject = (reason: NonNullable<LiveChatSendResult['reason']>, retryAfterMs?: number): LiveChatSendResult => ({
-    accepted: false, reason, ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
-  });
+  const reject = (reason: NonNullable<LiveChatSendResult['reason']>, retryAfterMs?: number): LiveChatSendResult =>
+    ({ accepted: false, reason, ...(retryAfterMs !== undefined ? { retryAfterMs } : {}) });
 
   const sendMessage = (text: string): LiveChatSendResult => {
     if (destroyed) return reject('destroyed');

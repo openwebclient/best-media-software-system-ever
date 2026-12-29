@@ -6,8 +6,7 @@ export type {
   ActiveSubtitleCue, ActiveSubtitleFrame, JassubConstructorLike, JassubInstanceLike, JassubSubtitleEngine, JassubSubtitleEngineOptions,
 } from './types.ts';
 
-/** Default CJK/Unicode fallback font bundled when embedded MKV fonts are absent. */
-export const DEFAULT_FALLBACK_FONT = '/fonts/NotoSans-Regular.woff2';
+const DEFAULT_FALLBACK_FONT = '/fonts/NotoSans-Regular.woff2';
 
 /** Clamps subtitle sync offsets to `[-10000, +10000]` milliseconds. */
 export const clampOffsetMs = (raw: number): number => (Number.isFinite(raw) ? Math.max(-10_000, Math.min(10_000, Math.round(raw))) : 0);
@@ -61,20 +60,16 @@ export const createJassubSubtitleEngine = (options: JassubSubtitleEngineOptions 
     if (!inst) inst = new Ctor({ video: options.video, canvas: options.canvas, subContent, workerUrl, wasmUrl, fonts: resolvedFonts, fallbackFont, timeOffset: offsetMs / 1000 });
     else inst.setTrack(subContent);
   };
-
   return {
     engineMode,
     getResolvedFonts: () => resolvedFonts,
     getSyncOffsetMs: () => offsetMs,
     setSyncOffsetMs(nextMs: number) { offsetMs = clampOffsetMs(nextMs); if (inst) inst.timeOffset = offsetMs / 1000; return offsetMs; },
     setPrimarySubtitleTrack(content: string, label = 'Primary') {
-      if (destroyed) return;
-      primaryLabel = label; primaryCues = parseStyledSubtitleCues(content); ensureJassub(content);
+      if (!destroyed) { primaryLabel = label; primaryCues = parseStyledSubtitleCues(content); ensureJassub(content); }
     },
     setSecondarySubtitleTrack(content: string | null, label = 'Secondary') {
-      if (destroyed) return;
-      secondaryLabel = content ? label : null;
-      secondaryCues = content ? parseStyledSubtitleCues(content) : [];
+      if (!destroyed) { secondaryLabel = content ? label : null; secondaryCues = content ? parseStyledSubtitleCues(content) : []; }
     },
     getTrackLabels: () => ({ primary: primaryLabel, secondary: secondaryLabel }),
     getActiveCuesAt(timeSec: number): ActiveSubtitleFrame {
@@ -83,13 +78,9 @@ export const createJassubSubtitleEngine = (options: JassubSubtitleEngineOptions 
     },
     destroy() {
       if (destroyed) return;
-      destroyed = true;
-      inst?.freeTrack?.();
-      inst?.destroy();
+      destroyed = true; inst?.freeTrack?.(); inst?.destroy();
 
-      inst = null;
-      primaryCues = [];
-      secondaryCues = [];
+      inst = null; primaryCues = []; secondaryCues = [];
     },
   };
 };

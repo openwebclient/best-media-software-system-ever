@@ -11,10 +11,10 @@ import { loadViewRenderer } from './lazyRouteLoaders.ts';
 import { APP_ROUTE_METADATA } from './routeTable.ts';
 import { jellyfinConnectionStore } from '../shared/state/jellyfinConnectionStore.ts';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
+import { parseSsrTargetConfig } from '../shared/state/ssrStateParsers.ts';
 import type { ComposedBackendAdapter, TargetConfig } from '#types';
-import { isRecord, pickStrings, readOptString } from '#utils';
-import { mountMediaViews } from './shell/index.ts';
-import { resolveNotificationAutoDismissMs } from './shell/notificationAutoDismiss.ts';
+import { mountMediaViews } from './shell/mountMediaViews.ts';
+import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome';
 
 declare global {
   interface Window { __OPENCLIENT_CONFIG__?: OpenClientRuntimeConfig; }
@@ -26,28 +26,20 @@ let cachedTargetConfig: TargetConfig | null = null, pendingSsrState: SsrInitialS
 let activeMode = 'jellyfin', activeServerOverride: string | null = null;
 
 export const parseTargetConfigPayload = (raw: unknown): TargetConfig => {
-  const targetId = readOptString(raw, 'targetId');
-  if (!isRecord(raw) || !targetId) throw new TypeError('missing targetId');
-  const featureFlags = isRecord(raw['featureFlags']) ? raw['featureFlags'] : undefined;
-  return {
-    targetId,
-    displayName: readOptString(raw, 'displayName') ?? targetId,
-    ...pickStrings(raw, ['authMode']),
-    ...(featureFlags !== undefined ? { featureFlags } : {}),
-  };
+  const parsed = parseSsrTargetConfig(raw);
+  if (!parsed) throw new TypeError('missing targetId');
+  return parsed;
 };
 
 export const withTarget = (base: TargetConfig, targetId: string): TargetConfig => {
-  const isTv = TV_TARGETS.has(targetId);
-  return { ...base, targetId, deviceOverrides: { ...(base.deviceOverrides ?? {}), safeAreaInsetPx: isTv ? 32 : 0 }, featureFlags: { ...(base.featureFlags ?? {}), virtualKeyboard: isTv } };
+  const tv = TV_TARGETS.has(targetId);
+  return { ...base, targetId, deviceOverrides: { ...base.deviceOverrides, safeAreaInsetPx: tv ? 32 : 0 }, featureFlags: { ...base.featureFlags, virtualKeyboard: tv } };
 };
 
 export const createSelectedBackend = (mode: string, serverUrl: string | null): ComposedBackendAdapter => {
   if (mode === 'jellyfin-live') {
     const saved = jellyfinConnectionStore.getConnection();
-    return createHydratedJellyfinBackend({
-      connection: saved && (!serverUrl || saved.serverUrl === serverUrl) ? saved : { serverUrl: serverUrl || 'http://localhost:8096' },
-    });
+    return createHydratedJellyfinBackend({ connection: saved && (!serverUrl || saved.serverUrl === serverUrl) ? saved : { serverUrl: serverUrl || 'http://localhost:8096' } });
   }
   if (mode === 'ott-live') return createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' });
   return createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
@@ -94,15 +86,11 @@ const startWithMode = async (mode: string, serverOverride: string | null = null,
   if (root) {
     unmountViews = mountMediaViews(app, root, {
       onSwitchBackend: (m) => { void startWithMode(m, null, 'backend'); },
-      onSwitchTarget: (t) => { if (!cachedTargetConfig) return; cachedTargetConfig = withTarget(cachedTargetConfig, t); void startWithMode(activeMode, activeServerOverride, 'target'); },
-      onConnectJellyfin: () => {
-        const c = jellyfinConnectionStore.getConnection();
-        if (c) void startWithMode('jellyfin-live', c.serverUrl, 'backend', app.router.getCurrent().path !== '/' ? '/' : undefined);
-      },
+      onSwitchTarget: (t) => { if (cachedTargetConfig) { cachedTargetConfig = withTarget(cachedTargetConfig, t); void startWithMode(activeMode, activeServerOverride, 'target'); } },
+      onConnectJellyfin: () => { const c = jellyfinConnectionStore.getConnection(); if (c) void startWithMode('jellyfin-live', c.serverUrl, 'backend', app.router.getCurrent().path !== '/' ? '/' : undefined); },
       onDisconnectJellyfin: () => { void startWithMode('jellyfin', null, 'backend'); },
     });
   }
-
   if (new URLSearchParams(window.location.search).get('a11y') === '1') {
     const el = document.getElementById('openclient-a11y-report') ?? Object.assign(document.createElement('pre'), { id: 'openclient-a11y-report', hidden: true });
     if (!el.parentNode) document.body.appendChild(el);
@@ -118,14 +106,10 @@ const bootstrapBrowserApp = async (): Promise<void> => {
     if (!res.ok) throw new Error(`Target manifest HTTP ${res.status}`);
     cachedTargetConfig = parseTargetConfigPayload(await res.json());
   }
-
   const sp = new URLSearchParams(window.location.search);
-  const boot = resolveRuntimeBootConfig({
-    search: window.location.search, origin: window.location.origin,
-    injectedConfig: window.__OPENCLIENT_CONFIG__ ?? null, ssrBackendMode: pendingSsrState?.backendMode ?? null,
-  });
-
+  const boot = resolveRuntimeBootConfig({ search: window.location.search, origin: window.location.origin, injectedConfig: window.__OPENCLIENT_CONFIG__ ?? null, ssrBackendMode: pendingSsrState?.backendMode ?? null });
   applyTheme(sp.get('theme') || DEFAULT_THEME_ID);
+
   const reqTarget = sp.get('target');
   if (reqTarget && cachedTargetConfig) cachedTargetConfig = withTarget(cachedTargetConfig, reqTarget);
   else if (boot.uiMode === 'tv' && cachedTargetConfig?.targetId === 'desktop-web') cachedTargetConfig = withTarget(cachedTargetConfig, 'tizen');
@@ -136,10 +120,11 @@ const bootstrapBrowserApp = async (): Promise<void> => {
 
 /** Runs browser bootstrap when the DOM is available, surfacing failures in the root mount. */
 export const runBrowserEntry = (): void => {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  bootstrapBrowserApp().catch((err: unknown) => {
-    const root = document.getElementById('app');
-    if (root) root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
-    console.error(err);
-  });
+  if (typeof window < 'u' && typeof document < 'u') {
+    bootstrapBrowserApp().catch((err: unknown) => {
+      const root = document.getElementById('app');
+      if (root) root.textContent = `Bootstrap error: ${err instanceof Error ? err.message : String(err)}`;
+      console.error(err);
+    });
+  }
 };

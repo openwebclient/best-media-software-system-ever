@@ -15,7 +15,7 @@ export interface UserAndAdminDeps {
 export type MediaActionsControllerDeps = PlaybackAndCatalogDeps & UserAndAdminDeps & AccountAndPrivacyDeps;
 
 export const createMediaActionsController = (deps: MediaActionsControllerDeps) => {
-  if (!deps?.backend || !deps?.deviceContext || !deps?.store || !deps?.router) throw new TypeError('Missing media controller deps');
+  if (!deps?.backend || !deps?.deviceContext || !deps?.store || !deps?.router) throw new TypeError('Missing deps');
 
   const { backend, store, i18n, telemetry } = deps;
   const { notify, patch, track } = createControllerHelpers(backend, store, telemetry);
@@ -47,7 +47,7 @@ export const createMediaActionsController = (deps: MediaActionsControllerDeps) =
       const res = await backend.liveTv.cancelTimer?.(timerId);
       await syncTimers();
       track('livetv:record_cancel', { timerId });
-      notify('Cancelled timer.');
+      notify('Cancelled.');
       return res;
     },
     async triggerLibraryScan() {

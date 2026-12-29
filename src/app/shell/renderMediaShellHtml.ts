@@ -27,16 +27,13 @@ export const mountMediaSurfaceChrome = (
   callbacks: MediaSurfaceChromeCallbacks,
 ): GlossaryDictionary | null => {
   const raw = root.ownerDocument?.getElementById?.('bmsse-surface-data')?.textContent?.trim();
-  if (!raw) return null;
-
-  const data = toMediaSurfaceData(safeJsonParse(raw));
+  const data = raw ? toMediaSurfaceData(safeJsonParse(raw)) : null;
   if (!data) return null;
 
   const q = <T extends keyof HTMLElementTagNameMap>(tag: T) => root.querySelector<HTMLElementTagNameMap[T]>(tag);
-  const persona = q('sbc-persona-lens');
+  const persona = q('sbc-persona-lens'), tour = q('sbc-guided-tour');
   if (persona && data.personaEntries?.length) persona.entries = data.personaEntries;
 
-  const tour = q('sbc-guided-tour');
   if (tour && data.tourSteps?.length) {
     tour.storageKey = 'bmsse-guided-tour-v1';
     tour.steps = data.tourSteps;

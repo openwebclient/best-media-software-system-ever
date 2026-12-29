@@ -36,22 +36,16 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
 
-    let seasons = normalizeSeasonList(item.seasons);
-    let episodes = toRecordArray(item.episodes);
-    let activeSeasonId: string | null = seasons[0]?.id ?? null;
-
+    let seasons = normalizeSeasonList(item.seasons), episodes = toRecordArray(item.episodes), activeSeasonId: string | null = seasons[0]?.id ?? null;
     try {
       const fetched = await backend.catalog.getSeasons?.(item.id);
       if (Array.isArray(fetched) && fetched.length > 0) {
         seasons = normalizeSeasonList(fetched);
         activeSeasonId = seasons[0]?.id ?? null;
-        const eps = await backend.catalog.getEpisodes?.(item.id, activeSeasonId ?? undefined);
-        const normalizedEps = toRecordArray(eps);
-        if (normalizedEps.length > 0) episodes = normalizedEps;
+        const eps = toRecordArray(await backend.catalog.getEpisodes?.(item.id, activeSeasonId ?? undefined));
+        if (eps.length > 0) episodes = eps;
       }
-    } catch (err: unknown) {
-      track('catalog:seasons_fallback', { itemId: item.id, reason: err instanceof Error ? err.message : String(err) });
-    }
+    } catch (err: unknown) { track('catalog:seasons_fallback', { itemId: item.id, reason: err instanceof Error ? err.message : String(err) }); }
 
     patchCatalog({ selectedItem: { ...item, seasons, activeSeasonId, episodes } });
     track('catalog:view_details', { itemId: item.id });
@@ -59,10 +53,8 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
   };
 
   const openLibraryDetails = async (libraryId: string) => {
-    const st = selectStoreState(store);
-    const lib = selectLibraries(st).find((l) => l.id === libraryId) ?? { id: libraryId, name: libraryId, kind: 'mixed' };
+    const st = selectStoreState(store), lib = selectLibraries(st).find((l) => l.id === libraryId) ?? { id: libraryId, name: libraryId, kind: 'mixed' };
     const items = await resolveLibraryCollectionItems(backend, st, lib);
-
     patchCatalog({ selectedItem: { id: lib.id, title: lib.name, kind: lib.kind, contentKind: 'collection', collectionItems: items } });
     track('catalog:view_library', { libraryId: lib.id, count: items.length });
     return router.navigate(`/library/${encodeURIComponent(lib.id)}`);
@@ -72,8 +64,7 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
 
-    const st = selectStoreState(store);
-    const prof = selectActiveProfile(st);
+    const st = selectStoreState(store), prof = selectActiveProfile(st);
     if (isMatureRatingBlocked(prof?.isKids, item.rating, st.maturityUnlocked)) {
       track('playback:maturity_blocked', { itemId: item.id, rating: item.rating, profileId: prof?.id });
       notify(`PIN required for "${item.title}" (${item.rating}).`);
@@ -83,65 +74,58 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
     if (item.kind === 'AUDIO' && backend.capabilities.audioQueue) {
       const q = audioQueue.enqueue({ ...item }, { playNow: true });
       track('audio:play', { itemId: item.id });
-      announcer.announce(`Playing audio ${item.title}`);
+      announcer.announce(`Audio: ${item.title}`);
       store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
-      notify(`Now playing audio: ${item.title}`);
+      notify(`Audio: ${item.title}`);
       return q;
     }
 
-    const playbackInfo = await backend.playback.resolvePlaybackInfo(item.id, { lowMemoryMode: deviceContext.playbackProfile.lowMemoryMode });
-    if (!playbackInfo || typeof playbackInfo.streamUrl !== 'string' || playbackInfo.streamUrl.trim().length === 0) {
-      lastPlaybackInfo = null;
-      track('playback:unavailable', { itemId: item.id, reason: 'stream-unavailable' });
+    const info = await backend.playback.resolvePlaybackInfo(item.id, { lowMemoryMode: deviceContext.playbackProfile.lowMemoryMode });
+    if (!info || typeof info.streamUrl !== 'string' || !info.streamUrl.trim()) {
+      lastPlaybackInfo = null; track('playback:unavailable', { itemId: item.id, reason: 'stream-unavailable' });
       return { blocked: true, reason: 'stream-unavailable', item };
     }
-    lastPlaybackInfo = playbackInfo;
-    if (playbackInfo.drm && drm?.probeSupportedKeySystem) await drm.probeSupportedKeySystem().catch(() => null);
-    startInitialAdPod(playbackInfo, adBreakManager);
+    lastPlaybackInfo = info;
+    if (info.drm && drm?.probeSupportedKeySystem) await drm.probeSupportedKeySystem().catch(() => null);
+    startInitialAdPod(info, adBreakManager);
 
-    const state = playback.load(item, { playbackInfo, upNextItem });
-    await backend.playback.reportProgress({ itemId: item.id, positionSec: state.positionSec, state: state.status, ...playbackSessionTokens(playbackInfo) });
-
+    const state = playback.load(item, { playbackInfo: info, upNextItem });
+    await backend.playback.reportProgress({ itemId: item.id, positionSec: state.positionSec, state: state.status, ...playbackSessionTokens(info) });
     store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
     store.dispatch('ERROR/SET', null);
+
     track('playback:start', { itemId: item.id, playMethod: state.playMethod, maxBitrateKbps: state.hardwareConfig.maxBitrateKbps });
-    announcer.announce(`Playing ${item.title}`);
+    announcer.announce(`Play: ${item.title}`);
     router.navigate(`/player/${item.id}`);
     return state;
   };
 
-  const hydratePlayerRoute = async (itemId: string) => {
-    return hydratePlayerRouteItem({ store, playback, telemetry, playItem }, itemId);
-  };
-
-  const playEpisode = async (item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, ep: MediaEpisode | null | undefined) => {
-    if (!ep?.id) return null;
-    const eps = Array.isArray(item?.episodes) ? item.episodes : [];
-    const idx = eps.findIndex((x) => x.id === ep.id);
-    track('catalog:select_episode', { seriesId: item?.id ?? null, episodeId: ep.id });
-    return playItem(ep.id, { upNextItem: idx >= 0 && idx + 1 < eps.length ? (eps[idx + 1] ?? null) : null });
-  };
-
-  const stopPlayback = async () => {
-    const cur = selectPlaybackState(playback);
-    if (!cur.item || cur.status === 'idle') return cur;
-
-    const stopped = playback.stop();
-    await backend.playback.stopPlayback?.({ itemId: cur.item.id, positionSec: cur.positionSec, ...playbackSessionTokens(lastPlaybackInfo) });
-    track('playback:stop', { itemId: cur.item.id, positionSec: cur.positionSec });
-    return stopped;
-  };
-
-  const searchCatalog = async (query: string) => {
-    const results = await backend.catalog.search(query);
-    patchCatalog({ query: String(query || ''), searchResults: results });
-    track('catalog:search', { query, count: results.length });
-    return results;
-  };
-
   return {
     getLastPlaybackInfo: () => lastPlaybackInfo,
-    openItemDetails, openLibraryDetails, playItem, playEpisode, hydratePlayerRoute, stopPlayback, searchCatalog,
+    openItemDetails,
+    openLibraryDetails,
+    playItem,
+    hydratePlayerRoute: (itemId: string) => hydratePlayerRouteItem({ store, playback, telemetry, playItem }, itemId),
+    playEpisode: async (item: { id?: string; episodes?: MediaEpisode[] } | null | undefined, ep: MediaEpisode | null | undefined) => {
+      if (!ep?.id) return null;
+      const eps = Array.isArray(item?.episodes) ? item.episodes : [], idx = eps.findIndex((x) => x.id === ep.id);
+      track('catalog:select_episode', { seriesId: item?.id ?? null, episodeId: ep.id });
+      return playItem(ep.id, { upNextItem: idx >= 0 && idx + 1 < eps.length ? (eps[idx + 1] ?? null) : null });
+    },
+    stopPlayback: async () => {
+      const cur = selectPlaybackState(playback);
+      if (!cur.item || cur.status === 'idle') return cur;
+      const stopped = playback.stop();
+      await backend.playback.stopPlayback?.({ itemId: cur.item.id, positionSec: cur.positionSec, ...playbackSessionTokens(lastPlaybackInfo) });
+      track('playback:stop', { itemId: cur.item.id, positionSec: cur.positionSec });
+      return stopped;
+    },
+    searchCatalog: async (query: string) => {
+      const results = await backend.catalog.search(query);
+      patchCatalog({ query: String(query || ''), searchResults: results });
+      track('catalog:search', { query, count: results.length });
+      return results;
+    },
     playNetworkUrl: createPlayNetworkUrlAction({ store, router, telemetry, announcer, playback, onPlaybackInfo: (info) => { lastPlaybackInfo = info; } }),
   };
 };

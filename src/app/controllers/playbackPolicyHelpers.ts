@@ -51,11 +51,9 @@ export const startInitialAdPod = (
 ): void => {
   const rawPod: unknown = playbackInfo?.adBreaks?.[0];
   if (!isRecord(rawPod) || !adBreakManager?.startPod) return;
-  const rawId = readOptString(rawPod, 'id') ?? '', durationSec = typeof rawPod['durationSec'] === 'number' ? rawPod['durationSec'] : 15;
-  const ads = toRecordArray(rawPod['ads']).flatMap((a) =>
-    typeof a['id'] === 'string' && typeof a['durationSec'] === 'number' ? [{ id: a['id'], durationSec: a['durationSec'] }] : [],
-  );
-  adBreakManager.startPod({ id: rawId || 'pod-preroll', ads: ads.length > 0 ? ads : [{ id: rawId || 'ad-1', durationSec }] });
+  const rawId = readOptString(rawPod, 'id') ?? '', dur = typeof rawPod['durationSec'] === 'number' ? rawPod['durationSec'] : 15;
+  const ads = toRecordArray(rawPod['ads']).flatMap((a) => typeof a['id'] === 'string' && typeof a['durationSec'] === 'number' ? [{ id: a['id'], durationSec: a['durationSec'] }] : []);
+  adBreakManager.startPod({ id: rawId || 'pod-preroll', ads: ads.length > 0 ? ads : [{ id: rawId || 'ad-1', durationSec: dur }] });
 };
 
 /** Resolves any VLC-compatible network link or YouTube URL and loads it into the composer's playback state machine. */
@@ -70,21 +68,20 @@ export const createPlayNetworkUrlAction = ({ store, router, telemetry, announcer
 
     const label = options.title?.trim() || (resolved.youtube ? `YouTube (${resolved.youtube.videoId})` : resolved.rawUrl);
     const itemId = resolved.youtube ? `yt-${resolved.youtube.videoId}` : `net-${resolved.protocol}`;
-    const streamUrl = resolved.playableUrl ?? resolved.rawUrl;
-    const isLive = Boolean(options.isLive ?? resolved.isLive);
+    const streamUrl = resolved.playableUrl ?? resolved.rawUrl, isLive = Boolean(options.isLive ?? resolved.isLive);
     const item = { id: itemId, title: label, kind: isLive ? 'LIVE' : 'VIDEO', isLive, streamUrl, synopsis: isLive ? 'Live HLS broadcast stream.' : resolved.rawUrl };
+
     const playbackInfo: PlaybackInfoResult = {
       itemId, streamUrl, format: resolved.format,
       playMethod: resolved.strategy === 'remux-gateway' ? 'RemuxGateway' : 'DirectStream',
       audioTracks: ['Default'], subtitleTracks: ['off'], skipSegments: [], trickplayCues: [], adBreaks: [],
     };
-
     onPlaybackInfo?.(playbackInfo);
     playback.load(item, { playbackInfo });
     store.dispatch('HISTORY/RECORD', item);
 
     telemetry.track('playback:network_start', { protocol: resolved.protocol, strategy: resolved.strategy, format: resolved.format });
-    announcer.announce(`Opening network stream ${label}`);
+    announcer.announce(`Stream: ${label}`);
     router.navigate(`/player/${encodeURIComponent(itemId)}`);
     return { resolved, blocked: false };
   };
@@ -106,11 +103,9 @@ export const resolveLibraryCollectionItems = async (
     return Array.isArray(res?.items) ? res.items : [];
   }
 
-  const seen = new Set<string>();
-  const out: Array<Record<string, unknown>> = [];
+  const seen = new Set<string>(), out: Array<Record<string, unknown>> = [];
   for (const rail of selectCatalogState(state).rails) {
-    const rawItems = toRecordArray(rail['items']);
-    for (const it of rawItems) {
+    for (const it of toRecordArray(rail['items'])) {
       const id = String(it['id'] ?? '');
       if (id && !seen.has(id) && (lib.id === 'all' || it['libraryId'] === lib.id)) { seen.add(id); out.push(it); }
     }

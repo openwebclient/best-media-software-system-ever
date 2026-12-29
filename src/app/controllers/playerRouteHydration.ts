@@ -35,39 +35,33 @@ export const hydratePlayerRouteItem = async (
   rawItemId: string,
 ): Promise<PlayerRouteHydrationResult> => {
   const itemId = String(rawItemId ?? '').trim();
-  if (!itemId) {
-    return markUnavailable(deps, itemId, 'ERR_NOT_FOUND', 'Player unavailable: missing item ID.', 'empty-id');
-  }
+  if (!itemId) return markUnavailable(deps, itemId, 'ERR_NOT_FOUND', 'Player unavailable: missing item ID.', 'empty-id');
 
   const existing = selectPlaybackState(deps.playback);
-  if (existing.item?.id === itemId && existing.streamUrl) {
-    clearActiveError(deps.store);
-    return { ok: true, itemId };
-  }
+  if (existing.item?.id === itemId && existing.streamUrl) { clearActiveError(deps.store); return { ok: true, itemId }; }
+
+  const streamErr = (): PlayerRouteHydrationResult =>
+    markUnavailable(deps, itemId, 'ERR_STREAM_UNAVAILABLE', `No playable stream for "${itemId}".`, 'stream-unavailable');
 
   try {
     const result = await deps.playItem(itemId);
-    if (result === null) {
-      return markUnavailable(deps, itemId, 'ERR_NOT_FOUND', `Player unavailable: "${itemId}" was not found.`, 'not-found');
-    }
+    if (result === null) return markUnavailable(deps, itemId, 'ERR_NOT_FOUND', `Player unavailable: "${itemId}" not found.`, 'not-found');
     if (isRecord(result) && result['blocked'] === true) {
       if (result['reason'] === 'maturity-pin-required') {
         const item = isRecord(result['item']) ? result['item'] : null;
         const title = item && typeof item['title'] === 'string' ? item['title'] : itemId;
         return markUnavailable(deps, itemId, 'BEX-MATURED-CONTENT', `PIN required for "${title}".`, 'maturity-blocked');
       }
-      return markUnavailable(deps, itemId, 'ERR_STREAM_UNAVAILABLE', `Player unavailable: no playable stream for "${itemId}".`, 'stream-unavailable');
+      return streamErr();
     }
 
     const state = selectPlaybackState(deps.playback);
-    if (state.item?.id !== itemId || !state.streamUrl) {
-      return markUnavailable(deps, itemId, 'ERR_STREAM_UNAVAILABLE', `Player unavailable: no playable stream for "${itemId}".`, 'stream-unavailable');
-    }
+    if (state.item?.id !== itemId || !state.streamUrl) return streamErr();
     clearActiveError(deps.store);
     deps.telemetry?.track('playback:route_hydrate', { itemId, playMethod: state.playMethod });
     return { ok: true, itemId };
   } catch (err: unknown) {
     deps.telemetry?.track('playback:route_error', { itemId, reason: err instanceof Error ? err.message : String(err) });
-    return markUnavailable(deps, itemId, 'ERR_PLAYER_LOAD_FAILED', `Player unavailable: failed to load "${itemId}".`, 'load-failed', true);
+    return markUnavailable(deps, itemId, 'ERR_PLAYER_LOAD_FAILED', `Failed to load "${itemId}".`, 'load-failed', true);
   }
 };

@@ -26,14 +26,15 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
   const draw = () => {
     const sum = store.getRedactedSummary(), e = escapeHtml;
     const svs = store.listSavedServers().map((x) => { const su = e(x.serverUrl); return row(`<b>${e(x.serverName)}</b><span>${bt(`s${su}`, x.serverUrl === sum.serverUrl ? 'Active' : 'Switch')}${bt(`r${su}`, 'Remove')}</span>`, true); }).join('');
+
     const auth = pw ? `<form>${fld('Username', 'username', '', user)}${fld('Password', 'password', 'password')}<button class="jf-a"${busy ? ' disabled' : ''}>Sign In</button></form>` : `${row(`${bt('q', 'Generate Code', true)}${qc ? bt('p', 'Verify') : ''}`)}${qc ? `<div class="jf-k">${e(qc.code)}</div>` : ''}`;
     const hdr = `<b>Jellyfin</b><span>${sum.connected ? `${e(sum.serverName ?? '')} (${e(sum.username || 'User')}) ${bt('d', 'Disconnect')}` : 'Offline'}${modal ? ` ${bt('c', 'Close')}` : ''}</span>`;
     const body = `<section class="jf-c" role="${modal ? 'dialog' : 'region'}">${row(hdr, true)}${svs}${fld('Server URL', 'serverUrl', 'url', url)}${row(bt('t', 'Test'))}${row(`${bt('mp', 'Password', pw)}${bt('mq', 'Quick Connect', !pw)}`)}${auth}${status ? `<div role="status" class="${tone}">${e(status)}${status.includes('Mixed') ? bt('l', 'Bridge') : ''}</div>` : ''}</section>`;
     el.innerHTML = modal ? `<div class="jf-bd" data-op="b">${body}</div>` : body;
   };
-
   const say = (m: unknown, t = 'jf-err', b = false) => { busy = b; status = sanitizeJellyfinDiagnostic(m instanceof Error ? m.message : String(m)); tone = t; draw(); };
   const q = (n: string) => readElementValue(el.querySelector?.(`[name=${n}]`));
+
   const finish = (u: string, res: { user?: { id?: string | null; name?: string | null } | null; accessToken?: string | null }, fb: string) => {
     stop(); qc = null;
     const saved = store.setConnection({ serverUrl: u, serverName: probe?.serverName || u, userId: res.user?.id ?? null, username: res.user?.name || fb, accessToken: res.accessToken ?? null, ...(probe?.version ? { serverVersion: probe.version } : {}) });
@@ -41,13 +42,11 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
   };
 
   const withServer = async (label: string, fn: (u: string, p: JellyfinServerProbeResult) => Promise<void>, force = false) => {
-    const r = q('serverUrl').trim();
-    try { url = normalizeJellyfinServerUrl(r || url); } catch (e: unknown) { say(e); return; }
-
+    try { url = normalizeJellyfinServerUrl(q('serverUrl').trim() || url); } catch (e: unknown) { return say(e); }
     say(label, '', true);
     try {
       const p = !force && probe?.ok && probe.serverUrl === url ? probe : (probe = await probeJellyfinServer(url, { ...fOpt, pageProtocol: el.pageProtocol }));
-      if (!p.ok) { say(p.message); return; }
+      if (!p.ok) return say(p.message);
       await fn(url, p);
     } catch (e: unknown) { say(e); }
   };
@@ -69,16 +68,13 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
   const on = (ev: string, fn: (e: Event) => void) => el.addEventListener?.(ev, fn, sig ? { signal: sig } : undefined);
   on('submit', (ev) => {
     ev.preventDefault(); user = q('username').trim(); const pass = q('password');
-    if (!user) { say('Enter username'); return; }
+    if (!user) return say('Enter username');
     void withServer('...', async (u) => finish(u, await jf(u).auth.signInWithPassword({ username: user, password: pass }), user));
   });
 
   on('click', (ev) => {
-    const t = typeof Element < 'u' && ev.target instanceof Element ? ev.target : null;
-    const hit = t?.closest('[data-op]');
-    const op = hit?.getAttribute('data-op');
+    const t = typeof Element < 'u' && ev.target instanceof Element ? ev.target : null, hit = t?.closest('[data-op]'), op = hit?.getAttribute('data-op');
     if (!op || (op === 'b' && hit !== t)) return;
-
     if (op === 't') void withServer('...', async (_u, p) => say(p.message, 'jf-ok'), true);
     else if (op === 'q') { stop(); void withServer('...', async (u) => { const r = await jf(u).auth.initiateQuickConnect(); qc = { code: r.code, secret: r.secret, url: u }; say(`Code ${r.code}`, ''); sched(); }); }
     else if (op === 'p') void pollQc();
@@ -89,7 +85,6 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
     else if (op[0] === 's') { const r = store.switchServer(op.slice(1)); if (r) { url = r.serverUrl; r.accessToken ? fire('complete', { connection: r }) : say(r.serverName, ''); } }
     else if (op[0] === 'r' && store.removeServer(op.slice(1))) fire('disconnect');
   });
-
   draw();
 };
 

@@ -42,30 +42,20 @@ export const createSeriesPreferencesStore = (options: SeriesPreferencesStoreOpti
   const prefId = sync?.displayPreferencesId ?? PREF_ID, clientName = sync?.clientName ?? 'openclient';
 
   const reqJf = async (method: 'GET' | 'POST', body?: unknown) => {
-    const fetchFn = sync?.fetchImpl ?? (typeof fetch === 'function' ? fetch : null);
+    const fetchFn = sync?.fetchImpl ?? (typeof fetch < 'u' ? fetch : null);
     if (!sync || !fetchFn) return null;
-    const url = `${sync.serverUrl.replace(/\/+$/, '')}/DisplayPreferences/${encodeURIComponent(prefId)}?userId=${encodeURIComponent(sync.userId)}&client=${encodeURIComponent(clientName)}`;
-    return fetchFn(url, {
-      method,
-      headers: { 'content-type': 'application/json', authorization: `MediaBrowser Token="${sync.accessToken}"` },
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
+    const u = `${sync.serverUrl.replace(/\/+$/, '')}/DisplayPreferences/${encodeURIComponent(prefId)}?userId=${encodeURIComponent(sync.userId)}&client=${encodeURIComponent(clientName)}`;
+    return fetchFn(u, { method, headers: { 'content-type': 'application/json', authorization: `MediaBrowser Token="${sync.accessToken}"` }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
   };
 
   return {
     getPreference: (id: string) => prefs.get(id) ?? null,
     listPreferences: () => [...prefs.values()],
     async savePreference(seriesId: string, patch: Partial<Omit<SeriesPlaybackPreference, 'seriesId' | 'updatedAt'>>): Promise<SeriesPlaybackPreference> {
-      const p = prefs.get(seriesId);
-      const next = toSeriesPreference(seriesId, {
-        ...p, ...patch, seriesId,
-        playbackRate: clampRate(patch.playbackRate) ?? p?.playbackRate ?? 1,
-        updatedAt: new Date().toISOString(),
-      });
+      const p = prefs.get(seriesId), next = toSeriesPreference(seriesId, { ...p, ...patch, seriesId, playbackRate: clampRate(patch.playbackRate) ?? p?.playbackRate ?? 1, updatedAt: new Date().toISOString() });
       if (!next) throw new TypeError('Invalid preference');
       prefs.set(seriesId, next);
       persist();
-
       if (sync) {
         const CustomPrefs: Record<string, string> = {};
         for (const [id, val] of prefs.entries()) CustomPrefs[`series:${id}`] = JSON.stringify(val);
@@ -77,11 +67,9 @@ export const createSeriesPreferencesStore = (options: SeriesPreferencesStoreOpti
       const res = await reqJf('GET');
       if (!res?.ok) return 0;
 
-      const body: unknown = await res.json();
-      const customPrefs = isRecord(body) && isRecord(body['CustomPrefs']) ? body['CustomPrefs'] : {};
+      const body: unknown = await res.json(), cp = isRecord(body) && isRecord(body['CustomPrefs']) ? body['CustomPrefs'] : {};
       let n = 0;
-
-      for (const [k, raw] of Object.entries(customPrefs)) {
+      for (const [k, raw] of Object.entries(cp)) {
         if (!k.startsWith('series:') || typeof raw !== 'string') continue;
         const pref = toSeriesPreference(k.slice(7), safeJsonParse(raw));
         if (pref) { prefs.set(pref.seriesId, pref); n += 1; }

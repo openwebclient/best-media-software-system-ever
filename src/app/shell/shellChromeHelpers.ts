@@ -82,13 +82,8 @@ export const resolveComposerNavActivePath = (
   app: Pick<ComposerApp, 'backend' | 'playback' | 'store'>,
   lastSectionPath: string,
 ): { activePath: string; nextSectionPath: string } => {
-  const path = route.path || '/';
-  const nextSectionPath = PRIMARY_NAV_SECTIONS.has(path) ? path : lastSectionPath;
-  const caps = app.backend.capabilities;
-
-  if (path.startsWith('/library/')) {
-    return { activePath: caps.multiLibrary ? '/libraries' : '/browse', nextSectionPath: '/libraries' };
-  }
+  const path = route.path || '/', nextSectionPath = PRIMARY_NAV_SECTIONS.has(path) ? path : lastSectionPath, caps = app.backend.capabilities;
+  if (path.startsWith('/library/')) return { activePath: caps.multiLibrary ? '/libraries' : '/browse', nextSectionPath: '/libraries' };
 
   const isWatch = path.startsWith('/player/') || path.startsWith('/watch/');
   if (isWatch || path.startsWith('/details/')) {
@@ -98,12 +93,10 @@ export const resolveComposerNavActivePath = (
       : (Boolean(sel?.['isLive']) || String(sel?.['kind'] ?? '').toUpperCase() === 'LIVE');
     const activePath = (isLive || nextSectionPath === '/live-tv')
       ? (caps.liveTvEpg ? '/live-tv' : '/browse')
-      : (nextSectionPath === '/libraries' && caps.multiLibrary)
-        ? '/libraries'
+      : (nextSectionPath === '/libraries' && caps.multiLibrary) ? '/libraries'
         : (isWatch && (nextSectionPath === '/watchlist' || nextSectionPath === '/open-media')) ? nextSectionPath : '/browse';
     return { activePath, nextSectionPath };
   }
-
   return { activePath: path, nextSectionPath };
 };
 
