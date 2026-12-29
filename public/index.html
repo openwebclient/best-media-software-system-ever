@@ -125,48 +125,12 @@
         color: var(--sbc-text, #0f172a);
       }
       #app:has(> .bmsse-shell) { min-height: 0; display: block; padding: 0; text-align: start; font-weight: inherit; }
-      h1, h2, h3 { text-wrap: balance; }
-      p { text-wrap: pretty; }
-      .bmsse-skip-link {
-        position: fixed; top: -48px; inset-inline-start: 16px; z-index: 80;
-        padding: 0.55rem 1rem; border-radius: 8px; background: #ffffff; color: #0b0c10;
-        font-weight: 700; text-decoration: none; transition: top 140ms ease;
-      }
-      .bmsse-skip-link:focus { top: 12px; outline: 2px solid var(--sbc-primary, #e50914); outline-offset: 2px; }
-      :focus:not(:focus-visible) { outline: none; }
-      .bmsse-shell { container-type: inline-size; container-name: bmsse-shell; display: flex; flex-direction: column; padding: var(--sbc-safe-area-inset, 0px); min-height: 100vh; min-height: 100dvh; width: 100%; max-width: 100%; overflow-x: clip; }
-      .bmsse-shell[data-nav-chrome="bottom-bar"], .bmsse-shell[data-nav-layout="bottom-bar"] { padding-bottom: 72px; }
-      .bmsse-shell[data-dogfood-preview="true"] { border-inline: 1px solid var(--sbc-border-strong, rgba(255, 255, 255, 0.16)); box-shadow: 0 0 48px rgba(0, 0, 0, 0.55); }
-      .bmsse-shell[data-layout-mode="tv-10ft"], .bmsse-shell[data-layout-mode="tv-compact"] { display: grid; grid-template-columns: 72px minmax(0, 1fr); }
-      .bmsse-main { padding: 0; display: flex; flex-direction: column; gap: 0; width: 100%; min-width: 0; max-width: 100%; flex: 1; overflow-wrap: anywhere; }
-      .bmsse-persona-slot { padding: 0.85rem 2.25rem 0; width: 100%; min-width: 0; }
-      .bmsse-tour-slot { padding: 0.9rem 2.25rem 0; width: 100%; min-width: 0; }
-      .bmsse-tour-slot:has(> sbc-guided-tour[hidden]), .bmsse-tour-slot[hidden] { display: none; padding: 0; }
       .bmsse-main:not([data-active-view="home"]) #bmsse-view { padding: 1.5rem 2.25rem 2.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
       .bmsse-main[data-active-view="player"] #bmsse-view { max-width: 1440px; width: 100%; margin-inline: auto; }
-      .bmsse-surface-bottom { padding: 0 2.25rem 2.5rem; width: 100%; min-width: 0; }
-      .bmsse-home-rails { position: relative; z-index: 4; margin-top: 0; padding: 1rem 2.25rem 2.5rem; display: flex; flex-direction: column; gap: 0.85rem; min-width: 0; max-width: 100%; }
-      .bmsse-shell[data-layout-mode="tablet-split"] .bmsse-persona-slot,
-      .bmsse-shell[data-layout-mode="tablet-split"] .bmsse-tour-slot,
-      .bmsse-shell[data-layout-mode="mobile-compact"] .bmsse-persona-slot,
-      .bmsse-shell[data-layout-mode="mobile-compact"] .bmsse-tour-slot { padding: 0.75rem 1rem 0; }
       .bmsse-shell[data-layout-mode="tablet-split"] .bmsse-main:not([data-active-view="home"]) #bmsse-view,
       .bmsse-shell[data-layout-mode="mobile-compact"] .bmsse-main:not([data-active-view="home"]) #bmsse-view { padding: 1rem 1rem 2rem; }
-      .bmsse-shell[data-layout-mode="tablet-split"] .bmsse-home-rails,
-      .bmsse-shell[data-layout-mode="mobile-compact"] .bmsse-home-rails { padding: 0.85rem 1rem 2rem; }
-      .bmsse-shell[data-layout-mode="tablet-split"] .bmsse-surface-bottom,
-      .bmsse-shell[data-layout-mode="mobile-compact"] .bmsse-surface-bottom { padding: 0 1rem 2rem; }
       @media (max-width: 780px) {
-        .bmsse-persona-slot, .bmsse-tour-slot { padding: 0.75rem 1rem 0; }
         .bmsse-main:not([data-active-view="home"]) #bmsse-view { padding: 1rem 1rem 2rem; }
-        .bmsse-home-rails { padding: 0.85rem 1rem 2rem; }
-        .bmsse-surface-bottom { padding: 0 1rem 2rem; }
-      }
-      .bmsse-devtools-dock { position: fixed; top: 14px; inset-inline-end: 20px; z-index: 60; display: flex; align-items: center; gap: 0.5rem; }
-      @media (max-width: 767px) {
-        .bmsse-devtools-dock {
-          top: auto; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); inset-inline-end: 12px; gap: 0.4rem;
-        }
       }
       .bmsse-panel-header h1 { margin: 0 0 .25rem; font-family: var(--sbc-font-display, system-ui, sans-serif); font-size: 1.42rem; font-weight: 900; letter-spacing: -.02em; color: var(--sbc-text); }
       .bmsse-panel-header p { margin: 0; color: var(--sbc-text-muted); font-size: .9rem; }

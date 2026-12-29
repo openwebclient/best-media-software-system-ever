@@ -15,7 +15,7 @@ import { createShellKeyHandler, pushNotification } from '../controllers/eventBin
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { createComposerOpsSignals, queryComposerShellRefs, syncAudioMiniPlayerBar } from './mountShellHelpers.ts';
 import { renderActiveView, teardownHostVideos, teardownPlayerContext } from './renderActiveView.ts';
-import { mountMediaSurfaceChrome, renderMediaShellHtml } from './renderMediaShellHtml.ts';
+import { ensureMediaShellStyles, mountMediaSurfaceChrome, renderMediaShellHtml } from './renderMediaShellHtml.ts';
 import {
   applyComposerDisplayTheme, buildComposerLayoutControl, COMPOSER_LAYOUT_MODES, handleNavUtilityAction,
   isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout,
@@ -34,6 +34,7 @@ export const mountMediaViews = (
 ): () => void => {
   if (!rootContainer) throw new TypeError('root DOM container');
   const doc = rootContainer.ownerDocument;
+  ensureMediaShellStyles(doc);
   const pres = tok.applyDeviceTargetPresentation(app.deviceContext, doc?.documentElement ?? null);
   rootContainer.innerHTML = renderMediaShellHtml(pres.safeAreaInsetPx);
 
