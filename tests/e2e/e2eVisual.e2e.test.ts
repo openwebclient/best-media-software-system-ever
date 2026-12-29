@@ -24,10 +24,10 @@ const BASELINES_DIR = path.join(REPO_ROOT, 'tests', 'baselines');
 const VIEWPORT_MATRIX = [
   { name: 'desktop-home', path: '', expectText: 'jellyfin-in-memory' },
   { name: 'ott-plans', path: 'plans?backend=ott', expectText: 'streaming-ott-in-memory' },
-  { name: 'compliance-tos', path: 'tos', expectText: '"view": "tos"' },
-  { name: 'onboarding-flow', path: 'onboarding', expectText: '"view": "onboarding"' },
-  { name: 'release-calendar', path: 'calendar', expectText: '"view": "calendar"' },
-  { name: 'account-migration', path: 'migration', expectText: '"view": "migration"' },
+  { name: 'compliance-tos', path: 'tos', expectText: '"view":"tos"' },
+  { name: 'onboarding-flow', path: 'onboarding', expectText: '"view":"onboarding"' },
+  { name: 'release-calendar', path: 'calendar', expectText: '"view":"calendar"' },
+  { name: 'account-migration', path: 'migration', expectText: '"view":"migration"' },
 ];
 
 const A11Y_ROUTES = [
