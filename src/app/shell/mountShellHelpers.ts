@@ -6,7 +6,8 @@ import type {
   SbcPersonaLens,
 } from '@openwebclient/ui-chrome';
 import type { SbcNotificationCenter, SbcSideNav } from '@openwebclient/ui-kit';
-import type { SbcAudioMiniPlayer } from '@openwebclient/ui-music';
+import type { SbcAudioMiniPlayer } from '@openwebclient/ui-player-chrome';
+import { SBC_TAGS } from '@openwebclient/ui-tokens/tags';
 import { selectAudioQueueState } from '#selectors';
 import type { ComposerApp } from '#types';
 import { ensureAudioMiniPlayerRegistered } from '../lazyComponentGroups.ts';
@@ -35,7 +36,8 @@ export const queryComposerShellRefs = (rootContainer: HTMLElement): ComposerShel
     docEl: rootContainer.ownerDocument?.documentElement ?? null,
     shellEl: q<HTMLElement>('.bmsse-shell') ?? rootContainer,
     navEl: q<SbcSideNav>('#bmsse-nav'), mainEl: q<HTMLElement>('#bmsse-main'),
-    notifsEl: q<SbcNotificationCenter>('#bmsse-notifs'), viewHost: q<HTMLElement>('#bmsse-view') ?? rootContainer,
+    notifsEl: q<SbcNotificationCenter>('#bmsse-notifs'),
+    viewHost: q<HTMLElement>('#openclient-view-host') ?? q<HTMLElement>('#bmsse-view') ?? rootContainer,
     audioBar: q<SbcAudioMiniPlayer>('#bmsse-audio-bar'), diagEl: q('#diagnostics'),
     layoutInspectorEl: q<SbcLayoutInspector>('#bmsse-layout-inspector'), tourSlot: q<HTMLElement>('#bmsse-tour-slot'),
     tourEl: q<SbcGuidedTour>('#bmsse-guided-tour'), personaEl: q<SbcPersonaLens>('#bmsse-persona-lens'),
@@ -57,7 +59,7 @@ export const createComposerOpsSignals = (appId: string, app: Pick<ComposerApp, '
 export const syncAudioMiniPlayerBar = (audioBar: SbcAudioMiniPlayer | null, audioQueue: ComposerApp['audioQueue']): void => {
   if (!audioBar) return;
   const audioState = selectAudioQueueState(audioQueue);
-  if (audioState.currentTrack && typeof customElements < 'u' && !customElements.get('sbc-audio-mini-player')) {
+  if (audioState.currentTrack && typeof customElements < 'u' && !customElements.get(SBC_TAGS.AUDIO_MINI_PLAYER)) {
     void ensureAudioMiniPlayerRegistered().then(() => { audioBar.queueState = selectAudioQueueState(audioQueue); });
   }
   audioBar.queueState = audioState;

@@ -1,10 +1,12 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
 import { readRawSeasons } from '@openwebclient/app-kit/catalog';
-import { DEFAULT_LIVE_CHANNELS, type PlaybackInfoResult } from '@openwebclient/backend-contract';
+import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-mock';
+import type { PlaybackInfoResult } from '@openwebclient/data-types';
 import type { AccessibilityAnnouncer, ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
+import type { createAdBreakManager } from '@openwebclient/media-ads';
 import {
   resolveNetworkStream, type ParsedNetworkStream, type PlaybackEngine,
-  type ResolveNetworkStreamOptions, type createAdBreakManager,
+  type ResolveNetworkStreamOptions,
 } from '@openwebclient/media-core';
 import { selectCatalogState, selectLiveTvState } from '#selectors';
 import type { ComposedBackendAdapter, ComposerState, LibraryRecord } from '#types';

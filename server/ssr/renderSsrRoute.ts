@@ -1,4 +1,4 @@
-import type { HomeFeedResult, MediaItem } from '@openwebclient/backend-contract';
+import type { HomeFeedResult, MediaItem } from '@openwebclient/data-types';
 import {
   createThemeManager,
   type BuiltInThemeId,

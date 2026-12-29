@@ -1,13 +1,16 @@
+import { createEventBinder, postServiceWorkerMessage, type SharedEventBinder } from '@openwebclient/app-kit/shell';
 import type { KeyEventLike } from '@openwebclient/platform';
 import type { SbcSideNav } from '@openwebclient/ui-kit';
 import type { ComposerApp } from '#types';
 import { isRecord } from '#utils';
 
+export { createEventBinder };
+
 /** Bound CustomEvent registrar and symmetric cleanup function returned by `createEventBinder`. */
-export interface EventBinder {
-  on<T = Record<string, unknown>>(eventName: string, handler: (detail: T) => void | Promise<void>, render?: boolean): void;
-  unbind(): void;
-}
+export type EventBinder = SharedEventBinder;
+
+/** Posts an offline media cache control message to the active service worker when available. */
+export const postSw = postServiceWorkerMessage;
 
 /** Dependencies required to handle global shell keyboard, Shadow-DOM typing guards, and LRUD remote keys. */
 export interface ShellKeyHandlerDeps {
@@ -31,16 +34,6 @@ const readKeyTarget = (event: Event) => {
     key: typeof key === 'string' ? key : '', keyCode: typeof code === 'number' ? code : 0,
     mod: Boolean(g('metaKey') || g('ctrlKey') || g('altKey')), shiftKey: Boolean(g('shiftKey')), target: first ?? event.target,
   };
-};
-
-/** Posts an offline media cache control message to the active service worker when available. */
-export const postSw = (type: string, url?: string | null): void => {
-  if (url && typeof navigator < 'u') navigator.serviceWorker?.controller?.postMessage?.({ type, url });
-};
-
-/** Pushes a user-visible toast notification through the composer reactive store. */
-export const pushNotification = (app: Pick<ComposerApp, 'store'>, message: string): void => {
-  app.store.dispatch('NOTIFICATION/PUSH', { message });
 };
 
 /** Shared telemetry, navigation, and notification helpers for view event binders. */
@@ -68,26 +61,9 @@ export const runLibraryScanFeedback = (
   (error) => { tr('admin:library_scan_failed', { error }); notify(`Library scan failed: ${error}`); },
 );
 
-/** Creates a leak-free CustomEvent listener binder with optional post-handler re-rendering. */
-export const createEventBinder = (rootContainer: EventTarget, renderView?: () => void): EventBinder => {
-  const listeners: Array<[string, EventListener]> = [];
-
-  return {
-    on<T = Record<string, unknown>>(eventName: string, handler: (detail: T) => void | Promise<void>, render = false): void {
-      const wrapped: EventListener = (ev) => {
-        const detail: T = Reflect.get(ev, 'detail');
-        const res = handler(detail);
-        if (!render || !renderView) return;
-        if (res && typeof res.then === 'function') void res.then(renderView);
-        else renderView();
-      };
-      rootContainer.addEventListener(eventName, wrapped);
-      listeners.push([eventName, wrapped]);
-    },
-    unbind(): void {
-      for (const [ev, fn] of listeners) rootContainer.removeEventListener(ev, fn);
-    },
-  };
+/** Pushes a user-visible toast notification through the composer reactive store. */
+export const pushNotification = (app: Pick<ComposerApp, 'store'>, message: string): void => {
+  app.store.dispatch('NOTIFICATION/PUSH', { message });
 };
 
 /** Creates the Shadow-DOM-safe keyboard and Smart TV LRUD navigation event handler for the shell. */

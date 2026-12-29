@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter, normalizeMediaItem } from '@openwebclient/backend-contract';
+import { normalizeMediaItem } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import type { TelemetryEnvelope } from '@openwebclient/core';
 import { selectPlaybackState, selectSelectedItem, selectStoreState } from '#selectors';
 import { createMediaApp } from '#app/createMediaApp';

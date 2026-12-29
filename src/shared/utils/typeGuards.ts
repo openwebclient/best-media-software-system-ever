@@ -1,4 +1,4 @@
-import type { PlaybackInfoResult } from '@openwebclient/backend-contract';
+import type { PlaybackInfoResult } from '@openwebclient/data-types';
 import { isRecord } from '@openwebclient/core';
 import type { PlaybackState } from '@openwebclient/media-core';
 

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
+import { APP_ROUTE_MANIFEST, createTieredViewRegistry } from '@openwebclient/app-kit/routing';
 import { APP_ROUTE_METADATA } from '../routeTable.ts';
 import {
   clearViewRendererCacheForTests,
+  composerViewRegistry,
   getCachedViewRenderer,
-  LAZY_VIEW_LOADERS,
+  isKnownComposerView,
   loadViewRenderer,
   registerEagerViewRenderers,
 } from '../lazyRouteLoaders.ts';
@@ -14,39 +16,55 @@ describe('lazyRouteLoaders and APP_ROUTE_METADATA', () => {
     clearViewRendererCacheForTests();
   });
 
-  it('covers every metadata route view with a lazy loader without duplicates', () => {
+  it('covers every metadata route view with a lazy loader without duplicates', async () => {
     const uniqueViews = new Set(APP_ROUTE_METADATA.map((entry) => entry.view));
-    assert.equal(uniqueViews.size, 38);
+    assert.equal(uniqueViews.size, Object.keys(APP_ROUTE_MANIFEST).length);
     for (const view of uniqueViews) {
-      assert.equal(typeof LAZY_VIEW_LOADERS[view], 'function', `Missing lazy loader for ${view}`);
+      assert.equal(isKnownComposerView(view), true, `Missing view ${view}`);
     }
+    const entry = await composerViewRegistry.load('home');
+    assert.equal(typeof entry.mount, 'function');
   });
 
   it('deduplicates concurrent loads, caches resolved renderers, and clears failed loads', async () => {
     let calls = 0;
     const renderHome = () => {};
-    const customLoaders = {
-      home: async () => {
-        calls += 1;
-        await Promise.resolve();
-        return renderHome;
+    const customRegistry = createTieredViewRegistry<unknown>({
+      core: {
+        home: async () => {
+          calls += 1;
+          await Promise.resolve();
+          return renderHome;
+        },
+        browse: async () => renderHome,
+        library: async () => renderHome,
+        details: async () => renderHome,
+        player: async () => renderHome,
+        'live-tv': async () => renderHome,
+        comics: async () => renderHome,
+        reader: async () => renderHome,
+        watchlist: async () => renderHome,
+        'open-media': async () => renderHome,
+        search: async () => renderHome,
+        profiles: async () => renderHome,
+        settings: async () => renderHome,
       },
-      broken: async () => {
+      loadExtended: async () => {
         throw new Error('chunk load failed');
       },
-    };
+    });
 
     const [a, b] = await Promise.all([
-      loadViewRenderer('home', customLoaders),
-      loadViewRenderer('home', customLoaders),
+      customRegistry.load('home'),
+      customRegistry.load('home'),
     ]);
-    assert.equal(a, renderHome);
-    assert.equal(b, renderHome);
+    assert.equal(typeof a.mount, 'function');
+    assert.equal(a, b);
     assert.equal(calls, 1);
-    assert.equal(getCachedViewRenderer('home'), renderHome);
+    assert.equal(customRegistry.getCached('home'), a);
 
-    await assert.rejects(() => loadViewRenderer('broken', customLoaders), /chunk load failed/);
-    const fallback = await loadViewRenderer('nonexistent', customLoaders);
+    await assert.rejects(() => customRegistry.load('admin'), /chunk load failed/);
+    const fallback = await loadViewRenderer('nonexistent');
     assert.equal(typeof fallback, 'function');
   });
 

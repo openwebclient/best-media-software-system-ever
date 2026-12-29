@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import type { BuiltInThemeId } from '@openwebclient/core';
 import type { ComposedBackendAdapter, TargetConfig } from '../../src/shared/types/index.ts';
 import { renderSsrRoute } from './renderSsrRoute.ts';

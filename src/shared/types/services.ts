@@ -1,11 +1,11 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
+import type { ServerRegistry } from '@openwebclient/backend-contract';
 import type {
   MediaEpisode,
   MediaItem,
   PlaybackInfoResult,
   ProfileRecord,
-  ServerRegistry,
-} from '@openwebclient/backend-contract';
+} from '@openwebclient/data-types';
 import type {
   AccessibilityAnnouncer,
   ConsentManager,
@@ -23,21 +23,20 @@ import type {
   ThemeManager,
   createErrorManager,
 } from '@openwebclient/core';
+import type { TtsEngine } from '@openwebclient/device-profiles';
+import type { createAdBreakManager } from '@openwebclient/media-ads';
 import type {
   PlaybackEngine,
-  createAdBreakManager,
   createAudioQueue,
   createCastController,
   createDownloadManager,
-  createSyncPlayController,
 } from '@openwebclient/media-core';
-import type { createDrmController } from '@openwebclient/media-shaka';
+import type { createSyncPlayController } from '@openwebclient/media-syncplay';
 import type {
   DeviceContext,
-  IapBillingAdapter,
   InputManager,
-  TtsEngine,
 } from '@openwebclient/platform';
+import type { IapBillingAdapter } from '@openwebclient/platform-billing';
 import type { ComposedBackendAdapter, ComposerState, TargetConfig } from './appState.ts';
 
 /** Failure reasons reported when direct-loading `/player/:id` cannot resolve playable media. */
@@ -59,7 +58,7 @@ export interface MediaServicesBundle {
   telemetry: TelemetryPipeline;
   announcer: AccessibilityAnnouncer;
   errorManager: ReturnType<typeof createErrorManager>;
-  drm: ReturnType<typeof createDrmController>;
+  drm?: { probeSupportedKeySystem?: () => Promise<unknown> } | null;
   adBreakManager: ReturnType<typeof createAdBreakManager>;
   playback: PlaybackEngine;
   audioQueue: ReturnType<typeof createAudioQueue>;

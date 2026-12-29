@@ -97,7 +97,7 @@ describe('Composer Integration with Published @openwebclient Component Packages 
       assert.equal(after.dependencies['@openwebclient/core'], '^0.1.0');
       assert.equal(after.dependencies['@openwebclient/ui-kit'], '^0.1.0');
       assert.equal(after.dependencies['@openwebclient/ui-player'], '^0.1.0');
-      assert.equal(after.dependencies['@openwebclient/ui-live'], '^0.1.0');
+      assert.equal(after.dependencies['@openwebclient/ui-player-chrome'], '^0.1.0');
       assert.ok(after.npmrc.includes(`@openwebclient:registry=${customRegistryUrl}`));
 
       // 4. Local-file offline mode and provenance helpers work cleanly

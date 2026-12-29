@@ -1,8 +1,11 @@
 import { createServerRegistry } from '@openwebclient/backend-contract';
 import * as core from '@openwebclient/core';
+import { createTtsEngine } from '@openwebclient/device-profiles';
+import { createAdBreakManager } from '@openwebclient/media-ads';
 import * as media from '@openwebclient/media-core';
-import { createDrmController } from '@openwebclient/media-shaka';
+import { createSyncPlayController } from '@openwebclient/media-syncplay';
 import * as plat from '@openwebclient/platform';
+import { createIapBillingAdapter } from '@openwebclient/platform-billing';
 import { setComponentTranslator } from '@openwebclient/ui-kit';
 import type { ComposedBackendAdapter, ComposerState, MediaServicesBundle, TargetConfig } from '#types';
 
@@ -30,7 +33,7 @@ export const createMediaServices = ({
   setComponentTranslator((key, params) => i18n.t(key, params));
 
   const storage = core.createPersistedStorage({ namespace: `openclient:${targetConfig.targetId}` });
-  const eb = { eventBus }, be = { backend, eventBus }, de = { deviceContext, eventBus };
+  const eb = { eventBus }, be = { backend, eventBus };
 
   return {
     store, i18n, storage,
@@ -38,21 +41,20 @@ export const createMediaServices = ({
     telemetry: core.createTelemetryPipeline({ deviceContext, sinks: telemetrySinks, eventBus, initialContext: { backendId: backend.id } }),
     announcer: core.createAccessibilityAnnouncer(eb),
     errorManager: core.createErrorManager({ eventBus, store }),
-    drm: createDrmController(de),
-    adBreakManager: media.createAdBreakManager(eb),
+    adBreakManager: createAdBreakManager(eb),
     playback: media.createPlaybackEngine({ deviceContext, eventBus, store }),
     audioQueue: media.createAudioQueue(eb),
-    syncPlay: media.createSyncPlayController(be),
+    syncPlay: createSyncPlayController(be),
     downloads: media.createDownloadManager(be),
     cast: media.createCastController(be),
     deepLinks: core.createDeepLinkCoordinator(eb),
     pageState: core.createPageStateSaver(),
-    billing: plat.createIapBillingAdapter({ targetId: targetConfig.targetId }),
+    billing: createIapBillingAdapter({ targetId: targetConfig.targetId }),
     seo: core.createSeoMetadataManager({ siteName: targetConfig.displayName || 'OpenClient Media' }),
     serverRegistry: createServerRegistry({ storage }),
     themeManager: core.createThemeManager({ themeId: 'jellyfin-dark' }),
     consentManager: core.createConsentManager(eb),
     pwa: core.createPwaManager(eb),
-    tts: plat.createTtsEngine({ enabled: Boolean(deviceContext.isTTSEnabled), locale: i18n.getLocale(), eventBus }),
+    tts: createTtsEngine({ enabled: Boolean(deviceContext.isTTSEnabled), locale: i18n.getLocale(), eventBus }),
   };
 };

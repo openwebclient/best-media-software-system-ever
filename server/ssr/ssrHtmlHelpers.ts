@@ -1,4 +1,4 @@
-import type { MediaItem } from '@openwebclient/backend-contract';
+import type { MediaItem } from '@openwebclient/data-types';
 import type { SeoMetadataInput } from '@openwebclient/core';
 import { APP_ROUTES } from '../../src/app/routes.ts';
 

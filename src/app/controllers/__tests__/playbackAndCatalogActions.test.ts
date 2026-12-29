@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter, normalizeMediaItem } from '@openwebclient/backend-contract';
+import { normalizeMediaItem } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import type { TelemetryEnvelope } from '@openwebclient/core';
-import { createAdBreakManager } from '@openwebclient/media-core';
+import { createAdBreakManager } from '@openwebclient/media-ads';
 import { selectCatalogFromStore, selectStoreState } from '#selectors';
 import { createMediaApp } from '#app/createMediaApp';
 import { assertRecord, assertString, createTargetConfigFixture, requireHeroId } from '#test-fixtures';

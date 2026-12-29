@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord } from '#test-fixtures';
 import type { ComposerApp } from '#types';
@@ -108,6 +108,7 @@ describe('0.1.19 UX Adoption Multi-Layer Integration', () => {
     const mountedChildren: Array<Record<string, unknown>> = [];
     const viewHostAttrs = new Map<string, string>();
     const viewHost = {
+      children: mountedChildren,
       get innerHTML() { return ''; },
       set innerHTML(_v: string) { mountedChildren.length = 0; },
       setAttribute(k: string, v: string) { viewHostAttrs.set(k, v); },
@@ -122,7 +123,22 @@ describe('0.1.19 UX Adoption Multi-Layer Integration', () => {
       documentElement: docEl,
       querySelector: () => null,
       getElementById: () => null,
-      createElement: (tag: string) => ({ tagName: tag.toUpperCase(), setAttribute() {}, appendChild(c: unknown) { return c; }, addEventListener() {}, loadMedia: async () => {}, stop() {} }),
+      createElement: (tag: string) => {
+        const el: Record<string, unknown> = {
+          tagName: tag.toUpperCase(),
+          setAttribute() {},
+          hasAttribute: () => false,
+          remove: () => {
+            const idx = mountedChildren.indexOf(el);
+            if (idx >= 0) mountedChildren.splice(idx, 1);
+          },
+          appendChild(c: unknown) { return c; },
+          addEventListener() {},
+          loadMedia: async () => {},
+          stop() {},
+        };
+        return el;
+      },
       addEventListener(type: string, fn: EventListener) { const s = docListeners.get(type) ?? new Set<EventListener>(); s.add(fn); docListeners.set(type, s); },
       removeEventListener(type: string, fn: EventListener) { docListeners.get(type)?.delete(fn); },
     };

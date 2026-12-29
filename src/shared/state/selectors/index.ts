@@ -1,4 +1,4 @@
-import type { ProfileRecord } from '@openwebclient/backend-contract';
+import type { ProfileRecord } from '@openwebclient/data-types';
 import type { ReactiveStore } from '@openwebclient/core';
 import type { PlaybackEngine } from '@openwebclient/media-core';
 import { selectDeviceContext as selectBaseDeviceContext, type DeviceStateLike } from '@openwebclient/platform';

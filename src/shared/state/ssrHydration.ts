@@ -1,4 +1,4 @@
-import type { HomeFeedResult, MediaItem } from '@openwebclient/backend-contract';
+import type { HomeFeedResult, MediaItem } from '@openwebclient/data-types';
 import type { ReactiveStore } from '@openwebclient/core';
 import type { ComposerState, LibraryRecord, TargetConfig } from '#types';
 import { isRecord } from '#utils';

@@ -1,3 +1,4 @@
+import { bindWatchlistPersistence } from '@openwebclient/app-kit/views';
 import { createAppAnalyticsPlugin, createPluginRegistry, type EventBus, type TelemetryEnvelope } from '@openwebclient/core';
 import * as media from '@openwebclient/media-core';
 import type { DeviceContext } from '@openwebclient/platform';
@@ -20,6 +21,7 @@ export const initStoreAndPlugins = ({ targetConfig, backend, deviceContext, even
   if (!targetConfig || !backend || !deviceContext || !eventBus) throw new TypeError('options required');
 
   const services = createMediaServices({ targetConfig, backend, deviceContext, eventBus, telemetrySinks });
+  bindWatchlistPersistence(services.store);
   const pluginRegistry = createPluginRegistry({ eventBus, store: services.store });
   const track = (name: string, p: unknown): void => {
     services.telemetry.track(name, { ...(isRecord(p) ? p : {}), backendId: backend.id });

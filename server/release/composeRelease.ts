@@ -79,7 +79,7 @@ export const composeTargetRelease = async (options: ComposeTargetReleaseOptions 
   await fs.writeFile(path.join(outDir, 'index.html'), html, 'utf8');
   await fs.writeFile(path.join(outDir, 'openclient-config.js'), renderOpenClientConfigScript({}), 'utf8');
 
-  const artworkSourceDir = path.join(repoRoot, 'public', 'artwork');
+  const artworkSourceDir = path.join(repoRoot, 'node_modules', '@openwebclient', 'backend-mock', 'assets', 'artwork');
   let artworkCopied = false;
   try {
     await fs.access(artworkSourceDir);
@@ -91,10 +91,6 @@ export const composeTargetRelease = async (options: ComposeTargetReleaseOptions 
 
   const shakaCandidates = [
     path.join(repoRoot, 'node_modules', 'shaka-player', 'dist', 'shaka-player.compiled.js'),
-    path.join(
-      repoRoot, 'node_modules', '@openwebclient', 'media-shaka', 'node_modules',
-      'shaka-player', 'dist', 'shaka-player.compiled.js',
-    ),
   ];
   let shakaCopied = false;
   for (const candidate of shakaCandidates) {

@@ -30,6 +30,7 @@ import { renderPlansView } from '../routes/plans/index.ts';
 import { renderPlayerView } from '../routes/player/index.ts';
 import { renderProfileCustomizeView } from '../routes/profile-customize/index.ts';
 import { renderProfilesView } from '../routes/profiles/index.ts';
+import { renderReaderView } from '../routes/reader/index.ts';
 import { renderSearchView } from '../routes/search/index.ts';
 import { renderServersView } from '../routes/servers/index.ts';
 import { renderSessionExpiredView } from '../routes/session-expired/index.ts';
@@ -55,7 +56,7 @@ export const VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) 
   search: renderSearchView, calendar: renderCalendarView, lists: renderListsView, watchlist: renderWatchlistView,
   history: renderHistoryView, community: renderCommunityView, syncplay: renderSyncplayView, music: renderMusicView,
   photos: renderPhotosView, downloads: renderDownloadsView, cast: renderCastView, profiles: renderProfilesView,
-  'profile-customize': renderProfileCustomizeView, servers: renderServersView, plans: renderPlansView,
+  'profile-customize': renderProfileCustomizeView, reader: renderReaderView, servers: renderServersView, plans: renderPlansView,
   settings: renderSettingsView, admin: renderAdminView, wizard: renderWizardView, metadata: renderMetadataView,
   auth: renderAuthView, migration: renderMigrationView, 'soft-register': renderSoftRegisterView,
   tos: renderTosView, 'force-update': renderForceUpdateView, 'session-expired': renderSessionExpiredView,

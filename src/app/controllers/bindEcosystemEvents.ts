@@ -1,4 +1,5 @@
-import { DEFAULT_LIVE_CHANNELS, type ProfileRecord } from '@openwebclient/backend-contract';
+import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-mock';
+import type { ProfileRecord } from '@openwebclient/data-types';
 import { selectLiveTvFromStore } from '#selectors';
 import type { ComposerApp } from '#types';
 import { isRecord, readOptString } from '#utils';

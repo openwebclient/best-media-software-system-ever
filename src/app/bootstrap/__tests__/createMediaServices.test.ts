@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createEventBus } from '@openwebclient/core';
 import { createDeviceContext } from '@openwebclient/platform';
 import { selectStoreState } from '#selectors';
@@ -31,7 +31,6 @@ describe('createMediaServices', () => {
 
     assert.ok(services.store);
     assert.ok(services.adBreakManager);
-    assert.ok(services.drm);
     assert.equal(services.telemetry.getContext()['backendId'], backend.id);
     assert.equal(selectStoreState(services.store).maturityUnlocked, false);
     assert.equal(typeof services.i18n.t('nav.home'), 'string');

@@ -1,18 +1,14 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import type { RouteState } from '@build-once-spa/client-router';
-import type { ProfileRecord } from '@openwebclient/backend-contract';
+import { mountSharedEl, renderSharedPanelHeader } from '@openwebclient/app-kit/views';
+import { resolveSeedArtworkFile } from '@openwebclient/backend-mock';
+import type { ProfileRecord } from '@openwebclient/data-types';
 import type { SbcComplianceGate } from '@openwebclient/ui-account';
 import type { CarouselCardItem } from '@openwebclient/ui-catalog';
 import type { EndSlateItem } from '@openwebclient/ui-player-chrome';
-import type { ComposerApp, ComposerState } from '#types';
+import { SBC_TAGS } from '@openwebclient/ui-tokens/tags';
+import type { ComposerApp, ComposerState, PlayerMountContext } from '#types';
 import { isRecord, pickStrings, readOptString } from '#utils';
-import type { PlayerMountContext } from '#types';
-
-const SEED_ART: Readonly<Record<string, string>> = {
-  'feature-001': 'sintel', 'series-002': 'fleischer', 'music-003': 'concert', 'doc-004': 'boxing', 'doc-005': 'boxing',
-  'combat-006': 'arena', 'scifi-001': 'scifi', 'scifi-007': 'cyberpunk', 'scifi-008': 'cosmos', 'anime-009': 'clockwork', 'anime-010': 'forest', 'doc-011': 'cosmos',
-};
-const ART_SLUGS = new Set([...Object.values(SEED_ART), 'noir', 'nature']);
 
 /** Shared rendering context passed to each route view renderer. */
 export interface ViewRendererContext {
@@ -29,19 +25,13 @@ export const mountEl = <K extends keyof HTMLElementTagNameMap>(
   viewHost: HTMLElement,
   tag: K,
   init?: ((el: HTMLElementTagNameMap[K]) => void) | Partial<HTMLElementTagNameMap[K]>,
-): HTMLElementTagNameMap[K] => {
-  const el = document.createElement(tag);
-  if (typeof init === 'function') init(el);
-  else if (init) Object.assign(el, init);
-  viewHost.appendChild(el);
-  return el;
-};
+): HTMLElementTagNameMap[K] => mountSharedEl<HTMLElementTagNameMap[K]>(viewHost, tag, init);
 
 /** Resolves studio-grade raster artwork for built-in seed catalog items while preserving live server URLs. */
 export const resolveCatalogArtworkUrl = (id: string, rawUrl: unknown, artSlug?: unknown): string | undefined => {
   if (typeof rawUrl === 'string' && /^https?:\/\//i.test(rawUrl)) return rawUrl;
-  const slug = (typeof artSlug === 'string' && ART_SLUGS.has(artSlug) ? artSlug : null) ?? SEED_ART[id] ?? null;
-  if (slug) return typeof window !== 'undefined' ? resolveStaticAssetUrl(`artwork/${slug}.jpg`) : `./artwork/${slug}.jpg`;
+  const file = resolveSeedArtworkFile(id, artSlug);
+  if (file) return typeof window !== 'undefined' ? resolveStaticAssetUrl(file) : `./${file}`;
   return typeof rawUrl === 'string' ? rawUrl : undefined;
 };
 
@@ -53,25 +43,24 @@ export const enrichCarouselCardArtwork = (item: CarouselCardItem): CarouselCardI
 };
 
 /** Appends a Workbench-parity `.bmsse-panel-header` (`<h1>` + `<p>`) to a view container. */
-export const renderPanelHeader = (host: HTMLElement, title: string, subtitle: string): HTMLElement => {
-  return mountEl(host, 'div', { className: 'bmsse-panel-header', innerHTML: `<h1>${title}</h1><p>${subtitle}</p>` });
-};
+export const renderPanelHeader = (host: HTMLElement, title: string, subtitle: string): HTMLElement =>
+  renderSharedPanelHeader(host, title, subtitle, 'bmsse-panel-header');
 
 /** Renders a titled carousel view or a friendly `.bmsse-empty-card` callout alongside a hidden carousel. */
 export const renderListOrEmpty = (viewHost: HTMLElement, title: string, subtitle: string, emptyHtml: string, items: CarouselCardItem[]): void => {
   renderPanelHeader(viewHost, title, subtitle);
   if (items.length === 0) mountEl(viewHost, 'div', { className: 'bmsse-empty-card', innerHTML: emptyHtml });
-  mountEl(viewHost, 'sbc-carousel', { titleText: `${title} (${items.length})`, items, ...(items.length === 0 ? { hidden: true } : {}) });
+  mountEl(viewHost, SBC_TAGS.CAROUSEL, { titleText: `${title} (${items.length})`, items, ...(items.length === 0 ? { hidden: true } : {}) });
 };
 
 /** Mounts an `<sbc-compliance-gate>` element with the supplied gate configuration. */
-export const mountGate = (h: HTMLElement, config: SbcComplianceGate['config']): void => { mountEl(h, 'sbc-compliance-gate', { config }); };
+export const mountGate = (h: HTMLElement, config: SbcComplianceGate['config']): void => { mountEl(h, SBC_TAGS.COMPLIANCE_GATE, { config }); };
 
 /** Mounts an `<sbc-account-migration>` element in `migrate` or `soft-register` mode. */
-export const mountAcc = (h: HTMLElement, mode: 'migrate' | 'soft-register'): void => { mountEl(h, 'sbc-account-migration', { mode }); };
+export const mountAcc = (h: HTMLElement, mode: 'migrate' | 'soft-register'): void => { mountEl(h, SBC_TAGS.ACCOUNT_MIGRATION, { mode }); };
 
 /** Mounts a mode-attributed auth or onboarding element. */
-export const mountMode = (h: HTMLElement, tag: 'sbc-auth-gate' | 'sbc-onboarding-splash', mode: string): void => {
+export const mountMode = (h: HTMLElement, tag: typeof SBC_TAGS.AUTH_GATE | typeof SBC_TAGS.ONBOARDING_SPLASH, mode: string): void => {
   mountEl(h, tag, (e) => e.setAttribute('mode', mode));
 };
 

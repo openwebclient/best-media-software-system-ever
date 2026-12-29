@@ -1,5 +1,5 @@
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
-import { createInMemoryBackendAdapter } from '@openwebclient/backend-contract';
+import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createStreamingOttBackendAdapter } from '@openwebclient/backend-ott';
 import { runA11yAudit } from '@openwebclient/core';
 import { applyDeviceTargetPresentation, applyTheme, DEFAULT_THEME_ID } from '@openwebclient/ui-tokens';

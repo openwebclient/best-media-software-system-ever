@@ -6,6 +6,7 @@ import {
   type DevToolsLayoutControl,
 } from '@openwebclient/ui-chrome';
 import type { SbcSideNav } from '@openwebclient/ui-kit';
+import { SBC_TAGS } from '@openwebclient/ui-tokens/tags';
 import * as uiTokens from '@openwebclient/ui-tokens';
 import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
 import type { ComposerApp, ComposerState, DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from '#types';
@@ -53,7 +54,7 @@ export const repositionHomeTourSlot = (view: string, viewHost: HTMLElement, tour
 
   tourSlot.hidden = view !== 'home';
   if (view === 'home' && typeof viewHost.insertBefore === 'function') {
-    const hero = viewHost.querySelector?.('sbc-hero');
+    const hero = viewHost.querySelector?.(SBC_TAGS.HERO);
     if (hero?.nextSibling) viewHost.insertBefore(tourSlot, hero.nextSibling);
     else viewHost.appendChild(tourSlot);
   }
