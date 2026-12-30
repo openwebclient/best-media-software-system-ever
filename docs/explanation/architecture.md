@@ -83,3 +83,13 @@ flowchart TD
 
 - **`composeRelease.ts`:** Bundles the browser entry with `@build-once-spa/vite`, stamps `version.json` via `@build-once-spa/deploy-cli`, emits an offline CacheStorage Service Worker (`sw.js`), and generates OEM packaging metadata (`oemManifests.ts` -> Tizen `config.xml` for `.wgt`, webOS `appinfo.json` for `.ipk`) for packaged TV targets.
 - **`infra/createMediaHostingStack.mjs`:** Instantiates `BuildOnceSpaConstruct` from `@build-once-spa/cdk-spa-preview` to provision private S3 + CloudFront OAC + preview access gating + canary cache variance without duplicating CDK logic.
+
+---
+
+## CS, Algorithmic & Systems-Design Foundations
+
+`best-media-software-system-ever` enforces quantitative runtime budgets and backpressure invariants at the composition layer:
+
+- **TV Gzip Bundle Budget Invariants (`tests/integration/tvPerformanceBudget.integration.test.ts`):** Enforces hard constant-factor ceilings in CI (`<= 38 KB` gzipped TV shell, `<= 45 KB` gzipped `dist-lib` browser bundle) so Smart TV cold-start parse and compile latency stays bounded.
+- **Additive Catalog Load-Test Clones (`src/routes/browse/__tests__/browseView.test.ts`):** Scales mock and live catalog rails deterministically with exact clone counts to stress-test sliding-window virtualization and filter latency under realistic `N`.
+- **Live-Chat Backpressure (`#136`):** Planned bounded ring-buffer and token-bucket ingestion strategy for high-velocity live-event chat streams so bursty WebSocket frames degrade gracefully without starving UI main-thread frames.
