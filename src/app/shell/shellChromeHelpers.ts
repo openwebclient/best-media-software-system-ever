@@ -11,6 +11,17 @@ import * as uiTokens from '@openwebclient/ui-tokens';
 import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
 import type { ComposerApp, ComposerState, DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from '#types';
 
+/** Updates the document's radiant sun-crest SVG `<link rel="icon">` stop colors to match the active theme. */
+export const syncThemeFavicon = (
+  p: { readonly primary: string; readonly primaryHover?: string },
+  doc: { querySelector?(s: string): { href?: string } | null } | null = null,
+): string | null => {
+  const l = doc?.querySelector?.('link[rel="icon"]'), h = l?.href;
+  if (!h?.includes('svg') || !l) return null;
+  let i = 0;
+  return (l.href = h.replace(/%23[0-9a-f]+/gi, () => (i++ ? p.primary : p.primaryHover || p.primary).replace('#', '%23')));
+};
+
 const isComposerMode = (
   opt: { readonly id: string; readonly label: string },
 ): opt is { readonly id: DisplayLayoutMode | 'auto'; readonly label: string } => opt.id !== 'mobile-landscape';
@@ -22,8 +33,7 @@ export const COMPOSER_LAYOUT_MODES: ReadonlyArray<{ readonly id: DisplayLayoutMo
 
 /** Projects resolved Display Matrix layout chrome and dogfood container bounds onto shell & nav. */
 export const syncShellDisplayLayout = (shellEl: HTMLElement, navEl: SbcSideNav | null, l: ResolvedDisplayLayout): void => {
-  const el = shellEl.style ? shellEl : { style: { maxWidth: '', marginInline: '', removeProperty() {} }, setAttribute() {}, removeAttribute() {} };
-  syncUiKitShellDisplayLayout(el, navEl, { ...l, containerWidth: l.width });
+  if (shellEl.style) syncUiKitShellDisplayLayout(shellEl, navEl, { ...l, containerWidth: l.width });
 };
 
 /** Builds the `DevToolsLayoutControl` snapshot from the active Display Matrix controller. */
@@ -45,7 +55,7 @@ export const applyComposerDisplayTheme = (docEl: HTMLElement | null, mode: 'dark
   docEl?.setAttribute?.('data-theme', mode);
   if (docEl?.style) docEl.style.colorScheme = mode;
   if (persist) uiTokens.applyDisplayTheme(mode, uiTokens.DEFAULT_DISPLAY_THEME_STORAGE_KEY);
-  uiTokens.applyTheme(uiTokens.getActiveTheme().id, undefined, docEl);
+  syncThemeFavicon(uiTokens.applyTheme(uiTokens.getActiveTheme().id, undefined, docEl).palette, docEl?.ownerDocument ?? null);
 };
 
 /** Places `#bmsse-tour-slot` directly after `<sbc-hero>` on Home and hides it on all sub-views. */
@@ -54,9 +64,7 @@ export const repositionHomeTourSlot = (view: string, viewHost: HTMLElement, tour
 
   tourSlot.hidden = view !== 'home';
   if (view === 'home' && typeof viewHost.insertBefore === 'function') {
-    const hero = viewHost.querySelector?.(SBC_TAGS.HERO);
-    if (hero?.nextSibling) viewHost.insertBefore(tourSlot, hero.nextSibling);
-    else viewHost.appendChild(tourSlot);
+    viewHost.insertBefore(tourSlot, viewHost.querySelector?.(SBC_TAGS.HERO)?.nextSibling ?? null);
   }
 };
 
@@ -66,11 +74,9 @@ export const handleNavUtilityAction = (
   deps: { docEl: HTMLElement | null; layoutInspectorEl: { open: boolean } | null; devTools: { isOpen(): boolean; close(): void; toggle(): void }; tourEl: { completeStep?(id: string): void } | null; renderView: () => void },
 ): void => {
   handleShellNavUtilityAction(action, {
+    ...deps,
     toggleTheme: () => applyComposerDisplayTheme(deps.docEl, readThemeMode(deps.docEl) === 'light' ? 'dark' : 'light', true),
-    layoutInspectorEl: deps.layoutInspectorEl,
-    devTools: deps.devTools,
     onInspectorOpen: () => deps.tourEl?.completeStep?.('inspector'),
-    renderView: deps.renderView,
   });
 };
 

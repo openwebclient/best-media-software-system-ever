@@ -92,16 +92,17 @@ export const mountMediaSurfaceChrome = (
 /** Queries all strongly-typed custom elements and shell slots within `rootContainer`. */
 export const queryComposerShellRefs = (rootContainer: HTMLElement): ComposerShellRefs => {
   const q = <T extends Element>(sel: string): T | null => rootContainer.querySelector<T>(sel);
+  const b = <T extends Element>(id: string): T | null => q<T>(`#bmsse-${id}`);
   return {
     docEl: rootContainer.ownerDocument?.documentElement ?? null,
     shellEl: q<HTMLElement>('.bmsse-shell') ?? rootContainer,
-    navEl: q<SbcSideNav>('#bmsse-nav'), mainEl: q<HTMLElement>('#bmsse-main'),
-    notifsEl: q<SbcNotificationCenter>('#bmsse-notifs'),
-    viewHost: q<HTMLElement>('#openclient-view-host') ?? q<HTMLElement>('#bmsse-view') ?? rootContainer,
-    audioBar: q<SbcAudioMiniPlayer>('#bmsse-audio-bar'), diagEl: q('#diagnostics'),
-    layoutInspectorEl: q<SbcLayoutInspector>('#bmsse-layout-inspector'), tourSlot: q<HTMLElement>('#bmsse-tour-slot'),
-    tourEl: q<SbcGuidedTour>('#bmsse-guided-tour'), personaEl: q<SbcPersonaLens>('#bmsse-persona-lens'),
-    overlayEl: q<SbcDevToolsOverlay>('#bmsse-devtools'),
+    navEl: b<SbcSideNav>('nav'), mainEl: b<HTMLElement>('main'),
+    notifsEl: b<SbcNotificationCenter>('notifs'),
+    viewHost: q<HTMLElement>('#openclient-view-host') ?? b<HTMLElement>('view') ?? rootContainer,
+    audioBar: b<SbcAudioMiniPlayer>('audio-bar'), diagEl: q('#diagnostics'),
+    layoutInspectorEl: b<SbcLayoutInspector>('layout-inspector'), tourSlot: b<HTMLElement>('tour-slot'),
+    tourEl: b<SbcGuidedTour>('guided-tour'), personaEl: b<SbcPersonaLens>('persona-lens'),
+    overlayEl: b<SbcDevToolsOverlay>('devtools'),
   };
 };
 

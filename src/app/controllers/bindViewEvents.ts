@@ -43,8 +43,8 @@ export const bindViewEvents = (
     else if (action === 'download') { await queueOffline(item); renderView(); }
   });
 
-  on<{ item?: { id?: string; episodes?: MediaEpisode[] }; episode?: MediaEpisode }>('sbc-select-episode', async (d) => {
-    if (d?.episode?.id) await app.playEpisode(d.item, d.episode);
+  on<{ item?: { id?: string; episodes?: MediaEpisode[] }; episode?: MediaEpisode }>('sbc-select-episode', (d) => {
+    if (d?.episode?.id) void app.playEpisode(d.item, d.episode);
   });
 
   on<{ command?: string; positionSec?: number; subtitleTrack?: string; audioTrack?: string; rate?: number }>('sbc-player-action', async (d) => {

@@ -16,16 +16,13 @@ export type {
 } from "#types";
 
 const toRow = (mode: DisplayLayoutMode): DisplayMatrixRow => {
-  const r = SBC_MATRIX[mode];
-  const sideNavLayout = r.navChrome === 'collapsed-rail' ? 'rail' : r.navChrome === 'top-bar-drawer' ? 'drawer' : r.navChrome;
-  return { mode, navChrome: r.navChrome, sideNavLayout, gridColumns: r.gridColumns, density: r.density, minHitTargetPx: r.minHitTargetPx };
+  const { navChrome, gridColumns, density, minHitTargetPx } = SBC_MATRIX[mode];
+  return { mode, navChrome, sideNavLayout: navChrome === 'collapsed-rail' ? 'rail' : navChrome === 'top-bar-drawer' ? 'drawer' : navChrome, gridColumns, density, minHitTargetPx };
 };
-
-const LAYOUT_MODES: readonly DisplayLayoutMode[] = ['tv-10ft', 'tv-compact', 'mobile-compact', 'tablet-split', 'desktop-standard', 'desktop-wide'];
 
 /** Canonical `DeviceContext x ContainerDimensions` display matrix governing layout, chrome, and density. */
 export const DISPLAY_LAYOUT_MATRIX: Readonly<Record<DisplayLayoutMode, DisplayMatrixRow>> = Object.freeze(
-  Object.fromEntries(LAYOUT_MODES.map((m) => [m, toRow(m)])) as Record<DisplayLayoutMode, DisplayMatrixRow>,
+  Object.fromEntries(Object.keys(SBC_MATRIX).filter((m): m is DisplayLayoutMode => m !== 'mobile-landscape').map((m) => [m, toRow(m)])) as Record<DisplayLayoutMode, DisplayMatrixRow>,
 );
 
 const normDev = (d: DisplayDeviceInput): DisplayDeviceInput => (d.formFactor === 'tv' ? { ...d, clientClass: 'smart-tv' } : d);

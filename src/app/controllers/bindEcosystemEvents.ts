@@ -97,7 +97,7 @@ export const bindEcosystemEvents = (app: ComposerApp, rootContainer: EventTarget
     else if (d.action === 'command' && d.command) { await app.cast.sendCommand(d.command); tr('cast:command', d); }
   }, true);
 
-  on<{ action?: string }>('sbc-admin-action', async (d) => { if (d.action === 'refresh-library') await runLibraryScanFeedback(app, runFb, tr, notify, 'sbc-admin-dashboard', 'button[data-action="refresh-library"]'); }, false);
+  on<{ action?: string }>('sbc-admin-action', (d) => { if (d.action === 'refresh-library') void runLibraryScanFeedback(app, runFb, tr, notify, 'sbc-admin-dashboard', 'button[data-action="refresh-library"]'); }, false);
 
   on<{ action?: string; profileId?: string; profile?: ProfileRecord }>('sbc-profile-manage', async ({ action, profileId, profile }) => {
     if (action === 'select' && profileId) await app.selectProfile(profileId);
@@ -106,7 +106,7 @@ export const bindEcosystemEvents = (app: ComposerApp, rootContainer: EventTarget
   }, true);
 
   on<{ pin?: string }>('sbc-pin-verify', (d) => { app.verifyMaturityPin(d.pin ?? ''); }, true);
-  on<{ mode?: string; email?: string; password?: string; code?: string }>('sbc-auth-submit', async (d) => { await app.submitAuth(d); }, true);
+  on<{ mode?: string; email?: string; password?: string; code?: string }>('sbc-auth-submit', (d) => { void app.submitAuth(d); }, true);
   on<{ planId?: string }>('sbc-plan-select', (d) => { if (d.planId) app.selectPlan(d.planId); }, true);
   on<{ action?: string }>('sbc-compliance-action', (d) => {
     tr('compliance:action', d);

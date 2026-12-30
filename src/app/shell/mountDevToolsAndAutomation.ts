@@ -44,7 +44,6 @@ export const mountDevToolsAndAutomation = (
 
   const overlay = opts.overlayEl ?? rootContainer.ownerDocument?.createElement?.('sbc-devtools-overlay');
   if (overlay && !opts.overlayEl) rootContainer.appendChild(overlay);
-  const toOpts = (xs: ReadonlyArray<{ id: string; label: string }>) => xs.map(({ id, label }) => ({ id, label }));
 
   const sync = (): void => {
     const route = app.router.getCurrent();
@@ -54,9 +53,9 @@ export const mountDevToolsAndAutomation = (
     const cap = opts.getCapabilitySummary?.(), lc = opts.getLayoutControl?.();
     overlay.snapshot = {
       targetId: app.deviceContext.targetId,
-      ...(opts.onSelectTarget ? { targetOptions: toOpts(tok.DEVICE_TARGET_OPTIONS) } : {}),
+      ...(opts.onSelectTarget ? { targetOptions: tok.DEVICE_TARGET_OPTIONS } : {}),
       themeId: tok.getActiveTheme().id,
-      ...(opts.onSelectTheme ? { themeOptions: toOpts(tok.listThemePresets()) } : {}),
+      ...(opts.onSelectTheme ? { themeOptions: tok.listThemePresets().map(({ id, label }) => ({ id, label })) } : {}),
       backendId: app.backend.id, backendFlavor: app.backend.flavor ?? 'jellyfin',
       ...(opts.onSelectBackend ? { backendOptions: BACKEND_OPTIONS } : {}),
       ...(cap !== undefined ? { capabilitySummary: cap } : {}),
