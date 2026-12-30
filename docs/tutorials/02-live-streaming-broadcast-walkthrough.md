@@ -1,6 +1,6 @@
 <div align="center">
 
-# Live Streaming (Twitch-Style Broadcast, Low-Latency Playback & Live Chat) Walkthrough
+# Live Streaming (Low-Latency Live Broadcast, Playback & Real-Time Chat) Walkthrough
 
 **Step-by-step guide to broadcasting from OBS Studio into OpenClient Media across Desktop, Mobile, LG webOS, Samsung Tizen, Xbox, and PlayStation — from a `$0/mo` self-hosted MediaMTX container to global AWS IVS scale**
 
@@ -8,7 +8,7 @@
 [![Latency: 2–4s LL-HLS](https://img.shields.io/badge/Latency-2--4s%20LL--HLS%20%7C%20%3C500ms%20WHEP-22c55e.svg)](#architecture-overview)
 [![AWS IVS Cloud Scale](https://img.shields.io/badge/Cloud%20Scale-Amazon%20IVS%20%2B%20KMS%20ES256-f59e0b.svg)](#part-2-scaling-to-10000-concurrent-viewers-amazon-ivs--openclient-security-plane)
 
-**Jump to:** &nbsp; [**← Repo Home**](../../README.md) &nbsp;·&nbsp; [**🏗️ Architecture & Cost →**](#architecture-overview) &nbsp;·&nbsp; [**🎥 Go Live in 5 Min (OBS + MediaMTX) →**](#part-1-go-live-in-5-minutes-self-hosted-0mo-with-obs--mediamtx) &nbsp;·&nbsp; [**☁️ Global Scale (Amazon IVS) →**](#part-2-scaling-to-10000-concurrent-viewers-amazon-ivs--openclient-security-plane) &nbsp;·&nbsp; [**💬 Real-Time Live Chat & Presence →**](#part-3-adding-twitch-style-live-chat--viewer-presence) &nbsp;·&nbsp; [**📋 Configuration & Data Contracts →**](#configuration--data-contracts-rfc-001-section-1010) &nbsp;·&nbsp; [**📺 Multi-Target TV Playback →**](#part-4-watching-your-live-stream-on-desktop-mobile--smart-tvs)
+**Jump to:** &nbsp; [**← Repo Home**](../../README.md) &nbsp;·&nbsp; [**🏗️ Architecture & Cost →**](#architecture-overview) &nbsp;·&nbsp; [**🎥 Go Live in 5 Min (OBS + MediaMTX) →**](#part-1-go-live-in-5-minutes-self-hosted-0mo-with-obs--mediamtx) &nbsp;·&nbsp; [**☁️ Global Scale (Amazon IVS) →**](#part-2-scaling-to-10000-concurrent-viewers-amazon-ivs--openclient-security-plane) &nbsp;·&nbsp; [**💬 Real-Time Live Chat & Presence →**](#part-3-adding-low-latency-live-chat--viewer-presence) &nbsp;·&nbsp; [**📋 Configuration & Data Contracts →**](#configuration--data-contracts-rfc-001-section-1010) &nbsp;·&nbsp; [**📺 Multi-Target TV Playback →**](#part-4-watching-your-live-stream-on-desktop-mobile--smart-tvs)
 
 </div>
 
@@ -19,7 +19,7 @@
 
 ## Architecture Overview
 
-OpenClient Media already ships live HLS playback (`ShakaPlaybackEngine` + `<sbc-video-player>`), live channel switching (`<sbc-live-tv-guide>`), and `sbc-live-ended` auto-exit. Turning that into a Twitch-style live creator platform only adds **ingest**, **low-latency fan-out**, and a **WebSocket chat/presence layer**:
+OpenClient Media already ships live HLS playback (`ShakaPlaybackEngine` + `<sbc-video-player>`), live channel switching (`<sbc-live-tv-guide>`), and `sbc-live-ended` auto-exit. Turning that into a low-latency live broadcast & real-time chat platform only adds **ingest**, **low-latency fan-out**, and a **WebSocket chat/presence layer**:
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ flowchart LR
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Option A: Self-Hosted MediaMTX (Docker / `t4g.small`)** | `2–4s` (LL-HLS) / `< 0.5s` (WHEP) | `$0` (home LAN) – `$15/mo` (single VPS) | `$60–$140/mo` (bandwidth-bound; needs CDN/origin shield) | `2–4 eng-hrs/mo` | Unsuitable for sudden 10k+ viewer spikes without adding CloudFront origin shield or multi-region relays |
 | **Option B: Managed Amazon IVS Low-Latency** | `2–3s` global | `~$260/mo` (`100 hrs` HD ingest + `5,000 viewer-hrs`) | `~$3,200–$8,500/mo` (usage-metered global edge) | `< 1 eng-hr/mo` | Overkill for hobby/small-community streams (`< 100` viewers) where a `$10/mo` MediaMTX server suffices |
-| **Status Quo: Hosting on Twitch / YouTube Embedded Iframes** | `3–6s` | `$0` direct (50% sub revenue split + forced platform ads) | `$0` direct (zero UI/brand/data ownership; blocked on Smart TVs) | `0 eng-hrs/mo` | Fails when you need white-label Smart TV apps (Tizen/webOS), private/HIPAA/enterprise streams, or custom monetization |
+| **Industry Comparison (Status Quo): Third-Party Live Platforms (e.g., Twitch / YouTube Embedded Iframes)** | `3–6s` | `$0` direct (50% sub revenue split + forced platform ads) | `$0` direct (zero UI/brand/data ownership; blocked on Smart TVs) | `0 eng-hrs/mo` | Fails when you need white-label Smart TV apps (Tizen/webOS), private/HIPAA/enterprise streams, or custom monetization |
 
 *Assumptions: 100 broadcast hours/month at 1080p60 (`6 Mbps`), average 1 hr watch session per viewer, blended infra pricing in `us-east-1` (`Est. Pending Benchmark` for custom multi-region CDN relays).*
 
@@ -103,7 +103,7 @@ When moving from a single-server stream to global low-latency broadcasts with pr
 
 ---
 
-## Part 3: Adding Twitch-Style Live Chat & Viewer Presence
+## Part 3: Adding Low-Latency Live Chat & Viewer Presence
 
 Implemented in [`src/live/`](../../src/live/index.ts) (exported from the package root and kept under the `38 KB` gzipped Smart TV shell budget):
 
@@ -194,7 +194,7 @@ Implemented in [`src/live/`](../../src/live/index.ts) (exported from the package
 
 ### Where to Go Next
 
-You now have everything required to go live from OBS Studio into OpenClient Media today and scale to Twitch-grade global streams with live chat.
+You now have everything required to go live from OBS Studio into OpenClient Media today and scale to low-latency global live broadcasts with real-time chat.
 
 - **← Previous:** [Target Device Installation Guide (LG webOS & Samsung Tizen)](../how-to/device-installation-guide.md)
 - **Next →** [Hosted Jellyfin Migration Guide](../how-to/jellyfin-local-to-hosted-migration.md)

@@ -29,6 +29,7 @@
 <summary><b>Table of Contents</b></summary>
 
 - [Problems Solved](#problems-solved)
+- [Clean-Core Open Media System, 3-Tier Compatibility & Distribution Posture](#clean-core-open-media-system-3-tier-compatibility--distribution-posture)
 - [Interactive Highlights & 6-Role ROI Summary](#interactive-highlights--6-role-roi-summary)
 - [Architecture Overview](#architecture-overview)
 - [Prerequisites](#prerequisites)
@@ -53,6 +54,21 @@ Shipping one streaming client across browsers, Smart TVs, and game consoles typi
 - **Backend lock-in:** Hardcoding API calls blocks switching between commercial SVOD/OTT backends and self-hosted Jellyfin servers. Injecting a `MediaBackendContract` into `createMediaApp()` adapts navigation, auth flows, playback negotiation, Live TV DVR, SyncPlay, Cast, Music/Books/Photos players, Multi-Server Switcher, Metadata Editor, Setup Wizard, and the 8-tab Server Admin Console dynamically from `backend.capabilities`.
 - **Re-implemented deployment & CI infrastructure:** Every runtime base-path, subpath deep-link, AWS CloudFront + S3 OAC stack, `version.json` stamp, and live smoke gate delegates directly to `build-once-spa-platform`.
 - **Missing production playback lifecycle:** The composer wires 7 self-registering EventBus plugins—including concurrent-stream lease keep-alive (`createStreamKeepAlivePlugin`), real-time Jellyfin `/socket` push handling (`createJellyfinPushPlugin`), analytics, playback telemetry, and post-play `/end-slate` + `/live-countdown/:id` + live-end auto-exit transitions.
+
+---
+
+## Clean-Core Open Media System, 3-Tier Compatibility & Distribution Posture
+
+OpenClient Media is distributed under a **Generic Clean-Core Open Media System** architecture so static web builds and Smart TV packages (`tizen`, `webos`, `vidaa`, `playstation`, `xbox`) remain store-safe, self-hostable, and free of vendor lock-in:
+
+| Tier | Scope & Supported Sources | Distribution & Compliance Posture |
+| :--- | :--- | :--- |
+| **Tier 1 — Core In-Box (Store-Safe)** | Local media, generic HLS/DASH/MP4/M3U streams, public-domain / CC demo catalog, Jellyfin, PeerTube, Owncast, OvenMediaEngine, and Custom OpenClient OTT. | Bundled in-box with zero third-party trademarks, zero bundled scrapers, and zero embedded credentials. |
+| **Tier 2 — Opt-In Official Developer-API Adapters** | Separate/opt-in integrations using official public APIs or privacy-enhanced embeds with BYO/self-hosted OAuth credentials (`openclient-security-plane`). | Strictly opt-in; DRM (`@openwebclient/playback-drm`) and Ads (`@openwebclient/media-ads`) are wired as pluggable composition-root adapters. Operators remain responsible for configuring modules and content sources under applicable laws and provider terms. |
+| **Tier 3 — Remote HTTP/JSON Provider Protocol** | `@openwebclient/backend-contract` L0/L1 REST/JSON + WebSocket contract injected into `createMediaApp()`. | Keeps all 7 distributed web/TV/console clients 100% static, decoupled, and vendor-neutral. |
+
+> [!NOTE]
+> **Non-Affiliation / No-Hosted-Content Notice:** OpenClient Media (`best-media-software-system-ever`) is open-source media player software. It hosts no media content and is unaffiliated with any third-party streaming service.
 
 ---
 
