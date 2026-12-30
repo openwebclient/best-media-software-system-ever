@@ -23,19 +23,17 @@ import type {
   ThemeManager,
   createErrorManager,
 } from '@openwebclient/core';
-import type { TtsEngine } from '@openwebclient/device-profiles';
-import type { createAdBreakManager } from '@openwebclient/media-ads';
+import type { TtsEngine } from '@openwebclient/device-profiles/oem-hooks';
+import type { createAdBreakManager } from '@openwebclient/media-ads/adBreakManager';
 import type {
   PlaybackEngine,
   createAudioQueue,
   createCastController,
   createDownloadManager,
 } from '@openwebclient/media-core';
-import type { createSyncPlayController } from '@openwebclient/media-syncplay';
-import type {
-  DeviceContext,
-  InputManager,
-} from '@openwebclient/platform';
+import type { createSyncPlayController } from '@openwebclient/media-syncplay/syncPlayController';
+import type { DeviceContext } from '@openwebclient/platform/types';
+import type { InputManager } from '@openwebclient/platform/input';
 import type { IapBillingAdapter } from '@openwebclient/platform-billing';
 import type { ComposedBackendAdapter, ComposerState, TargetConfig } from './appState.ts';
 

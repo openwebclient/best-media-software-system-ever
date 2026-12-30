@@ -3,9 +3,10 @@ import { createClientRouter, type CreateClientRouterOptions, type RouteDefinitio
 import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
 import { assertMediaBackendContract } from '@openwebclient/backend-contract';
 import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
-import { createEventBus, type TelemetryEnvelope } from '@openwebclient/core';
-import type { DeviceLifecycleHooks, RuntimeGlobalLike } from '@openwebclient/platform';
-import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome';
+import { createEventBus } from '@openwebclient/core/eventBus';
+import type { TelemetryEnvelope } from '@openwebclient/core/types';
+import type { DeviceLifecycleHooks, RuntimeGlobalLike } from '@openwebclient/platform/types';
+import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome/chrome';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
 import { APP_ROUTE_METADATA } from './composerRoutes.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';

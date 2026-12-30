@@ -4,5 +4,3 @@ import { mountEl, toErrorScreenInfo, type ViewRendererContext } from '../../comp
 export const renderErrorView = ({ route, state, viewHost }: ViewRendererContext): void => {
   mountEl(viewHost, 'sbc-error-screen', { errorInfo: toErrorScreenInfo(state.activeError, route.path) });
 };
-
-export { toErrorScreenInfo };

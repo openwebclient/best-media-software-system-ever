@@ -35,13 +35,6 @@ export const resolveCatalogArtworkUrl = (id: string, rawUrl: unknown, artSlug?: 
   return typeof rawUrl === 'string' ? rawUrl : undefined;
 };
 
-/** Enriches a catalog card item with resolved studio key-art URLs when using built-in seed data. */
-export const enrichCarouselCardArtwork = (item: CarouselCardItem): CarouselCardItem => {
-  const artSlug: unknown = Reflect.get(item, 'artSlug');
-  const r = resolveCatalogArtworkUrl(String(item.id ?? ''), item.backdropUrl ?? item.posterUrl, artSlug);
-  return r ? { ...item, posterUrl: r, backdropUrl: r } : item;
-};
-
 /** Appends a Workbench-parity `.bmsse-panel-header` (`<h1>` + `<p>`) to a view container. */
 export const renderPanelHeader = (host: HTMLElement, title: string, subtitle: string): HTMLElement =>
   renderSharedPanelHeader(host, title, subtitle, 'bmsse-panel-header');
