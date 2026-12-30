@@ -114,3 +114,18 @@ export const probeJellyfinServer = async (
 
 /** Shared default browser `jellyfinConnectionStore` singleton. */
 export const jellyfinConnectionStore: JellyfinConnectionStore = createJellyfinConnectionStore();
+
+/** Ordered stepped connection & authentication lifecycle states for `/settings` and `/servers`. */
+export type JellyfinConnectionStep = 'Disconnected' | 'Probing' | 'Connected' | 'Authenticating' | 'Signed In';
+
+/** Canonical ordered sequence of Jellyfin connection steps. */
+export const JELLYFIN_CONNECTION_STEPS: ReadonlyArray<JellyfinConnectionStep> = Object.freeze([
+  'Disconnected', 'Probing', 'Connected', 'Authenticating', 'Signed In',
+]);
+
+/** Inline user-safe error codes surfaced in `/settings` and `/servers` connection forms. */
+export type JellyfinInlineErrorCode = 'ERR-NET-001' | 'ERR-AUTH-001';
+
+/** Derives the initial stepped connection status from a redacted Jellyfin connection summary. */
+export const resolveJellyfinConnectionStep = (s: RedactedJellyfinSummary): JellyfinConnectionStep =>
+  (!s.connected ? 'Disconnected' : s.userId || s.username ? 'Signed In' : 'Connected');

@@ -1,4 +1,4 @@
-import { jellyfinConnectionStore } from '../../shared/state/index.ts';
+import { jellyfinConnectionStore, resolveJellyfinConnectionStep } from '../../shared/state/index.ts';
 import { selectPlaybackState } from '#selectors';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 
@@ -6,8 +6,13 @@ import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../comp
 export const renderSettingsView = ({ app, state, viewHost }: ViewRendererContext): void => {
   renderPanelHeader(viewHost, 'Playback &amp; Device Settings', 'Language, captions &amp; DeviceContext.');
   const s = jellyfinConnectionStore.getRedactedSummary();
-  const btn = mountEl(viewHost, 'button', { className: 'jf-p jf-a', textContent: s.connected ? `Connected: ${s.serverName} · Manage` : 'Connect Jellyfin Server' });
+  const step = resolveJellyfinConnectionStep(s);
+  const btn = mountEl(viewHost, 'button', {
+    className: 'jf-p jf-a',
+    textContent: s.connected ? `${step}: ${s.serverName} · Manage` : `${step} · Connect Jellyfin Server`,
+  });
   btn.setAttribute?.('data-action', 'open-jellyfin-connect');
+  btn.setAttribute?.('data-connection-step', step);
 
   btn.addEventListener?.('click', () => {
     if (viewHost.querySelector?.('openclient-jellyfin-connect')) return;
