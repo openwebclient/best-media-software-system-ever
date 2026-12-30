@@ -83,4 +83,4 @@ Persists per-series audio language, primary/secondary subtitle tracks, `±ms` su
 
 - [← Repository Hub (`README.md`)](../../README.md)
 - [30-Second Self-Host & Drop-In ZIP Quickstart →](../tutorials/01-jellyfin-self-host-quickstart.md)
-- [Live Streaming (Twitch-Style) Walkthrough →](../tutorials/02-live-streaming-broadcast-walkthrough.md)
+- [Live Streaming (Low-Latency Live Broadcast & Real-Time Chat) Walkthrough →](../tutorials/02-live-streaming-broadcast-walkthrough.md)
