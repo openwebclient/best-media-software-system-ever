@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { VIEW_COMPONENT_GROUPS } from '@openwebclient/app-kit/routing';
 import {
   areComposerComponentsLoadedForView,
   ensureAudioMiniPlayerRegistered,
   ensureComposerComponentsForView,
-  resolveComponentGroupsForView,
 } from '../lazyComponentGroups.ts';
-import { APP_ROUTE_METADATA } from '../routeTable.ts';
+import { APP_ROUTE_METADATA } from '../composerRoutes.ts';
 
 function createMockRegistry() {
   const defs = new Map<string, CustomElementConstructor>();
@@ -21,13 +21,12 @@ describe('lazyComponentGroups', () => {
   it('maps every composer route view to its minimal domain component groups', () => {
     const uniqueViews = new Set(APP_ROUTE_METADATA.map((entry) => entry.view));
     for (const view of uniqueViews) {
-      const groups = resolveComponentGroupsForView(view);
+      const groups = VIEW_COMPONENT_GROUPS[view] ?? ['shell'];
       assert.ok(groups.includes('shell'), `Expected shell group for ${view}`);
     }
-    assert.deepEqual(resolveComponentGroupsForView('calendar'), ['shell', 'discovery']);
-    assert.deepEqual(resolveComponentGroupsForView('community'), ['shell', 'discovery']);
-    assert.deepEqual(resolveComponentGroupsForView('onboarding'), ['shell', 'account']);
-    assert.deepEqual(resolveComponentGroupsForView('unknown-view'), ['shell']);
+    assert.deepEqual(VIEW_COMPONENT_GROUPS['calendar'], ['shell', 'discovery']);
+    assert.deepEqual(VIEW_COMPONENT_GROUPS['community'], ['shell', 'discovery']);
+    assert.deepEqual(VIEW_COMPONENT_GROUPS['onboarding'], ['shell', 'account']);
   });
 
   it('registers route-scoped Custom Elements lazily and reports loaded status accurately', async () => {

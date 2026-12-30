@@ -1,6 +1,6 @@
 import type { ViewRendererContext } from '../components/index.ts';
 import { buildNavItems } from './navItems.ts';
-import { APP_ROUTE_METADATA, type ComposerRouteMeta, type ComposerViewId } from './routeTable.ts';
+import { APP_ROUTE_METADATA, type ComposerRouteMeta, type ComposerViewId } from './composerRoutes.ts';
 import { renderAdminView } from '../routes/admin/index.ts';
 import { renderAuthView } from '../routes/auth/index.ts';
 import { renderBrowseView } from '../routes/browse/index.ts';
@@ -43,13 +43,8 @@ import { renderWizardView } from '../routes/wizard/index.ts';
 
 export { APP_ROUTE_METADATA, buildNavItems, type ComposerRouteMeta, type ComposerViewId };
 
-/** Route entry binding a URL pattern directly to its view ID and zero-framework renderer function. */
-export interface ComposerRouteDefinition extends ComposerRouteMeta {
-  readonly render: (ctx: ViewRendererContext) => void;
-}
-
 /** Registry mapping router view identifiers to their zero-framework Custom Element renderers. */
-export const VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = Object.freeze({
+export const VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = {
   home: renderHomeView, browse: renderBrowseView, libraries: renderLibrariesView, library: renderLibraryView,
   details: renderDetailsView, player: renderPlayerView, 'open-media': renderOpenMediaView, comics: renderComicsView,
   'live-tv': renderLiveTvView, 'live-countdown': renderLiveCountdownView, 'end-slate': renderEndSlateView,
@@ -61,12 +56,7 @@ export const VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) 
   auth: renderAuthView, migration: renderMigrationView, 'soft-register': renderSoftRegisterView,
   tos: renderTosView, 'force-update': renderForceUpdateView, 'session-expired': renderSessionExpiredView,
   onboarding: renderOnboardingView, error: renderErrorView,
-});
+};
 
-/** Canonical route table mapping URL patterns 1:1 to zero-framework route view renderers. */
-export const APP_ROUTES: ReadonlyArray<ComposerRouteDefinition> = Object.freeze(
-  APP_ROUTE_METADATA.map((entry) => Object.freeze({
-    ...entry,
-    render: VIEW_RENDERERS[entry.view] ?? renderErrorView,
-  })),
-);
+export const APP_ROUTES: ReadonlyArray<ComposerRouteMeta & { readonly render: (ctx: ViewRendererContext) => void }> =
+  APP_ROUTE_METADATA.map((e) => ({ ...e, render: VIEW_RENDERERS[e.view] ?? renderErrorView }));

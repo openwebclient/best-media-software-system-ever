@@ -116,9 +116,10 @@
     "verify:ci": "npm run typecheck && npm run lint && npm run build:ci && npm run test:coverage:gate:run && npm run test:e2e:run"
   },
   "dependencies": {
-    "@build-once-spa/client-router": "^0.1.1",
+    "@build-once-spa/app-boot": "^0.2.0",
+    "@build-once-spa/client-router": "^0.3.0",
     "@build-once-spa/runtime-base-path": "^0.2.0",
-    "@openwebclient/app-kit": "^0.2.8",
+    "@openwebclient/app-kit": "^0.3.0",
     "@openwebclient/backend-contract": "0.1.16",
     "@openwebclient/backend-jellyfin": "^0.1.13",
     "@openwebclient/backend-mock": "^0.1.3",
@@ -135,7 +136,7 @@
     "@openwebclient/primitives": "^0.1.2",
     "@openwebclient/ui-account": "^0.1.2",
     "@openwebclient/ui-catalog": "^0.1.24",
-    "@openwebclient/ui-chrome": "^0.1.7",
+    "@openwebclient/ui-chrome": "^0.2.0",
     "@openwebclient/ui-kit": "^0.1.28",
     "@openwebclient/ui-player": "^0.1.29",
     "@openwebclient/ui-player-chrome": "^0.1.1",

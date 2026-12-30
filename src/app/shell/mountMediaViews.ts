@@ -7,6 +7,7 @@ import { getDefaultViewportReclaimer } from '@openwebclient/core';
 import { bindInputModalityDom, createSpatialDomNavigator } from '@openwebclient/platform';
 import type { SbcSearchView } from '@openwebclient/ui-catalog';
 import { bindGlossaryTooltips, createNotificationAutoDismiss } from '@openwebclient/ui-chrome';
+import { renderAppShellMarkup } from '@openwebclient/ui-chrome/shell';
 import { getComponentMemoryStats } from '@openwebclient/ui-kit';
 import * as tok from '@openwebclient/ui-tokens';
 import { SBC_EVENTS } from '@openwebclient/ui-tokens/events';
@@ -17,8 +18,7 @@ import {
   areComposerComponentsLoadedForView,
   ensureComposerComponentsForView,
 } from '../lazyComponentGroups.ts';
-import { composerViewRegistry, getCachedViewRenderer, loadViewRenderer } from '../lazyRouteLoaders.ts';
-import { APP_ROUTE_METADATA } from '../routeTable.ts';
+import { APP_ROUTE_METADATA, getCachedViewRenderer, loadViewRenderer } from '../composerRoutes.ts';
 import { selectActiveProfile, selectStoreState } from '#selectors';
 import type { ComposerApp, ComposerState, MountMediaViewsOptions, PlayerMountContext } from '#types';
 import { readOptString } from '#utils';
@@ -27,9 +27,8 @@ import { bindMobileTouchGestures, lockPlaybackOrientation } from '../controllers
 import { bindContainerDisplayMatrix } from '../theme/displayMatrix.ts';
 import { createShellKeyHandler, pushNotification } from '../controllers/eventBinder.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
-import { createComposerOpsSignals, queryComposerShellRefs, syncAudioMiniPlayerBar } from './mountShellHelpers.ts';
+import { createComposerOpsSignals, ensureMediaShellStyles, mountMediaSurfaceChrome, queryComposerShellRefs, syncAudioMiniPlayerBar } from './mountShellHelpers.ts';
 import { teardownHostVideos, teardownPlayerContext } from './renderActiveView.ts';
-import { ensureMediaShellStyles, mountMediaSurfaceChrome, renderMediaShellHtml } from './renderMediaShellHtml.ts';
 import {
   applyComposerDisplayTheme, buildComposerLayoutControl, COMPOSER_LAYOUT_MODES, handleNavUtilityAction,
   isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout,
@@ -39,15 +38,13 @@ export type { MountMediaViewsOptions } from '#types';
 
 const APP_ID = 'best-media-software-system-ever';
 
+const wrapView = (view: string, fn: (ctx: ViewRendererContext) => void) => ({
+  mount: (host: HTMLElement, ctx: ViewRendererContext) => { if (view !== 'player') host.innerHTML = ''; fn(ctx); },
+});
+
 const createComposerShellViewRegistry = (): TieredViewRegistry<ViewRendererContext> => ({
-  getCached: (view) => {
-    const fn = getCachedViewRenderer(view);
-    return fn ? { mount: (host, ctx) => { if (view !== 'player') host.innerHTML = ''; fn(ctx); } } : composerViewRegistry.getCached(view);
-  },
-  load: async (view) => {
-    const fn = await loadViewRenderer(view);
-    return { mount: (host, ctx) => { if (view !== 'player') host.innerHTML = ''; fn(ctx); } };
-  },
+  getCached: (view) => { const fn = getCachedViewRenderer(view); return fn ? wrapView(view, fn) : null; },
+  load: async (view) => wrapView(view, await loadViewRenderer(view)),
 });
 
 /** Mounts the zero-framework OpenClient Media shell, Display Matrix, shared Lab/Inspector chrome, and route render loop. */
@@ -60,7 +57,11 @@ export const mountMediaViews = (
   const doc = rootContainer.ownerDocument;
   ensureMediaShellStyles(doc);
   const pres = tok.applyDeviceTargetPresentation(app.deviceContext, doc?.documentElement ?? null);
-  rootContainer.innerHTML = renderMediaShellHtml(pres.safeAreaInsetPx);
+  rootContainer.innerHTML = renderAppShellMarkup({
+    safeAreaInsetPx: pres.safeAreaInsetPx,
+    classPrefix: 'bmsse',
+    viewHostId: 'openclient-view-host',
+  });
 
   const refs = queryComposerShellRefs(rootContainer);
   const { docEl, shellEl, navEl, mainEl, viewHost, layoutInspectorEl, tourSlot, tourEl } = refs;
@@ -81,11 +82,13 @@ export const mountMediaViews = (
   const spatialNav = createSpatialDomNavigator({ rootContainer, eventBus: app.eventBus });
   const unbindModality = typeof doc?.addEventListener === 'function' ? bindInputModalityDom({ targetDocument: doc, inputManager: app.inputManager, eventBus: app.eventBus }) : null;
   const notificationAutoDismiss = createNotificationAutoDismiss({ ms: app.notificationAutoDismissMs, dismiss: (id) => { app.store.dispatch('NOTIFICATION/DISMISS', id); } });
-  const setLayout = (fn: () => void): void => { fn(); renderView(); };
+  const rerender = (): void => renderView(false);
+  const setLayout = (fn: () => void): void => { fn(); rerender(); };
 
   const getMem = () => ({ ...getComponentMemoryStats(), ...getDefaultViewportReclaimer().getStats() });
   const opsSignals = createComposerOpsSignals(APP_ID, app, rootContainer);
-  const syncUtilityState = (): void => { if (navEl) navEl.utilityState = { enabled: true, themeMode: readThemeMode(docEl), inspectorOpen: Boolean(layoutInspectorEl?.open), devToolsOpen: devTools.isOpen() }; };
+  const getUtility = () => ({ themeMode: readThemeMode(docEl), inspectorOpen: Boolean(layoutInspectorEl?.open), devToolsOpen: devTools.isOpen() });
+  const syncUtilityState = (): void => { if (navEl) navEl.utilityState = { enabled: true, ...getUtility() }; };
 
   const devTools = mountDevToolsAndAutomation(app, rootContainer, {
     overlayEl: refs.overlayEl, displayMatrix, shellEl,
@@ -111,7 +114,6 @@ export const mountMediaViews = (
 
   const appShell = mountOpenClientShell<ViewRendererContext>({
     viewHostEl: viewHost,
-    viewHostId: 'openclient-view-host',
     mainEl,
     shellEl,
     navEl,
@@ -126,10 +128,8 @@ export const mountMediaViews = (
       viewHost.innerHTML = '';
     },
     onUtilityState: () => ({
-      inspectorOpen: Boolean(layoutInspectorEl?.open),
-      devToolsOpen: devTools.isOpen(),
+      ...getUtility(),
       profileName: String(selectActiveProfile(selectStoreState(app.store))?.['name'] || 'Guest'),
-      themeMode: readThemeMode(docEl),
     }),
   });
 
@@ -163,14 +163,11 @@ export const mountMediaViews = (
     if (tourSlot && mainEl && tourSlot.parentNode === viewHost) mainEl.insertBefore?.(tourSlot, viewHost);
 
     const prevView = appShell.getActiveView();
-    if (view !== 'player' && playerContext.el) teardownPlayerContext(playerContext, app);
-
     const routeRender = appShell.renderRoute({
       view,
       route: route.path,
       ctx: { app, view, route, state, viewHost, ...(view === 'player' ? { playerContext } : {}) },
     });
-    if (navEl && navCtx) navEl.activePath = navCtx.activePath;
     void routeRender.then(() => {
       if (navEl && navCtx) navEl.activePath = navCtx.activePath;
       if (view === 'player' ? prevView !== 'player' && (app.deviceContext.supportsTouch || app.deviceContext.targetId === 'mobile-web') : lastRecordedRoute.startsWith('/player/')) {
@@ -193,7 +190,7 @@ export const mountMediaViews = (
     router: app.router,
     windowTarget: windowRef && 'dispatchEvent' in windowRef && typeof windowRef.dispatchEvent === 'function' ? windowRef as EventTarget : null,
     onPageHide: () => teardownPlayerContext(playerContext, app),
-    renderView: () => renderView(false),
+    renderView: rerender,
   });
 
   const listeners: ReadonlyArray<readonly [Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null, string, EventListener]> = [
@@ -215,9 +212,9 @@ export const mountMediaViews = (
     (delta) => { if (playerContext.el) rootContainer.dispatchEvent?.(new CustomEvent(SBC_EVENTS.PLAYER_ACTION, { detail: { command: delta < 0 ? 'seek-back' : 'seek-forward' } })); },
     () => viewHost.getBoundingClientRect?.().width || 390,
   );
-  const unbindEvents = bindViewEvents(app, rootContainer, () => renderView(false));
-  const unsubRouter = app.router.subscribe(() => renderView(false)), unsubStore = app.store.subscribe(() => renderView(true));
-  renderView(false);
+  const unbindEvents = bindViewEvents(app, rootContainer, rerender);
+  const unsubRouter = app.router.subscribe(rerender), unsubStore = app.store.subscribe(() => renderView(true));
+  rerender();
 
   return () => {
     notificationAutoDismiss.destroy();
@@ -230,6 +227,6 @@ export const mountMediaViews = (
     opsSignals.destroy();
     displayMatrix.cleanup();
     devTools.teardown();
-    for (const cleanup of [unbindModality, unbindTouchGestures, unbindEvents, unsubRouter, unsubStore]) cleanup?.();
+    [unbindModality, unbindTouchGestures, unbindEvents, unsubRouter, unsubStore].forEach((c) => c?.());
   };
 };
