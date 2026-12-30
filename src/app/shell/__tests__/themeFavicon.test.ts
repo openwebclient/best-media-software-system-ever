@@ -28,10 +28,13 @@ describe('themeFavicon', () => {
     const decoded = decodeURIComponent((result ?? '').slice(19));
     assert.match(decoded, /offset="0%" stop-color="#7dd3fc"/);
     assert.match(decoded, /offset="100%" stop-color="#38bdf8"/);
+    assert.match(decoded, /url\(#sun-grad-midnight-cinema\)/);
     assert.equal(fakeLink.href, result);
   });
 
-  it('returns null safely when document or icon link is unavailable', () => {
+  it('returns null safely when document or icon link is unavailable or non-SVG', () => {
     assert.equal(syncThemeFavicon({ primary: '#e50914', primaryHover: '#ff3b47' }, null), null);
+    const icoDoc = { querySelector: () => ({ href: '/favicon.ico' }) };
+    assert.equal(syncThemeFavicon({ primary: '#e50914', primaryHover: '#ff3b47' }, icoDoc), null);
   });
 });
