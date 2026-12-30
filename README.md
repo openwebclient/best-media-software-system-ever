@@ -64,7 +64,7 @@ OpenClient Media is distributed under a **Generic Clean-Core Open Media System**
 | Tier | Scope & Supported Sources | Distribution & Compliance Posture |
 | :--- | :--- | :--- |
 | **Tier 1 — Core In-Box (Store-Safe)** | Local media, generic HLS/DASH/MP4/M3U streams, public-domain / CC demo catalog, Jellyfin, PeerTube, Owncast, OvenMediaEngine, and Custom OpenClient OTT. | Bundled in-box with zero third-party trademarks, zero bundled scrapers, and zero embedded credentials. |
-| **Tier 2 — Opt-In Official Developer-API Adapters** | Separate/opt-in integrations using official public APIs or privacy-enhanced embeds with BYO/self-hosted OAuth credentials (`openclient-security-plane`). | Strictly opt-in; zero DRM bypass (DMCA §1201) and zero ad-stripping. |
+| **Tier 2 — Opt-In Official Developer-API Adapters** | Separate/opt-in integrations using official public APIs or privacy-enhanced embeds with BYO/self-hosted OAuth credentials (`openclient-security-plane`). | Strictly opt-in; DRM (`@openwebclient/playback-drm`) and Ads (`@openwebclient/media-ads`) are wired as pluggable composition-root adapters. Operators remain responsible for configuring modules and content sources under applicable laws and provider terms. |
 | **Tier 3 — Remote HTTP/JSON Provider Protocol** | `@openwebclient/backend-contract` L0/L1 REST/JSON + WebSocket contract injected into `createMediaApp()`. | Keeps all 7 distributed web/TV/console clients 100% static, decoupled, and vendor-neutral. |
 
 > [!NOTE]
