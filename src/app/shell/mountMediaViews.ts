@@ -2,7 +2,7 @@ import {
   createStandardShellEventBinder,
   mountOpenClientShell,
 } from '@openwebclient/app-kit/app';
-import { isAppViewId, type AppViewId, type TieredViewRegistry } from '@openwebclient/app-kit/routing';
+import { isAppViewId, type AppViewId } from '@openwebclient/app-kit/routing';
 import { getDefaultViewportReclaimer } from '@openwebclient/core';
 import { bindInputModalityDom, createSpatialDomNavigator } from '@openwebclient/platform';
 import type { SbcSearchView } from '@openwebclient/ui-catalog';
@@ -31,7 +31,7 @@ import { createComposerOpsSignals, ensureMediaShellStyles, mountMediaSurfaceChro
 import { teardownHostVideos, teardownPlayerContext } from './renderActiveView.ts';
 import {
   applyComposerDisplayTheme, buildComposerLayoutControl, COMPOSER_LAYOUT_MODES, handleNavUtilityAction,
-  isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout,
+  isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout, syncThemeFavicon,
 } from './shellChromeHelpers.ts';
 
 export type { MountMediaViewsOptions } from '#types';
@@ -42,16 +42,11 @@ const wrapView = (view: string, fn: (ctx: ViewRendererContext) => void) => ({
   mount: (host: HTMLElement, ctx: ViewRendererContext) => { if (view !== 'player') host.innerHTML = ''; fn(ctx); },
 });
 
-const createComposerShellViewRegistry = (): TieredViewRegistry<ViewRendererContext> => ({
-  getCached: (view) => { const fn = getCachedViewRenderer(view); return fn ? wrapView(view, fn) : null; },
-  load: async (view) => wrapView(view, await loadViewRenderer(view)),
-});
-
 /** Mounts the zero-framework OpenClient Media shell, Display Matrix, shared Lab/Inspector chrome, and route render loop. */
 export const mountMediaViews = (
   app: ComposerApp,
   rootContainer: HTMLElement | null | undefined,
-  { onSwitchBackend = null, onSwitchTarget = null, onConnectJellyfin = null, onDisconnectJellyfin = null, windowRef = typeof window !== 'undefined' ? window : null }: MountMediaViewsOptions = {},
+  { onSwitchBackend = null, onSwitchTarget = null, onConnectJellyfin = null, onDisconnectJellyfin = null, windowRef = typeof window < 'u' ? window : null }: MountMediaViewsOptions = {},
 ): () => void => {
   if (!rootContainer) throw new TypeError('root DOM container');
   const doc = rootContainer.ownerDocument;
@@ -63,8 +58,7 @@ export const mountMediaViews = (
     viewHostId: 'openclient-view-host',
   });
 
-  const refs = queryComposerShellRefs(rootContainer);
-  const { docEl, shellEl, navEl, mainEl, viewHost, layoutInspectorEl, tourSlot, tourEl } = refs;
+  const { docEl, shellEl, navEl, mainEl, viewHost, layoutInspectorEl, tourSlot, tourEl, notifsEl, audioBar, diagEl, personaEl, overlayEl } = queryComposerShellRefs(rootContainer);
   shellEl.style?.setProperty?.('--sbc-safe-area-inset', `${pres.safeAreaInsetPx}px`);
 
   const strictFlag = app.featureFlags.getAll()['displayMatrix.strictBinding'];
@@ -88,14 +82,15 @@ export const mountMediaViews = (
   const getMem = () => ({ ...getComponentMemoryStats(), ...getDefaultViewportReclaimer().getStats() });
   const opsSignals = createComposerOpsSignals(APP_ID, app, rootContainer);
   const getUtility = () => ({ themeMode: readThemeMode(docEl), inspectorOpen: Boolean(layoutInspectorEl?.open), devToolsOpen: devTools.isOpen() });
+  const profileName = (s: ComposerState): string => String(selectActiveProfile(s)?.['name'] || 'Guest');
   const syncUtilityState = (): void => { if (navEl) navEl.utilityState = { enabled: true, ...getUtility() }; };
 
   const devTools = mountDevToolsAndAutomation(app, rootContainer, {
-    overlayEl: refs.overlayEl, displayMatrix, shellEl,
+    overlayEl, displayMatrix, shellEl,
     getCapabilitySummary: () => `${pres.summary} · ${app.backend.label ?? app.backend.id}`,
     getLayoutControl: () => buildComposerLayoutControl(displayMatrix),
     getTelemetrySnapshot: () => ({ uiMode: pres.uiMode, theme: tok.getActiveTheme().id, memory: getMem(), opsSignals: opsSignals.getSnapshot() }),
-    onSelectTheme: (id) => pushNotification(app, `Theme: ${tok.applyTheme(id, undefined, docEl).label}`),
+    onSelectTheme: (id) => { const t = tok.applyTheme(id, undefined, docEl); syncThemeFavicon(t.palette, doc); pushNotification(app, `Theme: ${t.label}`); },
     onSelectTarget: onSwitchTarget, onSelectBackend: onSwitchBackend,
     onToggleOpen: (open, ov) => { spatialNav.setFocusTrap(open ? ov.shadowRoot : null); syncUtilityState(); },
     onFlagToggle: (key, val) => { if (key === 'displayMatrix.strictBinding') displayMatrix.setStrictBinding(Boolean(val)); },
@@ -109,7 +104,7 @@ export const mountMediaViews = (
 
   const mediaGlossaryDict = mountMediaSurfaceChrome(rootContainer, app, {
     openInspector: () => { if (devTools.isOpen()) devTools.close(); if (layoutInspectorEl) layoutInspectorEl.open = true; syncUtilityState(); },
-    expandPersona: () => { const p = refs.personaEl; if (!p) return; p.expanded = true; p.scrollIntoView?.({ block: 'center' }); p.focus?.(); },
+    expandPersona: () => { if (!personaEl) return; personaEl.expanded = true; personaEl.scrollIntoView?.({ block: 'center' }); personaEl.focus?.(); },
   });
 
   const appShell = mountOpenClientShell<ViewRendererContext>({
@@ -119,7 +114,10 @@ export const mountMediaViews = (
     navEl,
     navItems,
     routes: APP_ROUTE_METADATA,
-    viewRegistry: createComposerShellViewRegistry(),
+    viewRegistry: {
+      getCached: (view) => { const fn = getCachedViewRenderer(view); return fn ? wrapView(view, fn) : null; },
+      load: async (view) => wrapView(view, await loadViewRenderer(view)),
+    },
     ensureComponentsForView: ensureComposerComponentsForView,
     areComponentsLoadedForView: (v) => typeof customElements > 'u' || areComposerComponentsLoadedForView(v),
     onLeaveView: (previousView) => {
@@ -129,7 +127,7 @@ export const mountMediaViews = (
     },
     onUtilityState: () => ({
       ...getUtility(),
-      profileName: String(selectActiveProfile(selectStoreState(app.store))?.['name'] || 'Guest'),
+      profileName: profileName(selectStoreState(app.store)),
     }),
   });
 
@@ -152,14 +150,14 @@ export const mountMediaViews = (
       lastSectionPath = navCtx.nextSectionPath;
       navEl.activePath = navCtx.activePath;
 
-      const label = String(selectActiveProfile(state)?.['name'] || 'Guest');
+      const label = profileName(state);
       navEl.profile = { label, initials: label.slice(0, 2).toUpperCase(), path: '/profiles' };
       syncUtilityState();
     }
 
-    if (refs.notifsEl) refs.notifsEl.notifications = state.notifications;
+    if (notifsEl) notifsEl.notifications = state.notifications;
     notificationAutoDismiss.sync(state.notifications);
-    syncAudioMiniPlayerBar(refs.audioBar, app.audioQueue);
+    syncAudioMiniPlayerBar(audioBar, app.audioQueue);
     if (tourSlot && mainEl && tourSlot.parentNode === viewHost) mainEl.insertBefore?.(tourSlot, viewHost);
 
     const prevView = appShell.getActiveView();
@@ -181,7 +179,7 @@ export const mountMediaViews = (
       lastRecordedRoute = route.path; opsSignals.recordRouteView(route.path);
       const mem = getMem(); opsSignals.recordMemorySnapshot({ mountedComponents: mem.mountedCount, reclaimedRegions: mem.reclaimedCount });
     }
-    if (refs.diagEl) refs.diagEl.textContent = JSON.stringify({ app: APP_ID, targetId: app.deviceContext.targetId, backendId: app.backend.id, route: route.path, view });
+    if (diagEl) diagEl.textContent = JSON.stringify({ app: APP_ID, targetId: app.deviceContext.targetId, backendId: app.backend.id, route: route.path, view });
     devTools.sync();
   };
 
@@ -227,6 +225,7 @@ export const mountMediaViews = (
     opsSignals.destroy();
     displayMatrix.cleanup();
     devTools.teardown();
-    [unbindModality, unbindTouchGestures, unbindEvents, unsubRouter, unsubStore].forEach((c) => c?.());
+
+    unbindModality?.(); unbindTouchGestures(); unbindEvents(); unsubRouter(); unsubStore();
   };
 };
