@@ -1,7 +1,7 @@
 import type { RouteState } from '@build-once-spa/client-router';
-import type { DeviceContext } from '@openwebclient/platform';
+import type { DeviceContext } from '@openwebclient/platform/types';
 import type { ContainerDisplayMatrixController } from '@openwebclient/ui-chrome/layout';
-import type { SbcVideoPlayer } from '@openwebclient/ui-player';
+import type { SbcVideoPlayer } from '@openwebclient/ui-player/SbcVideoPlayer';
 import type { ComposerState } from './appState.ts';
 import type { ComposerApp } from './services.ts';
 

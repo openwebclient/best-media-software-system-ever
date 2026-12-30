@@ -1,6 +1,6 @@
-import type { ReactiveStore } from '@openwebclient/core';
+import type { ReactiveStore } from '@openwebclient/core/types';
 import type { createCastController } from '@openwebclient/media-core';
-import type { createSyncPlayController } from '@openwebclient/media-syncplay';
+import type { createSyncPlayController } from '@openwebclient/media-syncplay/syncPlayController';
 import type { ComposedBackendAdapter, ComposerState } from '#types';
 
 /** Dependencies required to hydrate initial catalog, Live TV, and session slices from a backend. */

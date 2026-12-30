@@ -1,9 +1,8 @@
 import { getRuntimeBasePathSnapshot, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
-import type { EventBus } from '@openwebclient/core';
-import {
-  createDeviceContext, createInputManager,
-  type DeviceLifecycleHooks, type RuntimeGlobalLike,
-} from '@openwebclient/platform';
+import type { EventBus } from '@openwebclient/core/types';
+import { createDeviceContext } from '@openwebclient/platform/deviceContext';
+import { createInputManager } from '@openwebclient/platform/input';
+import type { DeviceLifecycleHooks, RuntimeGlobalLike } from '@openwebclient/platform/types';
 import type { ComposedBackendAdapter, TargetConfig } from '#types';
 
 /** Boot-stage options for capturing the immutable runtime base-path resolution snapshot. */

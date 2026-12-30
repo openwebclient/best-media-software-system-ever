@@ -4,7 +4,7 @@ import {
   createTvExitConfirmationGuard as createSharedTvExitConfirmationGuard,
   type TvRuntimeGlobalLike as SharedTvRuntimeGlobalLike,
 } from '@openwebclient/app-kit/shell';
-import { DEFAULT_TIZEN_MEDIA_KEYS } from '@openwebclient/device-profiles';
+import { DEFAULT_TIZEN_MEDIA_KEYS } from '@openwebclient/device-profiles/oem-hooks';
 import { isRecord } from '#utils';
 import type {
   RegisterTizenHardwareKeysOptions,

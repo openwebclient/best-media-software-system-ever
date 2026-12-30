@@ -1,5 +1,5 @@
 import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
-import type { DeviceContext } from '@openwebclient/platform';
+import type { DeviceContext } from '@openwebclient/platform/types';
 import type { JellyfinConnectionRecord } from '../../shared/state/index.ts';
 import type { ComposedBackendAdapter } from '#types';
 

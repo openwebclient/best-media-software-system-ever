@@ -1,9 +1,9 @@
 import { createServerRegistry } from '@openwebclient/backend-contract';
 import * as core from '@openwebclient/core';
-import { createTtsEngine } from '@openwebclient/device-profiles';
-import { createAdBreakManager } from '@openwebclient/media-ads';
+import { createTtsEngine } from '@openwebclient/device-profiles/oem-hooks';
+import { createAdBreakManager } from '@openwebclient/media-ads/adBreakManager';
 import * as media from '@openwebclient/media-core';
-import { createSyncPlayController } from '@openwebclient/media-syncplay';
+import { createSyncPlayController } from '@openwebclient/media-syncplay/syncPlayController';
 import * as plat from '@openwebclient/platform';
 import { createIapBillingAdapter } from '@openwebclient/platform-billing';
 import { setComponentTranslator } from '@openwebclient/ui-kit';

@@ -1,5 +1,5 @@
 import { createEventBinder, postServiceWorkerMessage, type SharedEventBinder } from '@openwebclient/app-kit/shell';
-import type { KeyEventLike } from '@openwebclient/platform';
+import type { KeyEventLike } from '@openwebclient/platform/input';
 import type { SbcSideNav } from '@openwebclient/ui-kit';
 import type { ComposerApp } from '#types';
 import { isRecord } from '#utils';

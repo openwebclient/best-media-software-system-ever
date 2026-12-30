@@ -7,10 +7,11 @@ import type {
   ProfileRecord,
 } from '@openwebclient/data-types';
 import type { JellyfinAdminAndMetadataApi, JellyfinSocketClient, WebSocketLike } from '@openwebclient/backend-jellyfin';
-import type { ClientState, EventBus } from '@openwebclient/core';
+import type { EventBus } from '@openwebclient/core/types';
+import type { ClientState } from '@openwebclient/core/store/index';
 import type { CastBackendLike, DownloadBackendLike } from '@openwebclient/media-core';
-import type { SyncPlayBackendLike } from '@openwebclient/media-syncplay';
-import type { DeviceContext, VideoCapabilityProfile } from '@openwebclient/platform';
+import type { SyncPlayBackendLike } from '@openwebclient/media-syncplay/syncPlayController';
+import type { DeviceContext, VideoCapabilityProfile } from '@openwebclient/platform/types';
 
 /** OEM packaging descriptor for packaged Smart TV targets (Tizen `.wgt` / webOS `.ipk`). */
 export interface TargetPackagingConfig {
