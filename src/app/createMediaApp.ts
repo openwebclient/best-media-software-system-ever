@@ -1,5 +1,5 @@
 import { createComposerApp, type CreateMediaAppOptions } from './createComposerApp.ts';
-import { registerEagerViewRenderers } from './lazyRouteLoaders.ts';
+import { registerEagerViewRenderers } from './composerRoutes.ts';
 import { APP_ROUTES, VIEW_RENDERERS } from './routes.ts';
 import type { ComposerApp } from '#types';
 

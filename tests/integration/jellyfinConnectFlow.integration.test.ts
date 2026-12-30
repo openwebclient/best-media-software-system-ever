@@ -4,7 +4,7 @@ import * as sbc from '@openwebclient/backend-jellyfin';
 
 import { createComposerApp } from '../../src/app/createComposerApp.ts';
 import { createHydratedJellyfinBackend } from '../../src/app/bootstrap/hydrateJellyfinAdapter.ts';
-import { APP_ROUTE_METADATA } from '../../src/app/routeTable.ts';
+import { APP_ROUTE_METADATA } from '../../src/app/composerRoutes.ts';
 import { createJellyfinConnectionStore, probeJellyfinServer } from '../../src/shared/state/jellyfinConnectionStore.ts';
 import { selectCatalogFromStore } from '../../src/shared/state/selectors/index.ts';
 import { startMockJellyfinServer } from '../helpers/mockJellyfinServer.ts';

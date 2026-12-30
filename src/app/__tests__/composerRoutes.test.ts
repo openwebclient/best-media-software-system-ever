@@ -1,27 +1,30 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { APP_ROUTE_MANIFEST, createTieredViewRegistry } from '@openwebclient/app-kit/routing';
-import { APP_ROUTE_METADATA } from '../routeTable.ts';
+import { APP_ROUTE_MANIFEST, createTieredViewRegistry, isAppViewId } from '@openwebclient/app-kit/routing';
 import {
+  APP_ROUTE_METADATA,
+  COMPOSER_ROUTES,
   clearViewRendererCacheForTests,
   composerViewRegistry,
   getCachedViewRenderer,
-  isKnownComposerView,
   loadViewRenderer,
   registerEagerViewRenderers,
-} from '../lazyRouteLoaders.ts';
+} from '../composerRoutes.ts';
 
-describe('lazyRouteLoaders and APP_ROUTE_METADATA', () => {
+describe('composerRoutes (defineRoute + bindRouteLoaders)', () => {
   afterEach(() => {
     clearViewRendererCacheForTests();
   });
 
-  it('covers every metadata route view with a lazy loader without duplicates', async () => {
+  it('covers every metadata route view with bound lazy loaders without duplicates', async () => {
     const uniqueViews = new Set(APP_ROUTE_METADATA.map((entry) => entry.view));
     assert.equal(uniqueViews.size, Object.keys(APP_ROUTE_MANIFEST).length);
     for (const view of uniqueViews) {
-      assert.equal(isKnownComposerView(view), true, `Missing view ${view}`);
+      assert.equal(isAppViewId(view), true, `Missing view ${view}`);
     }
+    assert.equal(COMPOSER_ROUTES.length, APP_ROUTE_METADATA.length);
+    const homeBound = COMPOSER_ROUTES.find((r) => r.path === '/');
+    assert.equal(typeof homeBound?.loadView, 'function');
     const entry = await composerViewRegistry.load('home');
     assert.equal(typeof entry.mount, 'function');
   });
@@ -31,11 +34,7 @@ describe('lazyRouteLoaders and APP_ROUTE_METADATA', () => {
     const renderHome = () => {};
     const customRegistry = createTieredViewRegistry<unknown>({
       core: {
-        home: async () => {
-          calls += 1;
-          await Promise.resolve();
-          return renderHome;
-        },
+        home: async () => { calls += 1; await Promise.resolve(); return renderHome; },
         browse: async () => renderHome,
         library: async () => renderHome,
         details: async () => renderHome,
@@ -54,10 +53,7 @@ describe('lazyRouteLoaders and APP_ROUTE_METADATA', () => {
       },
     });
 
-    const [a, b] = await Promise.all([
-      customRegistry.load('home'),
-      customRegistry.load('home'),
-    ]);
+    const [a, b] = await Promise.all([customRegistry.load('home'), customRegistry.load('home')]);
     assert.equal(typeof a.mount, 'function');
     assert.equal(a, b);
     assert.equal(calls, 1);

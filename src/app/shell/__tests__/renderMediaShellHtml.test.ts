@@ -1,18 +1,24 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
+import { renderAppShellMarkup } from '@openwebclient/ui-chrome/shell';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture } from '#test-fixtures';
-import { mountMediaSurfaceChrome, renderMediaShellHtml } from '../renderMediaShellHtml.ts';
+import { mountMediaSurfaceChrome } from '../mountShellHelpers.ts';
 
 function toHtmlHost(obj: unknown): HTMLElement {
   if (typeof obj !== 'object' || obj === null) throw new TypeError('Expected host');
   return Object.assign(new EventTarget(), obj) as HTMLElement;
 }
 
-describe('renderMediaShellHtml unit tests', () => {
+describe('renderAppShellMarkup & mountMediaSurfaceChrome unit tests', () => {
   it('should emit semantic shell HTML without inline style attributes', () => {
-    const html = renderMediaShellHtml(32);
+    const html = renderAppShellMarkup({
+      safeAreaInsetPx: 32,
+      classPrefix: 'bmsse',
+      viewHostId: 'openclient-view-host',
+      glossaryHeading: 'Streaming &amp; Smart TV Glossary',
+    });
     assert.match(html, /data-safe-area-inset="32"/);
     assert.equal(/\bstyle=/.test(html), false);
   });

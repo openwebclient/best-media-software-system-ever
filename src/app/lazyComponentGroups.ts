@@ -1,5 +1,5 @@
 import { createStandardComponentRegistry } from '@openwebclient/app-kit/app';
-import { VIEW_COMPONENT_GROUPS, type ComponentGroupId } from '@openwebclient/app-kit/routing';
+import type { ComponentGroupId } from '@openwebclient/app-kit/routing';
 import type { ComponentGroupEntry, CustomElementsRegistryLike } from '@openwebclient/ui-kit/lazy-registry';
 
 export type { ComponentGroupId };
@@ -14,23 +14,18 @@ const loadEl = async (p: Promise<Record<string, unknown>>): Promise<ReadonlyArra
 const loadAll = (...ps: Array<Promise<ReadonlyArray<ComponentGroupEntry>>>): Promise<ReadonlyArray<ComponentGroupEntry>> =>
   Promise.all(ps).then((xs) => xs.flat());
 
-const kit = () => loadEl(import('@openwebclient/ui-kit'));
-const chr = () => loadEl(import('@openwebclient/ui-chrome'));
 const cat = () => loadEl(import('@openwebclient/ui-catalog'));
-const rec = () => loadEl(import('@openwebclient/ui-recycler'));
-const ply = () => loadEl(import('@openwebclient/ui-player'));
 const pchr = () => loadEl(import('@openwebclient/ui-player-chrome'));
 const acc = () => loadEl(import('@openwebclient/ui-account'));
-const rdr = () => loadEl(import('@openwebclient/ui-reader'));
 
 const registry = createStandardComponentRegistry({
   loaders: {
-    shell: () => loadAll(kit(), chr()),
-    discovery: () => loadAll(cat(), rec()),
-    player: () => loadAll(ply(), pchr()),
+    shell: () => loadAll(loadEl(import('@openwebclient/ui-kit')), loadEl(import('@openwebclient/ui-chrome'))),
+    discovery: () => loadAll(cat(), loadEl(import('@openwebclient/ui-recycler'))),
+    player: () => loadAll(loadEl(import('@openwebclient/ui-player')), pchr()),
     account: acc,
     live: pchr,
-    books: rdr,
+    books: () => loadEl(import('@openwebclient/ui-reader')),
     music: () => loadAll(cat(), pchr()),
     admin: acc,
   },
@@ -40,10 +35,6 @@ const registry = createStandardComponentRegistry({
 /** Registers one domain group idempotently into `registry` using direct package chunk imports. */
 export const registerComponentGroup = (g: ComponentGroupId, reg?: ComposerCustomElementsRegistry | null): Promise<string[]> =>
   registry.registerComponentGroup(g, reg);
-
-/** Resolves the ordered component domain groups required to render `view`. */
-export const resolveComponentGroupsForView = (view: string): readonly ComponentGroupId[] =>
-  (Object.hasOwn(VIEW_COMPONENT_GROUPS, view) ? VIEW_COMPONENT_GROUPS[view as keyof typeof VIEW_COMPONENT_GROUPS] : null) ?? ['shell'];
 
 /** Returns `true` when every component group required by `view` is registered in `registry`. */
 export const areComposerComponentsLoadedForView = (view: string, reg?: ComposerCustomElementsRegistry | null): boolean =>

@@ -6,7 +6,7 @@ import { selectCatalogFromStore, selectStoreState } from '#selectors';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord, requireHeroId } from '#test-fixtures';
 import type { ComposerApp } from '#types';
-import { clearViewRendererCacheForTests, registerEagerViewRenderers } from '#app/lazyRouteLoaders';
+import { clearViewRendererCacheForTests, registerEagerViewRenderers } from '../../composerRoutes.ts';
 import { renderActiveView } from '../renderActiveView.ts';
 import type { PlayerMountContext } from "#types";
 

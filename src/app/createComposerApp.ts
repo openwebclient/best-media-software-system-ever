@@ -1,15 +1,16 @@
+import { createSpaBootPipeline } from '@build-once-spa/app-boot';
 import { createClientRouter, type CreateClientRouterOptions, type RouteDefinition } from '@build-once-spa/client-router';
 import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
 import { assertMediaBackendContract } from '@openwebclient/backend-contract';
 import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createEventBus, type TelemetryEnvelope } from '@openwebclient/core';
 import type { DeviceLifecycleHooks, RuntimeGlobalLike } from '@openwebclient/platform';
-import { ensureComposerComponentsForView, registerComponentGroup } from './lazyComponentGroups.ts';
+import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
+import { APP_ROUTE_METADATA } from './composerRoutes.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
-import { APP_ROUTE_METADATA } from './routeTable.ts';
-import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome';
+import { ensureComposerComponentsForView, registerComponentGroup } from './lazyComponentGroups.ts';
 import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';
 
 /** Composition root options for target profile, routes, injected backend, runtime globals, and telemetry sinks. */
@@ -46,47 +47,62 @@ export const createComposerApp = ({
     eventBus.emit('app:boot-stage', entry);
   };
 
+  const rtOpt = runtimeGlobal !== undefined ? { runtimeGlobal } : {};
   const runtimeSnapshot: Record<string, unknown> = {
-    ...initRuntimeBasePath({ ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}), recordStage }),
+    ...initRuntimeBasePath({ ...rtOpt, recordStage }),
   };
 
   const { deviceContext, inputManager } = initDeviceInfo({
-    targetConfig, backend: activeBackend, eventBus,
-    ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
-    lifecycle, recordStage,
+    targetConfig, backend: activeBackend, eventBus, ...rtOpt, lifecycle, recordStage,
   });
 
   const services = initStoreAndPlugins({ targetConfig, backend: activeBackend, deviceContext, eventBus, telemetrySinks, recordStage });
-  const router = createClientRouter({
-    routes,
-    eventBus,
-    ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
-  });
+  const router = createClientRouter({ routes, eventBus, ...rtOpt });
   const actions = createMediaActionsController({ backend: activeBackend, deviceContext, router, ...services });
-
   const hydrate = (): Promise<void> => hydrateFromBackend({ backend: activeBackend, store: services.store, syncPlay: services.syncPlay, cast: services.cast });
 
   const boot = async (): Promise<{ stop(): void }> => {
-    const shellTags = await registerComponentGroup('shell');
-    await hydrate();
+    let shellTags: string[] = [];
+    let viewTags: string[] = [];
+    let initialRoute = router.getCurrent();
+    let stopRouter: (() => void) | null = null;
+    const syncPlayer = (r: ReturnType<typeof router.getCurrent>) =>
+      (r.matched?.view === 'player' ? actions.hydratePlayerRoute(r.params['id'] ?? '') : undefined);
 
-    const stopRouter = router.start(), initialRoute = router.getCurrent();
-    const viewTags = await ensureComposerComponentsForView(initialRoute.matched?.view || 'home');
-    if (initialRoute.matched?.view === 'player') await actions.hydratePlayerRoute(initialRoute.params['id'] ?? '');
+    const pipeline = createSpaBootPipeline({
+      pageHideTarget: null,
+      onPhase: (entry) => {
+        if (entry.phase !== 'env' && entry.phase !== 'dispose') recordStage(entry.phase, { ...entry });
+      },
+      prepare: async () => { shellTags = await registerComponentGroup('shell'); },
+      services: async () => { await hydrate(); },
+      mount: () => {
+        stopRouter = router.start();
+        initialRoute = router.getCurrent();
+      },
+      preloadRoute: async () => {
+        viewTags = await ensureComposerComponentsForView(initialRoute.matched?.view || 'home');
+        await syncPlayer(initialRoute);
+      },
+      start: ({ onDispose }) => {
+        const unsubPlayer = router.subscribe((r) => { void syncPlayer(r); });
+        const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
+        recordStage('ready', { registeredComponentCount: new Set([...shellTags, ...viewTags]).size, initialRoute: initialRoute.path, backendId: activeBackend.id });
+        services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
+        eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
+        onDispose(unsubPlayer);
+      },
+    });
 
-    const unsubPlayer = router.subscribe((r) => { if (r.matched?.view === 'player') void actions.hydratePlayerRoute(r.params['id'] ?? ''); });
-    const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
-    recordStage('ready', { registeredComponentCount: new Set([...shellTags, ...viewTags]).size, initialRoute: initialRoute.path, backendId: activeBackend.id });
-    services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
-    eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
-    return { stop: () => { unsubPlayer(); stopRouter(); services.pluginRegistry.destroyAll(); } };
+    const handle = await pipeline.boot();
+    return { stop: () => { stopRouter?.(); services.pluginRegistry.destroyAll(); void handle.dispose(); } };
   };
 
   return Object.freeze({
     targetConfig, backend: activeBackend, runtimeSnapshot, deviceContext, eventBus,
     notificationAutoDismissMs: resolveNotificationAutoDismissMs(notificationAutoDismissMs),
     ...services, ...actions, inputManager, router, boot, hydrateFromBackend: hydrate,
-    resolveAsset: (assetPath: string) => resolveStaticAssetUrl(assetPath, runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
+    resolveAsset: (assetPath: string) => resolveStaticAssetUrl(assetPath, rtOpt),
     getBootStages: () => bootStages.slice(),
   });
 };
