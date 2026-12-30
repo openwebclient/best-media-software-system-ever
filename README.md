@@ -135,6 +135,8 @@ npm run dev:edge              # Serves composed dist/ via standalone local stati
 npm run serve:ssr             # Launches reference Node SSR server (OpenGraph/JSON-LD + hydrated state)
 ```
 
+> **VS Code / IDE TypeScript References:** Run `npm install` and `npm run build:lib` to emit `dist-lib/*.d.ts`, then run **TypeScript: Restart TS Server** (`Cmd+Shift+P`) if the editor was opened beforehand.
+
 ---
 
 ## Backend Dependency Injection (OTT / Jellyfin Parity)
