@@ -39,7 +39,6 @@
   "exclude": [
     "src/**/__tests__/**",
     "src/**/__fixtures__/**",
-    "src/app/deferred/**",
     "server/**/__tests__/**",
     "node_modules",
     "dist",

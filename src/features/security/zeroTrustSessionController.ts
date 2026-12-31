@@ -1,13 +1,16 @@
 import {
-  extractSecurityErrorCode, isReplayRevokedEnvelope, isTransientAuthStatus, mapPlayback, parseSession, readNum, readStr,
+  extractSecurityErrorCode, isReplayRevokedEnvelope, isTransientAuthStatus, mapPlayback, parseSession,
 } from './bexGateMapper.ts';
+
+const readStr = (v: unknown, fb = ''): string => (typeof v === 'string' && v.trim() ? v.trim() : fb);
+const readNum = (v: unknown, fb: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fb);
 import {
-  createSecurityPlaneClient, type SecurityPlaneApproveRequest, type SecurityPlaneEnvelope, type SecurityPlanePlaybackRequest,
+  createSecurityPlaneClient, type SecurityPlaneEnvelope, type SecurityPlanePlaybackRequest,
 } from './createSecurityPlaneClient.ts';
 import type {
   ActivationPollResult, DeviceActivationChallenge, PlaybackAuthorizationResult, RefreshSessionResult,
   ZeroTrustSession, ZeroTrustSessionController, ZeroTrustSessionControllerOptions, ZeroTrustSessionEvent,
-} from './types/index.ts';
+} from './types/zeroTrust.ts';
 
 export type {
   ZeroTrustSession, DeviceActivationChallenge, ActivationPollResult, RefreshSessionResult,
@@ -17,18 +20,16 @@ export type {
 
 /** Creates a live zero-trust auth & `BEX-*` playback lease controller wired to `OpenClientSecurityPlane`. */
 export const createZeroTrustSessionController = (options: ZeroTrustSessionControllerOptions): ZeroTrustSessionController => {
-  const baseUrl = readStr(options?.baseUrl) || readStr(options?.env?.['SECURITY_PLANE_URL']);
-  if (!options?.client && !baseUrl) throw new TypeError('Missing baseUrl');
+  const { baseUrl: optUrl, env, client: optClient, fetchImpl, onEvent, initialSession, deviceId: defDev, clientClass: defCls } = options ?? {};
+  const baseUrl = readStr(optUrl) || readStr(env?.['SECURITY_PLANE_URL']);
+  if (!optClient && !baseUrl) throw new TypeError('Missing baseUrl');
 
-  const client = options.client ?? createSecurityPlaneClient({
-    baseUrl,
-    ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
-  });
-  let session: ZeroTrustSession | null = options.initialSession ? { ...options.initialSession } : null;
+  const client = optClient ?? createSecurityPlaneClient(fetchImpl ? { baseUrl, fetchImpl } : { baseUrl });
+  let session: ZeroTrustSession | null = initialSession ? { ...initialSession } : null;
   let pendingRefresh: Promise<RefreshSessionResult> | null = null;
 
-  const emit = (type: ZeroTrustSessionEvent['type'], detail: Record<string, unknown>): void => options.onEvent?.({ type, detail });
-  const commit = (next: ZeroTrustSession): ZeroTrustSession => { session = next; emit('auth:session-updated', { familyId: next.familyId, generation: next.generation }); return next; };
+  const emit = (type: ZeroTrustSessionEvent['type'], detail: Record<string, unknown>): void => onEvent?.({ type, detail });
+  const commit = (next: ZeroTrustSession): ZeroTrustSession => (emit('auth:session-updated', { familyId: next.familyId, generation: next.generation }), session = next);
   const res = (outcome: RefreshSessionResult['outcome'], s: ZeroTrustSession | null, statusCode: number, errorCode?: string): RefreshSessionResult =>
     ({ outcome, session: s, statusCode, ...(errorCode ? { errorCode } : {}) });
   const signOut = (reason = 'manual'): void => { const familyId = session?.familyId ?? null; session = null; emit(reason === 'replay-revoked' ? 'auth:replay-revoked' : 'auth:signed-out', { familyId, reason }); };
@@ -46,7 +47,7 @@ export const createZeroTrustSessionController = (options: ZeroTrustSessionContro
     const errCode = extractSecurityErrorCode(env) ?? undefined;
     if (isReplayRevokedEnvelope(env)) { signOut('replay-revoked'); return res('replay-revoked', null, 401, errCode); }
     if (isTransientAuthStatus(env.code)) { emit('auth:refresh-transient-error', { statusCode: env.code, message: env.message }); return res('transient-error', cur, env.code); }
-    signOut('terminal-4xx');
+    signOut();
     return res('signed-out', null, env.code, errCode);
   };
 
@@ -54,8 +55,8 @@ export const createZeroTrustSessionController = (options: ZeroTrustSessionContro
 
   return {
     async startDeviceActivation(
-      deviceId = readStr(options.deviceId, 'openclient-tv'),
-      clientClass = readStr(options.clientClass, 'smart-tv'),
+      deviceId = readStr(defDev, 'openclient-tv'),
+      clientClass = readStr(defCls, 'smart-tv'),
     ): Promise<DeviceActivationChallenge> {
       const env = await client.startDeviceAuth(deviceId, clientClass), d = env.data ?? {};
       const deviceCode = readStr(d['deviceCode']), userCode = readStr(d['userCode']);
@@ -67,7 +68,7 @@ export const createZeroTrustSessionController = (options: ZeroTrustSessionContro
         intervalSec: readNum(d['intervalSec'], 5), expiresAtEpochSec: readNum(d['expiresAtEpochSec'], 0),
       };
     },
-    approveDeviceCode: (r: SecurityPlaneApproveRequest) => client.approveDeviceCode(r),
+    approveDeviceCode: client.approveDeviceCode,
     async pollActivationToken(deviceCode: string): Promise<ActivationPollResult> {
       const env = await client.exchangeDeviceCode(deviceCode), next = env.code === 200 ? parseSession(env.data) : null;
       if (next) return { status: 'approved', session: commit(next) };
@@ -79,11 +80,12 @@ export const createZeroTrustSessionController = (options: ZeroTrustSessionContro
       const deny = (statusCode: number, message: string, extra?: Partial<PlaybackAuthorizationResult>): PlaybackAuthorizationResult => ({ authorized: false, statusCode, message, ...extra });
       if (!session) return deny(401, 'Session required');
 
-      let env = await client.authorizePlayback({ ...request, accessToken: session.accessToken });
+      const auth = (accessToken: string) => client.authorizePlayback({ ...request, accessToken });
+      let env = await auth(session.accessToken);
       if (env.code === 401) {
-        const rot = await refreshSession();
-        if (rot.outcome !== 'refreshed' || !rot.session) return deny(rot.statusCode, rot.errorCode || 'Refresh failed', { replayRevoked: rot.outcome === 'replay-revoked', transient: rot.outcome === 'transient-error' });
-        env = await client.authorizePlayback({ ...request, accessToken: rot.session.accessToken });
+        const { outcome: o, session: s, statusCode: sc, errorCode: ec } = await refreshSession();
+        if (o !== 'refreshed' || !s) return deny(sc, ec || 'Refresh failed', { replayRevoked: o === 'replay-revoked', transient: o === 'transient-error' });
+        env = await auth(s.accessToken);
       }
 
       const result = mapPlayback(env);
@@ -94,7 +96,7 @@ export const createZeroTrustSessionController = (options: ZeroTrustSessionContro
     heartbeatLease: client.heartbeatLease,
     releaseLease: client.releaseLease,
     getSession: () => session,
-    setSession: (next: ZeroTrustSession | null) => { session = next ? { ...next } : null; },
+    setSession: (next: ZeroTrustSession | null) => { session = next && { ...next }; },
     signOut,
   };
 };

@@ -30,6 +30,8 @@ export const initRuntimeBasePath = ({ runtimeGlobal, recordStage }: InitRuntimeB
 export const initDeviceInfo = ({ targetConfig, backend, eventBus, runtimeGlobal, lifecycle = {}, recordStage }: InitDeviceInfoOptions) => {
   if (!targetConfig?.targetId) throw new TypeError('non-empty targetId');
 
+  if (targetConfig.featureFlags?.['tvDeviceLab']) void import('../../features/device/index.ts');
+
   const deviceContext = createDeviceContext({
     targetId: targetConfig.targetId,
     overrides: targetConfig.deviceOverrides || {},
