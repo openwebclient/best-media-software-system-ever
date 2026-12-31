@@ -1,9 +1,10 @@
 import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
 import { BaseElement, emitComponentEvent, escapeHtml, readElementValue } from '@openwebclient/ui-kit';
 import {
+  BOOT_ERROR_CODE, CONNECTION_STEP, isBootErrorCode, isConnectionStep,
   jellyfinConnectionStore, normalizeJellyfinServerUrl,
   probeJellyfinServer, resolveJellyfinConnectionStep, sanitizeJellyfinDiagnostic,
-  type JellyfinConnectionStep, type JellyfinConnectionStore, type JellyfinInlineErrorCode,
+  type BootErrorCode, type JellyfinConnectionStep, type JellyfinConnectionStore,
   type JellyfinServerProbeResult,
 } from '../shared/state/index.ts';
 
@@ -19,7 +20,7 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
   const fOpt = el.fetchImpl !== undefined ? { fetchImpl: el.fetchImpl } : {};
 
   let url = '', pw = true, user = '', pass = '', busy = false, status = '', tone = '';
-  let step: JellyfinConnectionStep = resolveJellyfinConnectionStep(store.getRedactedSummary()), code: JellyfinInlineErrorCode | '' = '';
+  let step: JellyfinConnectionStep = resolveJellyfinConnectionStep(store.getRedactedSummary()), code: BootErrorCode | '' = '';
   let probe: JellyfinServerProbeResult | null = null, qc: { code: string; secret: string; url: string } | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -47,13 +48,13 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
     el.innerHTML = modal ? `<div class="jf-bd" data-op="b">${body}</div>` : body;
   };
 
-  const say = (m: unknown, t = 'jf-err', b = false, ns?: JellyfinConnectionStep, ec: JellyfinInlineErrorCode | '' = '') => {
+  const say = (m: unknown, t = 'jf-err', b = false, nextStep?: JellyfinConnectionStep, errorCode: BootErrorCode | '' = '') => {
     busy = b;
-    if (ns) step = ns;
-    code = ec;
+    if (nextStep && isConnectionStep(nextStep)) step = nextStep;
+    code = isBootErrorCode(errorCode) ? errorCode : '';
 
     const raw = sanitizeJellyfinDiagnostic(m instanceof Error ? m.message : String(m));
-    status = ec ? `[${ec}] ${raw}` : raw;
+    status = code ? `[${code}] ${raw}` : raw;
     tone = t;
     draw();
   };
@@ -61,25 +62,25 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
   const finish = (u: string, res: { user?: { id?: string | null; name?: string | null } | null; accessToken?: string | null }, fb: string) => {
     stop(); qc = null; pass = '';
     const saved = store.setConnection({ serverUrl: u, serverName: probe?.serverName || u, userId: res.user?.id ?? null, username: res.user?.name || fb, accessToken: res.accessToken ?? null, ...(probe?.version ? { serverVersion: probe.version } : {}) });
-    say(`Connected: ${saved.serverName}`, 'jf-ok', false, 'Signed In'); fire('complete', { connection: saved });
+    say(`Connected: ${saved.serverName}`, 'jf-ok', false, CONNECTION_STEP.SIGNED_IN); fire('complete', { connection: saved });
   };
 
   const withServer = async (fn: (u: string, p: JellyfinServerProbeResult) => Promise<void>, force = false) => {
     sync();
-    try { url = normalizeJellyfinServerUrl(url.trim()); } catch (e: unknown) { return say(e, 'jf-err', false, 'Disconnected', 'ERR-NET-001'); }
-    say('...', '', true, 'Probing');
+    try { url = normalizeJellyfinServerUrl(url.trim()); } catch (e: unknown) { return say(e, 'jf-err', false, CONNECTION_STEP.DISCONNECTED, BOOT_ERROR_CODE.NETWORK); }
+    say('...', '', true, CONNECTION_STEP.PROBING);
     try {
       const p = !force && probe?.ok && probe.serverUrl === url ? probe : (probe = await probeJellyfinServer(url, { ...fOpt, pageProtocol: el.pageProtocol }));
-      if (!p.ok) return say(p.message, 'jf-err', false, 'Disconnected', 'ERR-NET-001');
+      if (!p.ok) return say(p.message, 'jf-err', false, CONNECTION_STEP.DISCONNECTED, BOOT_ERROR_CODE.NETWORK);
       await fn(url, p);
-    } catch (e: unknown) { say(e, 'jf-err', false, step === 'Authenticating' ? 'Connected' : 'Disconnected', step === 'Authenticating' ? 'ERR-AUTH-001' : 'ERR-NET-001'); }
+    } catch (e: unknown) { say(e, 'jf-err', false, step === CONNECTION_STEP.AUTHENTICATING ? CONNECTION_STEP.CONNECTED : CONNECTION_STEP.DISCONNECTED, step === CONNECTION_STEP.AUTHENTICATING ? BOOT_ERROR_CODE.AUTH : BOOT_ERROR_CODE.NETWORK); }
   };
 
   const sched = () => { timer = setTimeout(() => void pollQc(), 2500); };
   const pollQc = async () => {
     const c = qc; if (!c) return;
     try { const r = await jf(c.url).auth.pollQuickConnect(c.secret); if (!r.authenticated) { draw(); sched(); return; } finish(c.url, r, 'QC'); }
-    catch (e: unknown) { stop(); say(e, 'jf-err', false, 'Connected', 'ERR-AUTH-001'); }
+    catch (e: unknown) { stop(); say(e, 'jf-err', false, CONNECTION_STEP.CONNECTED, BOOT_ERROR_CODE.AUTH); }
   };
 
   url = (store.getConnection() ?? store.listSavedServers()[0])?.serverUrl ?? '';
@@ -88,11 +89,11 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
   const on = (ev: string, fn: (e: Event) => void) => el.addEventListener?.(ev, fn, sig ? { signal: sig } : undefined);
   on('submit', (ev) => {
     ev.preventDefault(); sync(); user = user.trim();
-    if (!user) return say('Enter username', 'jf-err', false, probe?.ok ? 'Connected' : 'Disconnected', 'ERR-AUTH-001');
+    if (!user) return say('Enter username', 'jf-err', false, probe?.ok ? CONNECTION_STEP.CONNECTED : CONNECTION_STEP.DISCONNECTED, BOOT_ERROR_CODE.AUTH);
     void withServer(async (u) => {
-      say('...', '', true, 'Authenticating');
+      say('...', '', true, CONNECTION_STEP.AUTHENTICATING);
       try { finish(u, await jf(u).auth.signInWithPassword({ username: user, password: pass }), user); }
-      catch (e: unknown) { say(e, 'jf-err', false, 'Connected', 'ERR-AUTH-001'); }
+      catch (e: unknown) { say(e, 'jf-err', false, CONNECTION_STEP.CONNECTED, BOOT_ERROR_CODE.AUTH); }
     });
   });
 
@@ -101,14 +102,14 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
     if (!op || (op === 'b' && hit !== t)) return;
     sync();
 
-    if (op === 't') void withServer(async (_u, p) => say(p.message, 'jf-ok', false, 'Connected'), true);
-    else if (op === 'q') { stop(); void withServer(async (u) => { say('...', '', true, 'Authenticating'); const r = await jf(u).auth.initiateQuickConnect(); qc = { code: r.code, secret: r.secret, url: u }; say(`Code ${r.code}`, '', false, 'Authenticating'); sched(); }); }
+    if (op === 't') void withServer(async (_u, p) => say(p.message, 'jf-ok', false, CONNECTION_STEP.CONNECTED), true);
+    else if (op === 'q') { stop(); void withServer(async (u) => { say('...', '', true, CONNECTION_STEP.AUTHENTICATING); const r = await jf(u).auth.initiateQuickConnect(); qc = { code: r.code, secret: r.secret, url: u }; say(`Code ${r.code}`, '', false, CONNECTION_STEP.AUTHENTICATING); sched(); }); }
     else if (op === 'p') void pollQc();
     else if (op === 'c' || op === 'b') { fire('close'); if (modal) el.remove?.(); }
-    else if (op === 'l') { url = 'http://127.0.0.1:8787'; say('', '', false, 'Disconnected'); }
-    else if (op === 'd') { stop(); store.disconnect(); say('Offline', '', false, 'Disconnected'); fire('disconnect'); }
+    else if (op === 'l') { url = 'http://127.0.0.1:8787'; say('', '', false, CONNECTION_STEP.DISCONNECTED); }
+    else if (op === 'd') { stop(); store.disconnect(); say('Offline', '', false, CONNECTION_STEP.DISCONNECTED); fire('disconnect'); }
     else if (op[0] === 'm') { pw = op !== 'mq'; draw(); }
-    else if (op[0] === 's') { const r = store.switchServer(op.slice(1)); if (r) { url = r.serverUrl; r.accessToken ? fire('complete', { connection: r }) : say(r.serverName, '', false, 'Connected'); } }
+    else if (op[0] === 's') { const r = store.switchServer(op.slice(1)); if (r) { url = r.serverUrl; r.accessToken ? fire('complete', { connection: r }) : say(r.serverName, '', false, CONNECTION_STEP.CONNECTED); } }
     else if (op[0] === 'r' && store.removeServer(op.slice(1))) fire('disconnect');
   });
   draw();

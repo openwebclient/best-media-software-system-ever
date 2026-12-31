@@ -1,4 +1,4 @@
-import { jellyfinConnectionStore, resolveJellyfinConnectionStep } from '../../shared/state/index.ts';
+import { CONNECTION_STEP, isConnectionStep, jellyfinConnectionStore, resolveJellyfinConnectionStep } from '../../shared/state/index.ts';
 import { selectPlaybackState } from '#selectors';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 
@@ -6,7 +6,9 @@ import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../comp
 export const renderSettingsView = ({ app, state, viewHost }: ViewRendererContext): void => {
   renderPanelHeader(viewHost, 'Playback &amp; Device Settings', 'Language, captions &amp; DeviceContext.');
   const s = jellyfinConnectionStore.getRedactedSummary();
-  const step = resolveJellyfinConnectionStep(s);
+  const rawStep = resolveJellyfinConnectionStep(s);
+  const step = isConnectionStep(rawStep) ? rawStep : CONNECTION_STEP.DISCONNECTED;
+
   const btn = mountEl(viewHost, 'button', {
     className: 'jf-p jf-a',
     textContent: s.connected ? `${step}: ${s.serverName} · Manage` : `${step} · Connect Jellyfin Server`,

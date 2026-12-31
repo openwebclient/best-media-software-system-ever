@@ -240,7 +240,7 @@ describe('OpenClientJellyfinConnect', () => {
       };
 
       el.connectedCallback();
-      assert.ok(el.innerHTML.includes('data-connection-step="Disconnected"'));
+      assert.ok(el.innerHTML.includes('data-connection-step="disconnected"'));
 
       host.values.set('serverUrl', 'https://offline.example.invalid');
       host.values.set('username', 'alice');
@@ -255,7 +255,7 @@ describe('OpenClientJellyfinConnect', () => {
       host.values.set('serverUrl', 'https://live.example.invalid');
       host.trigger('submit');
       await flush();
-      assert.ok(el.innerHTML.includes('data-connection-step="Connected"'));
+      assert.ok(el.innerHTML.includes('data-connection-step="connected"'));
       assert.ok(el.innerHTML.includes('data-error-code="ERR-AUTH-001"'));
       assert.ok(el.innerHTML.includes('value="alice"'));
       assert.ok(el.innerHTML.includes('value="secret-draft"'));
@@ -263,7 +263,7 @@ describe('OpenClientJellyfinConnect', () => {
       failAuth = false;
       host.trigger('submit');
       await flush();
-      assert.ok(el.innerHTML.includes('data-connection-step="Signed In"'));
+      assert.ok(el.innerHTML.includes('data-connection-step="signed-in"'));
 
       el.disconnectedCallback();
     } finally {

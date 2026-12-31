@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  BOOT_ERROR_CATEGORY,
+  BOOT_ERROR_CODE,
   FAST_FAIL_BOOT_TIMEOUT_MS,
   FAST_FAIL_MAX_RETRIES,
+  RUNTIME_MODE,
   classifyBootFailure,
+  isBootErrorCategory,
+  isBootErrorCode,
+  isRuntimeMode,
   verifyLiveBootReachability,
 } from '../../browserEntry.ts';
+import { CONNECTION_STEP, isConnectionStep } from '../../../shared/state/index.ts';
 
 describe('bootReachability fast-fail gate', () => {
   it('uses a 1500ms timeout and maxRetries: 0 for live boot reachability', () => {
@@ -83,5 +90,24 @@ describe('bootReachability fast-fail gate', () => {
     assert.equal(netErr.code, 'ERR-NET-001');
     assert.equal(netErr.category, 'network');
     assert.equal(netErr.preservedRoutePath, '/player/2');
+  });
+
+  it('validates closed-world enum objects and runtime guards for boot and connection domains', () => {
+    assert.equal(isBootErrorCode(BOOT_ERROR_CODE.NETWORK), true);
+    assert.equal(isBootErrorCode(BOOT_ERROR_CODE.AUTH), true);
+    assert.equal(isBootErrorCode('ERR-OTHER-999'), false);
+
+    assert.equal(isBootErrorCategory(BOOT_ERROR_CATEGORY.NETWORK), true);
+    assert.equal(isBootErrorCategory(BOOT_ERROR_CATEGORY.AUTH), true);
+    assert.equal(isBootErrorCategory('unknown'), false);
+
+    assert.equal(isConnectionStep(CONNECTION_STEP.DISCONNECTED), true);
+    assert.equal(isConnectionStep(CONNECTION_STEP.SIGNED_IN), true);
+    assert.equal(isConnectionStep('Disconnected'), false);
+
+    assert.equal(isRuntimeMode(RUNTIME_MODE.JELLYFIN), true);
+    assert.equal(isRuntimeMode(RUNTIME_MODE.JELLYFIN_LIVE), true);
+    assert.equal(isRuntimeMode(RUNTIME_MODE.OTT), true);
+    assert.equal(isRuntimeMode('invalid-mode'), false);
   });
 });
