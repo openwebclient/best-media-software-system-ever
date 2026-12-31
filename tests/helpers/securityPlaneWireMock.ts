@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
-import { BEX_ERROR_CODES } from '#bootstrap/bexGateMapper';
+import { BEX_ERROR_CODES } from '#deferred/bexGateMapper';
 
 export const STREAM_LIMIT_CODE = BEX_ERROR_CODES.STREAM_LIMIT_REACHED;
 
