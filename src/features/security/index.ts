@@ -1,11 +1,17 @@
 export {
+  ACTIVATION_POLL_STATUS, REFRESH_OUTCOME, SIGN_OUT_REASON, ZERO_TRUST_CONSTANTS, ZERO_TRUST_EVENT,
   createZeroTrustSessionController,
+  isActivationPollStatus, isRefreshOutcome, isSignOutReason, isZeroTrustSessionEventType,
   type ActivationPollResult,
+  type ActivationPollStatus,
   type DeviceActivationChallenge,
   type PlaybackAuthorizationResult,
+  type RefreshOutcome,
   type RefreshSessionResult,
+  type SignOutReason,
   type ZeroTrustSession,
   type ZeroTrustSessionController,
   type ZeroTrustSessionControllerOptions,
   type ZeroTrustSessionEvent,
+  type ZeroTrustSessionEventType,
 } from './zeroTrustSessionController.ts';

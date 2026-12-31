@@ -19,15 +19,59 @@ export interface DeviceActivationChallenge {
   readonly expiresAtEpochSec: number;
 }
 
+/** Canonical RFC 8628 device-activation poll statuses. */
+export const ACTIVATION_POLL_STATUS = /*#__PURE__*/ Object.freeze({
+  APPROVED: 'approved', PENDING: 'pending', DENIED: 'denied', EXPIRED: 'expired',
+} as const);
+export type ActivationPollStatus = (typeof ACTIVATION_POLL_STATUS)[keyof typeof ACTIVATION_POLL_STATUS];
+
+/** Canonical single-flight refresh rotation outcomes. */
+export const REFRESH_OUTCOME = /*#__PURE__*/ Object.freeze({
+  REFRESHED: 'refreshed', REPLAY_REVOKED: 'replay-revoked',
+  SIGNED_OUT: 'signed-out', TRANSIENT_ERROR: 'transient-error',
+} as const);
+export type RefreshOutcome = (typeof REFRESH_OUTCOME)[keyof typeof REFRESH_OUTCOME];
+
+/** Canonical zero-trust session controller lifecycle event types. */
+export const ZERO_TRUST_EVENT = /*#__PURE__*/ Object.freeze({
+  SESSION_UPDATED: 'auth:session-updated', REPLAY_REVOKED: 'auth:replay-revoked',
+  SIGNED_OUT: 'auth:signed-out', REFRESH_TRANSIENT_ERROR: 'auth:refresh-transient-error',
+  BEX_BLOCKED: 'playback:bex-blocked',
+} as const);
+export type ZeroTrustSessionEventType = (typeof ZERO_TRUST_EVENT)[keyof typeof ZERO_TRUST_EVENT];
+
+/** Canonical explicit sign-out reasons. */
+export const SIGN_OUT_REASON = /*#__PURE__*/ Object.freeze({
+  MANUAL: 'manual', REPLAY_REVOKED: 'replay-revoked',
+} as const);
+export type SignOutReason = (typeof SIGN_OUT_REASON)[keyof typeof SIGN_OUT_REASON];
+
+/** Canonical Security Plane env key, error types, and device defaults. */
+export const ZERO_TRUST_CONSTANTS = /*#__PURE__*/ Object.freeze({
+  ENV_SECURITY_PLANE_URL: 'SECURITY_PLANE_URL',
+  HTTP_ERROR_TYPE: 'HttpError',
+  ACCESS_DENIED_CODE: 'ACCESS_DENIED',
+  DEFAULT_DEVICE_ID: 'openclient-tv',
+  DEFAULT_CLIENT_CLASS: 'smart-tv',
+} as const);
+
+const enumGuard = <T extends string>(obj: Record<string, T>) =>
+  (v: unknown): v is T => typeof v === 'string' && (Object.values(obj) as readonly string[]).includes(v);
+
+export const isActivationPollStatus = /*#__PURE__*/ enumGuard(ACTIVATION_POLL_STATUS);
+export const isRefreshOutcome = /*#__PURE__*/ enumGuard(REFRESH_OUTCOME);
+export const isZeroTrustSessionEventType = /*#__PURE__*/ enumGuard(ZERO_TRUST_EVENT);
+export const isSignOutReason = /*#__PURE__*/ enumGuard(SIGN_OUT_REASON);
+
 /** Result of polling `/v1/device-auth/token` for an RFC 8628 device activation. */
 export type ActivationPollResult =
-  | { readonly status: 'approved'; readonly session: ZeroTrustSession }
-  | { readonly status: 'pending' }
-  | { readonly status: 'denied' | 'expired'; readonly message: string };
+  | { readonly status: typeof ACTIVATION_POLL_STATUS.APPROVED; readonly session: ZeroTrustSession }
+  | { readonly status: typeof ACTIVATION_POLL_STATUS.PENDING }
+  | { readonly status: typeof ACTIVATION_POLL_STATUS.DENIED | typeof ACTIVATION_POLL_STATUS.EXPIRED; readonly message: string };
 
 /** Outcome of single-flight `/v1/tokens/refresh` rotation. */
 export interface RefreshSessionResult {
-  readonly outcome: 'refreshed' | 'replay-revoked' | 'signed-out' | 'transient-error';
+  readonly outcome: RefreshOutcome;
   readonly session: ZeroTrustSession | null;
   readonly statusCode: number;
   readonly errorCode?: string;
@@ -41,12 +85,7 @@ export interface PlaybackAuthorizationResult extends BasePlaybackAuthorizationRe
 
 /** Structured lifecycle event emitted by the zero-trust session controller. */
 export interface ZeroTrustSessionEvent {
-  readonly type:
-    | 'auth:session-updated'
-    | 'auth:replay-revoked'
-    | 'auth:signed-out'
-    | 'auth:refresh-transient-error'
-    | 'playback:bex-blocked';
+  readonly type: ZeroTrustSessionEventType;
   readonly detail: Readonly<Record<string, unknown>>;
 }
 
@@ -73,5 +112,5 @@ export interface ZeroTrustSessionController {
   releaseLease(userId: string, leaseId: string): Promise<SecurityPlaneEnvelope>;
   getSession(): ZeroTrustSession | null;
   setSession(session: ZeroTrustSession | null): void;
-  signOut(reason?: string): void;
+  signOut(reason?: SignOutReason): void;
 }

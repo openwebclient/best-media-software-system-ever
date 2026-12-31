@@ -5,16 +5,22 @@ import {
 } from '@openwebclient/app-kit/shell';
 import { DEFAULT_TIZEN_MEDIA_KEYS } from '@openwebclient/device-profiles/oem-hooks';
 import { isRecord } from '#utils';
-import type {
-  RegisterTizenHardwareKeysOptions,
-  TizenHardwareKeysHandle, TizenKeyRegistrationMode, TizenTvInputDeviceLike, TvExitConfirmationGuard,
-  TvExitConfirmationGuardOptions, TvRuntimeGlobalLike,
+import {
+  TIZEN_INPUT_METHOD, TIZEN_KEY_MODE, TV_BACK_ACTION, TV_EXIT_TARGET,
+  isTizenInputMethod, isTizenKeyRegistrationMode, isTvBackAction, isTvExitDispatchTarget,
+  type RegisterTizenHardwareKeysOptions, type TizenHardwareKeysHandle,
+  type TizenKeyRegistrationMode, type TizenTvInputDeviceLike, type TvExitConfirmationGuard,
+  type TvExitConfirmationGuardOptions, type TvRuntimeGlobalLike,
 } from './types/tvDeviceLab.ts';
 
-export { DEFAULT_TIZEN_MEDIA_KEYS, TV_BACK_KEY_CODES, bindAppVisibilityLifecycle };
+export {
+  DEFAULT_TIZEN_MEDIA_KEYS, TV_BACK_KEY_CODES, bindAppVisibilityLifecycle,
+  TIZEN_INPUT_METHOD, TIZEN_KEY_MODE, TV_BACK_ACTION, TV_EXIT_TARGET,
+  isTizenInputMethod, isTizenKeyRegistrationMode, isTvBackAction, isTvExitDispatchTarget,
+};
 export type {
   TizenTvInputDeviceLike, TizenApplicationHandleLike, TizenNamespaceLike, WebOsNamespaceLike,
-  TvRuntimeGlobalLike, RegisterTizenHardwareKeysOptions, TizenKeyRegistrationMode,
+  TvRuntimeGlobalLike, RegisterTizenHardwareKeysOptions, TizenInputMethod, TizenKeyRegistrationMode,
   TizenHardwareKeysHandle, TvBackAction, TvBackActionResult, TvExitDispatchTarget,
   TvExitConfirmationGuardOptions, TvExitConfirmationGuard, VisibilityDocumentLike,
   VisibilityWindowLike, AppVisibilityLifecycleOptions, AppVisibilityLifecycleHandle
@@ -25,7 +31,7 @@ const resolveTizenTvInputDevice = (override?: TvRuntimeGlobalLike): TizenTvInput
   const g: unknown = globalThis, tizen = isRecord(g) ? g['tizen'] : undefined, tv = isRecord(tizen) ? tizen['tvinputdevice'] : undefined;
   if (!isRecord(tv)) return undefined;
   const out: Record<string, (...args: never[]) => void> = {};
-  for (const k of ['registerKey', 'unregisterKey', 'registerKeyBatch', 'unregisterKeyBatch']) {
+  for (const k of Object.values(TIZEN_INPUT_METHOD)) {
     const fn = tv[k];
     if (typeof fn === 'function') out[k] = (...a: never[]) => { Reflect.apply(fn, tv, a); };
   }
@@ -36,7 +42,7 @@ const resolveTizenTvInputDevice = (override?: TvRuntimeGlobalLike): TizenTvInput
 export const registerTizenHardwareKeys = (options: RegisterTizenHardwareKeysOptions = {}): TizenHardwareKeysHandle => {
   const tvInput = resolveTizenTvInputDevice(options.runtimeGlobal);
   const targetKeys = [...new Set((options.keys ?? DEFAULT_TIZEN_MEDIA_KEYS).filter(Boolean))];
-  if (!tvInput || !targetKeys.length) return { mode: 'noop', registeredKeys: [], unregister: () => {} };
+  if (!tvInput || !targetKeys.length) return { mode: TIZEN_KEY_MODE.NOOP, registeredKeys: [], unregister: () => {} };
 
   const registered: string[] = [];
   const guard = (fn: () => void, key?: string): boolean => {
@@ -51,11 +57,11 @@ export const registerTizenHardwareKeys = (options: RegisterTizenHardwareKeysOpti
   ): TizenKeyRegistrationMode => {
     if (batchFn && guard(() => batchFn([...keys]))) {
       if (track) registered.push(...keys);
-      return 'batch';
+      return TIZEN_KEY_MODE.BATCH;
     }
-    if (!singleFn) return 'noop';
+    if (!singleFn) return TIZEN_KEY_MODE.NOOP;
     for (const k of keys) if (guard(() => singleFn(k), k) && track) registered.push(k);
-    return 'single';
+    return TIZEN_KEY_MODE.SINGLE;
   };
   const mode = applyKeys(tvInput.registerKeyBatch, tvInput.registerKey, targetKeys, true);
 

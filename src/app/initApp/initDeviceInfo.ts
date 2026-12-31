@@ -27,10 +27,18 @@ export const initRuntimeBasePath = ({ runtimeGlobal, recordStage }: InitRuntimeB
   return runtimeSnapshot;
 };
 
+/** Boot-stage feature flags gating lazy device-lab module loading. */
+export const DEVICE_FEATURE_FLAG = /*#__PURE__*/ Object.freeze({
+  TV_DEVICE_LAB: 'tvDeviceLab',
+} as const);
+
+/** Closed union of device boot-stage feature flag keys. */
+export type DeviceFeatureFlag = (typeof DEVICE_FEATURE_FLAG)[keyof typeof DEVICE_FEATURE_FLAG];
+
 export const initDeviceInfo = ({ targetConfig, backend, eventBus, runtimeGlobal, lifecycle = {}, recordStage }: InitDeviceInfoOptions) => {
   if (!targetConfig?.targetId) throw new TypeError('non-empty targetId');
 
-  if (targetConfig.featureFlags?.['tvDeviceLab']) void import('../../features/device/index.ts');
+  if (targetConfig.featureFlags?.[DEVICE_FEATURE_FLAG.TV_DEVICE_LAB]) void import('../../features/device/index.ts');
 
   const deviceContext = createDeviceContext({
     targetId: targetConfig.targetId,

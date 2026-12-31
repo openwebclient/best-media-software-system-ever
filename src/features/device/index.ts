@@ -1,10 +1,13 @@
 export {
   createTvExitConfirmationGuard, registerTizenHardwareKeys,
+  TIZEN_INPUT_METHOD, TIZEN_KEY_MODE, TV_BACK_ACTION, TV_EXIT_TARGET,
+  isTizenInputMethod, isTizenKeyRegistrationMode, isTvBackAction, isTvExitDispatchTarget,
   type AppVisibilityLifecycleHandle,
   type AppVisibilityLifecycleOptions,
   type RegisterTizenHardwareKeysOptions,
   type TizenApplicationHandleLike,
   type TizenHardwareKeysHandle,
+  type TizenInputMethod,
   type TizenKeyRegistrationMode,
   type TizenNamespaceLike,
   type TizenTvInputDeviceLike,

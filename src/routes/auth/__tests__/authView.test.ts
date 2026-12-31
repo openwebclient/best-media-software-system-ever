@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { ComposerApp } from '#types';
-import { renderAuthView } from '../authView.ts';
+import { AUTH_VIEW_MODE, isAuthViewMode, renderAuthView } from '../authView.ts';
 import { createRouteTestHarness } from '../../../__tests__/routeTestHelper.ts';
 
 describe('authView', () => {
+  it('freezes AUTH_VIEW_MODE and validates AuthViewMode values', () => {
+    assert.equal(Object.isFrozen(AUTH_VIEW_MODE), true);
+    assert.equal(isAuthViewMode('device-code'), true);
+    assert.equal(isAuthViewMode('quick-connect'), true);
+    assert.equal(isAuthViewMode('unknown-mode'), false);
+  });
+
   it('renders <sbc-auth-gate> with quick-connect for Jellyfin and email fallback for OTT', async () => {
     const { app, viewHost, created, runWithDocument } = await createRouteTestHarness();
     await runWithDocument(() => {
