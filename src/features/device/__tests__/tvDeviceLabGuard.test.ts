@@ -3,9 +3,17 @@ import { describe, it } from 'node:test';
 
 import {
   DEFAULT_TIZEN_MEDIA_KEYS,
+  TIZEN_INPUT_METHOD,
+  TIZEN_KEY_MODE,
+  TV_BACK_ACTION,
   TV_BACK_KEY_CODES,
+  TV_EXIT_TARGET,
   bindAppVisibilityLifecycle,
   createTvExitConfirmationGuard,
+  isTizenInputMethod,
+  isTizenKeyRegistrationMode,
+  isTvBackAction,
+  isTvExitDispatchTarget,
   registerTizenHardwareKeys,
   type VisibilityDocumentLike,
   type VisibilityWindowLike,
@@ -61,6 +69,20 @@ function createVisibilityHarness(initialHidden = false): MockVisibilityHarness {
 }
 
 describe('Smart TV Device-Lab Hardening Guards (Tizen / webOS / Safari / Console)', () => {
+  it('should freeze closed-world device-lab enum objects and validate runtime guards', () => {
+    for (const obj of [TIZEN_INPUT_METHOD, TIZEN_KEY_MODE, TV_BACK_ACTION, TV_EXIT_TARGET]) {
+      assert.equal(Object.isFrozen(obj), true);
+    }
+    assert.equal(isTizenInputMethod('registerKeyBatch'), true);
+    assert.equal(isTizenInputMethod('unknownMethod'), false);
+    assert.equal(isTizenKeyRegistrationMode('batch'), true);
+    assert.equal(isTizenKeyRegistrationMode('invalid'), false);
+    assert.equal(isTvBackAction('close-modal'), true);
+    assert.equal(isTvBackAction('quit-now'), false);
+    assert.equal(isTvExitDispatchTarget('tizen'), true);
+    assert.equal(isTvExitDispatchTarget(123), false);
+  });
+
   describe('registerTizenHardwareKeys', () => {
     it('should register all 6 default media keys via registerKeyBatch and unregister idempotently', () => {
       const registeredBatches: string[][] = [];

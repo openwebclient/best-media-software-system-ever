@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { after, before, describe, it } from 'node:test';
-import { BEX_ERROR_CODES } from "#deferred/bexGateMapper";
-import { createSecurityPlaneClient } from "#deferred/createSecurityPlaneClient";
+import { BEX_ERROR_CODES } from "#security/bexGateMapper";
+import { createSecurityPlaneClient } from "#security/createSecurityPlaneClient";
 import {
   createZeroTrustSessionController,
   type ZeroTrustSessionEvent,
-} from "#deferred/zeroTrustSessionController";
+} from "#security/zeroTrustSessionController";
 import {
   STREAM_LIMIT_CODE,
   startFallbackSecurityPlaneMock,

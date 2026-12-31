@@ -37,8 +37,38 @@ export interface RegisterTizenHardwareKeysOptions {
   readonly onError?: (error: unknown, key?: string) => void;
 }
 
-/** Registration mode reported by `registerTizenHardwareKeys`. */
-export type TizenKeyRegistrationMode = 'batch' | 'single' | 'noop';
+/** Canonical Samsung Tizen `tvinputdevice` key registration method names. */
+export const TIZEN_INPUT_METHOD = /*#__PURE__*/ Object.freeze({
+  REGISTER_KEY: 'registerKey', UNREGISTER_KEY: 'unregisterKey',
+  REGISTER_KEY_BATCH: 'registerKeyBatch', UNREGISTER_KEY_BATCH: 'unregisterKeyBatch',
+} as const);
+export type TizenInputMethod = (typeof TIZEN_INPUT_METHOD)[keyof typeof TIZEN_INPUT_METHOD];
+
+/** Canonical registration modes reported by `registerTizenHardwareKeys`. */
+export const TIZEN_KEY_MODE = /*#__PURE__*/ Object.freeze({ BATCH: 'batch', SINGLE: 'single', NOOP: 'noop' } as const);
+export type TizenKeyRegistrationMode = (typeof TIZEN_KEY_MODE)[keyof typeof TIZEN_KEY_MODE];
+
+/** Canonical deterministic actions emitted by `createTvExitConfirmationGuard().handleBack()`. */
+export const TV_BACK_ACTION = /*#__PURE__*/ Object.freeze({
+  CLOSE_MODAL: 'close-modal', NAVIGATE_BACK: 'navigate-back',
+  OPEN_EXIT_DIALOG: 'open-exit-dialog', CANCEL_EXIT_DIALOG: 'cancel-exit-dialog',
+} as const);
+export type TvBackAction = (typeof TV_BACK_ACTION)[keyof typeof TV_BACK_ACTION];
+
+/** Canonical exit dispatch targets invoked by `confirmExit()`. */
+export const TV_EXIT_TARGET = /*#__PURE__*/ Object.freeze({
+  CUSTOM: 'custom', TIZEN: 'tizen', WEBOS: 'webos', NONE: 'none',
+} as const);
+export type TvExitDispatchTarget = (typeof TV_EXIT_TARGET)[keyof typeof TV_EXIT_TARGET];
+
+const enumGuard = <T extends string>(obj: Record<string, T>) =>
+  (v: unknown): v is T => typeof v === 'string' && (Object.values(obj) as readonly string[]).includes(v);
+
+/** Runtime guards for closed-world TV device-lab enums. */
+export const isTizenInputMethod = /*#__PURE__*/ enumGuard(TIZEN_INPUT_METHOD);
+export const isTizenKeyRegistrationMode = /*#__PURE__*/ enumGuard(TIZEN_KEY_MODE);
+export const isTvBackAction = /*#__PURE__*/ enumGuard(TV_BACK_ACTION);
+export const isTvExitDispatchTarget = /*#__PURE__*/ enumGuard(TV_EXIT_TARGET);
 
 /** Cleanup handle returned by `registerTizenHardwareKeys`. */
 export interface TizenHardwareKeysHandle {
@@ -47,17 +77,11 @@ export interface TizenHardwareKeysHandle {
   unregister(): void;
 }
 
-/** Deterministic action emitted by `createTvExitConfirmationGuard().handleBack()`. */
-export type TvBackAction = 'close-modal' | 'navigate-back' | 'open-exit-dialog' | 'cancel-exit-dialog';
-
 /** Result snapshot returned on each Smart TV remote Back press. */
 export interface TvBackActionResult {
   readonly action: TvBackAction;
   readonly exitDialogOpen: boolean;
 }
-
-/** Target invoked by `confirmExit()` when exiting the Smart TV application. */
-export type TvExitDispatchTarget = 'custom' | 'tizen' | 'webos' | 'none';
 
 /** Configuration options for the Smart TV root-back exit confirmation guard. */
 export interface TvExitConfirmationGuardOptions {

@@ -9,7 +9,16 @@ import {
 } from '../bexGateMapper.ts';
 import type { SecurityPlaneClient, SecurityPlaneEnvelope } from '../createSecurityPlaneClient.ts';
 import {
+  ACTIVATION_POLL_STATUS,
+  REFRESH_OUTCOME,
+  SIGN_OUT_REASON,
+  ZERO_TRUST_CONSTANTS,
+  ZERO_TRUST_EVENT,
   createZeroTrustSessionController,
+  isActivationPollStatus,
+  isRefreshOutcome,
+  isSignOutReason,
+  isZeroTrustSessionEventType,
   type ZeroTrustSession,
   type ZeroTrustSessionEvent,
 } from '../zeroTrustSessionController.ts';
@@ -163,6 +172,20 @@ describe('bexGateMapper (Server BEX-* & Auth Envelope Classification)', () => {
 });
 
 describe('createZeroTrustSessionController (RFC 8628 QR, Single-Flight Refresh & BEX-* Enforcement)', () => {
+  it('should freeze closed-world zero-trust enum objects and validate runtime guards', () => {
+    for (const obj of [ACTIVATION_POLL_STATUS, REFRESH_OUTCOME, ZERO_TRUST_EVENT, SIGN_OUT_REASON, ZERO_TRUST_CONSTANTS]) {
+      assert.equal(Object.isFrozen(obj), true);
+    }
+    assert.equal(isActivationPollStatus('approved'), true);
+    assert.equal(isActivationPollStatus('unknown'), false);
+    assert.equal(isRefreshOutcome('refreshed'), true);
+    assert.equal(isRefreshOutcome(null), false);
+    assert.equal(isZeroTrustSessionEventType('auth:session-updated'), true);
+    assert.equal(isZeroTrustSessionEventType('auth:bogus'), false);
+    assert.equal(isSignOutReason('manual'), true);
+    assert.equal(isSignOutReason('timeout'), false);
+  });
+
   describe('configuration validation', () => {
     it('should reject missing baseUrl, env.SECURITY_PLANE_URL, and client with TypeError', () => {
       assert.throws(() => createZeroTrustSessionController({}), TypeError);
