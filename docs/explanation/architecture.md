@@ -16,7 +16,9 @@
 <summary><b>Table of Contents</b></summary>
 
 - [Overview](#overview)
+- [L2 Consumer Stratification (L0 -> L1 -> L2)](#l2-consumer-stratification-l0---l1---l2)
 - [Runtime Composition Pipeline](#runtime-composition-pipeline)
+- [Boot, Closed-World Enums & Domain-Owned Lazy Seams](#boot-closed-world-enums--domain-owned-lazy-seams)
 - [Staged Initialization (`src/initApp/`)](#staged-initialization-srcinitapp)
 - [Views, Selectors & Lifecycle Transitions (`src/views/`, `src/selectors/`)](#views-selectors--lifecycle-transitions-srcviews-srcselectors)
 - [Multi-Target Release Composition (`src/release/`, `infra/`)](#multi-target-release-composition-srcrelease-infra)
@@ -28,6 +30,20 @@
 ## Overview
 
 `best-media-software-system-ever` is a thin, strictly typed application and release composer. It never re-implements UI widgets, media engines, or deployment infrastructure—instead, it wires `shared-browser-client-components` and `build-once-spa-platform` together around declarative per-target JSON profiles (`targets/*.json`).
+
+---
+
+## L2 Consumer Stratification (L0 -> L1 -> L2)
+
+The workspace enforces a strict three-tier dependency direction so lower layers never import from the composer:
+
+| Layer | Package / Repo | Responsibility | Consumed By |
+| --- | --- | --- | --- |
+| **L0 (Platform)** | `@build-once-spa/*` (`app-boot`, `client-router`, `runtime-base-path`, `vite`, `deploy-cli`, `cdk-spa-preview`) | Boot pipeline, history/hash routing, subpath/origin resolution, Vite bundling, CloudFront/S3 CDK | L1, L2 |
+| **L1 (Shared Libraries)** | `@openwebclient/*` (`app-kit`, `backend-contract`, `backend-jellyfin`, `backend-ott`, `core`, `ui-*`) | Framework-agnostic `sbc-*` Web Components, tiered view registry, backend contracts, theme tokens | L2 |
+| **L2 (Composer)** | `best-media-software-system-ever` (`src/`, `server/`, `infra/`) | Target manifests, closed-world runtime state, route-to-view wiring, lazy chunk boundaries, release packaging | End-user targets |
+
+Because L2 only imports **downward** into L0 and L1, L0/L1 packages remain reusable across apps without circularity. Within L2, `src/shared/state/` holds pure state and closed-world contracts, `src/app/bootstrap/` owns reachability and backend selection, and `src/routes/` owns per-route DOM mounting.
 
 ---
 
@@ -45,6 +61,68 @@ flowchart TD
     Controllers --> Views["mountMediaViews + VIEW_RENDERERS + bindViewEvents"]
     Views --> SBC["60 Modular sbc-* Web Components (14 Packages)"]
 ```
+
+---
+
+## Boot, Closed-World Enums & Domain-Owned Lazy Seams
+
+### Closed-World Enums & Runtime Type Guards
+
+Rather than passing open-ended strings across boot, connection, and route boundaries, L2 defines frozen closed-world enums paired with `Set`-backed type guards:
+
+- **`BOOT_ERROR_CODE` & `CONNECTION_STEP`** (`src/shared/state/jellyfinConnectionStore.ts`):
+
+```ts
+export const BOOT_ERROR_CODE = Object.freeze({
+  NETWORK: 'ERR-NET-001',
+  AUTH: 'ERR-AUTH-001',
+} as const);
+export type BootErrorCode = (typeof BOOT_ERROR_CODE)[keyof typeof BOOT_ERROR_CODE];
+
+export const CONNECTION_STEP = Object.freeze({
+  DISCONNECTED: 'disconnected',
+  PROBING: 'probing',
+  CONNECTED: 'connected',
+  AUTHENTICATING: 'authenticating',
+  SIGNED_IN: 'signed-in',
+} as const);
+export type JellyfinConnectionStep = (typeof CONNECTION_STEP)[keyof typeof CONNECTION_STEP];
+```
+
+- **`RUNTIME_MODE`** (`src/app/bootstrap/bootReachability.ts`):
+
+```ts
+export const RUNTIME_MODE = Object.freeze({
+  JELLYFIN: 'jellyfin',
+  JELLYFIN_LIVE: 'jellyfin-live',
+  OTT: 'ott',
+  OTT_LIVE: 'ott-live',
+} as const);
+export type RuntimeMode = (typeof RUNTIME_MODE)[keyof typeof RUNTIME_MODE];
+```
+
+`src/app/browserEntry.ts` validates incoming mode strings with `isRuntimeMode(...)` before calling `verifyLiveBootReachability(...)`, and `src/routes/settings/settingsView.ts` validates connection state with `isConnectionStep(rawStep) ? rawStep : CONNECTION_STEP.DISCONNECTED`.
+
+### Domain-Owned Lazy `import(...)` Seams vs. `src/app/deferred/`
+
+Code-splitting is anchored to the domain that owns the feature, keeping the eager TV/browser shell small and avoiding circular imports:
+
+1. **Route-level lazy views (`src/app/composerRoutes.ts`):** `composerViewRegistry` uses L1's `createTieredViewRegistry` so each route loads its own `src/routes/<domain>/index.ts` chunk on demand (for example `home: async () => (await import('../routes/home/index.ts')).renderHomeView`).
+2. **Component-group chunks (`src/app/lazyComponentGroups.ts`):** `loaders` maps `ComponentGroupId` keys (`shell`, `discovery`, `player`, `books`, `music`) directly to `import('@openwebclient/ui-*')` calls via `createStandardComponentRegistry`.
+3. **Feature-owned modal/widget imports (`src/routes/settings/settingsView.ts`, `src/routes/servers/serversView.ts`):** Heavy connection UI is loaded inside the route that triggers it:
+
+```ts
+btn.addEventListener?.('click', () => {
+  if (viewHost.querySelector?.('openclient-jellyfin-connect')) return;
+  void import('../../components/openclientJellyfinConnect.ts').then((m) => {
+    const el = document.createElement(m.registerJellyfinConnectElement());
+    el.setAttribute('modal', '');
+    viewHost.appendChild(el);
+  });
+});
+```
+
+**Why avoid generic `src/app/deferred/` buckets:** Placing unrelated lazy modules (such as session controllers or device-lab guards) into a generic `src/app/deferred/` folder hides domain ownership, creates a catch-all `#deferred` import surface, and invites circular dependencies between bootstrap and features. New lazy-loaded code should live next to its owning feature or route and expose a narrow `import(...)` seam instead of expanding `src/app/deferred/`.
 
 ---
 
