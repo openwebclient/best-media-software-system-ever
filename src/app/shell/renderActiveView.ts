@@ -29,11 +29,11 @@ export const renderActiveView = ({ app, view, route, state, viewHost, playerCont
   if (view !== 'player') {
     if (playerContext.el) teardownPlayerContext(playerContext, app);
     const reusableTag = REUSABLE_VIEWS[view] ?? null;
-    if (reusableTag && viewHost.getAttribute?.('data-mounted-view') === view && viewHost.querySelector?.(reusableTag)) {
+    const mountedEl = reusableTag && viewHost.getAttribute?.('data-mounted-view') === view ? viewHost.querySelector?.(reusableTag) : null;
+    if (mountedEl) {
       nextHostSequence(viewHost);
-      if (view === 'search') {
-        const searchEl = viewHost.querySelector(reusableTag);
-        if (searchEl && 'results' in searchEl) Reflect.set(searchEl, 'results', Array.isArray(state.catalog?.searchResults) ? state.catalog.searchResults : []);
+      if (view === 'search' && 'results' in mountedEl) {
+        Reflect.set(mountedEl, 'results', Array.isArray(state.catalog?.searchResults) ? state.catalog.searchResults : []);
       }
       return false;
     }
@@ -43,7 +43,9 @@ export const renderActiveView = ({ app, view, route, state, viewHost, playerCont
   }
 
   const seq = nextHostSequence(viewHost);
-  const directRenderer = hasRouteRender(route.matched) ? route.matched.render : getCachedViewRenderer(view);
+  let directRenderer = hasRouteRender(route.matched) ? route.matched.render : null;
+  if (!directRenderer) try { directRenderer = getCachedViewRenderer(view); } catch { directRenderer = renderErrorView; }
+
   const componentsReady = areComposerComponentsLoadedForView(view);
   const mountView = (fn: (ctx: ViewRendererContext) => void): void => {
     fn({ app, view, route, state, viewHost, ...(view === 'player' ? { playerContext } : {}) });

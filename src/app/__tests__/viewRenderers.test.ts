@@ -4,7 +4,7 @@ import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { selectCatalogFromStore, selectStoreState } from '#selectors';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord, requireHeroId } from '#test-fixtures';
-import { VIEW_RENDERERS } from '../routes.ts';
+import { VIEW_RENDERERS, type ComposerViewId } from '../routes.ts';
 
 function isHtmlElement(v: unknown): v is HTMLElement {
   return isRecord(v) && typeof v['appendChild'] === 'function';
@@ -12,7 +12,7 @@ function isHtmlElement(v: unknown): v is HTMLElement {
 
 describe('renderers index (VIEW_RENDERERS)', () => {
   it('should register and render custom sbc-* elements for all 38 route views', async () => {
-    const expectedViews = [
+    const expectedViews: ReadonlyArray<ComposerViewId> = [
       'home', 'browse', 'libraries', 'library', 'details', 'player', 'open-media', 'comics',
       'live-tv', 'live-countdown', 'end-slate', 'search', 'calendar', 'lists', 'watchlist',
       'history', 'community', 'syncplay', 'music', 'photos', 'downloads', 'cast', 'profiles',
@@ -50,8 +50,7 @@ describe('renderers index (VIEW_RENDERERS)', () => {
     });
 
     try {
-      for (const viewName of Object.keys(VIEW_RENDERERS)) {
-        const renderer = VIEW_RENDERERS[viewName];
+      for (const [viewName, renderer] of Object.entries(VIEW_RENDERERS)) {
         assert.ok(renderer);
         const children: Array<{ tagName: string }> = [];
         const viewHost: unknown = {

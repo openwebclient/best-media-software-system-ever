@@ -1,6 +1,6 @@
 import { createStandardComponentRegistry } from '@openwebclient/app-kit/app';
 import type { ComponentGroupId } from '@openwebclient/app-kit/routing';
-import type { ComponentGroupEntry, CustomElementsRegistryLike } from '@openwebclient/ui-kit/lazy-registry';
+import type { ComponentGroupEntry, ComponentGroupLoader, CustomElementsRegistryLike } from '@openwebclient/ui-kit/lazy-registry';
 
 export type { ComponentGroupId };
 
@@ -18,17 +18,19 @@ const cat = () => loadEl(import('@openwebclient/ui-catalog'));
 const pchr = () => loadEl(import('@openwebclient/ui-player-chrome'));
 const acc = () => loadEl(import('@openwebclient/ui-account'));
 
+const loaders: Readonly<Record<ComponentGroupId, ComponentGroupLoader>> = {
+  shell: () => loadAll(loadEl(import('@openwebclient/ui-kit')), loadEl(import('@openwebclient/ui-chrome'))),
+  discovery: () => loadAll(cat(), loadEl(import('@openwebclient/ui-recycler'))),
+  player: () => loadAll(loadEl(import('@openwebclient/ui-player')), pchr()),
+  account: acc,
+  live: pchr,
+  books: () => loadEl(import('@openwebclient/ui-reader')),
+  music: () => loadAll(cat(), pchr()),
+  admin: acc,
+};
+
 const registry = createStandardComponentRegistry({
-  loaders: {
-    shell: () => loadAll(loadEl(import('@openwebclient/ui-kit')), loadEl(import('@openwebclient/ui-chrome'))),
-    discovery: () => loadAll(cat(), loadEl(import('@openwebclient/ui-recycler'))),
-    player: () => loadAll(loadEl(import('@openwebclient/ui-player')), pchr()),
-    account: acc,
-    live: pchr,
-    books: () => loadEl(import('@openwebclient/ui-reader')),
-    music: () => loadAll(cat(), pchr()),
-    admin: acc,
-  },
+  loaders,
   tagGroupMap: {},
 });
 

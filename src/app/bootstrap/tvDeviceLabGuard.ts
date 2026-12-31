@@ -81,10 +81,9 @@ export const createTvExitConfirmationGuard = (options: TvExitConfirmationGuardOp
     ...(getCurrentApp ? { tizen: { application: { getCurrentApplication: () => getCurrentApp() ?? undefined } } } : {}),
     ...(platformBack ? { webOS: { platformBack } } : {}),
   } : undefined;
+  const { runtimeGlobal: _rg, ...rest } = options;
   return createSharedTvExitConfirmationGuard({
-    ...(options.rootRoute !== undefined ? { rootRoute: options.rootRoute } : {}),
-    ...(options.exitApp !== undefined ? { exitApp: options.exitApp } : {}),
-    ...(options.onRestoreFocus !== undefined ? { onRestoreFocus: options.onRestoreFocus } : {}),
+    ...rest,
     ...(runtimeGlobal !== undefined ? { runtimeGlobal } : {}),
   });
 };

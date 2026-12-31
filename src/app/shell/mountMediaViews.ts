@@ -13,7 +13,7 @@ import * as tok from '@openwebclient/ui-tokens';
 import { SBC_EVENTS } from '@openwebclient/ui-tokens/events';
 import { SBC_TAGS } from '@openwebclient/ui-tokens/tags';
 import type { ViewRendererContext } from '../../components/index.ts';
-import { buildNavItems } from '../navItems.ts';
+import { assertNavItemsCoveredByRoutes, buildNavItems } from '../navItems.ts';
 import {
   areComposerComponentsLoadedForView,
   ensureComposerComponentsForView,
@@ -70,6 +70,7 @@ export const mountMediaViews = (
   layoutInspectorEl?.attachController?.(displayMatrix.rawController, shellEl);
   applyComposerDisplayTheme(docEl, readThemeMode(docEl));
   const navItems = buildNavItems(app.backend.capabilities, app.i18n);
+  assertNavItemsCoveredByRoutes(navItems, APP_ROUTE_METADATA);
   if (navEl) navEl.items = navItems;
 
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
@@ -119,7 +120,7 @@ export const mountMediaViews = (
       load: async (view) => wrapView(view, await loadViewRenderer(view)),
     },
     ensureComponentsForView: ensureComposerComponentsForView,
-    areComponentsLoadedForView: (v) => typeof customElements > 'u' || areComposerComponentsLoadedForView(v),
+    areComponentsLoadedForView: areComposerComponentsLoadedForView,
     onLeaveView: (previousView) => {
       if (previousView === 'player' && playerContext.el) teardownPlayerContext(playerContext, app);
       teardownHostVideos(viewHost);

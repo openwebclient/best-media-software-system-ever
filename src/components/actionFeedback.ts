@@ -81,24 +81,25 @@ const queryControl = (rootContainer: EventTarget, spec: FeedbackButtonSpec): Con
   return isRecord(button) ? { host, button } : null;
 };
 
+const setBusy = (ref: ControlRef, busy: boolean): void => {
+  Reflect.set(ref.button, 'disabled', busy);
+  setAttr(ref.button, 'aria-busy', String(busy));
+  if (busy || getAttr(ref.host, 'aria-busy') === 'true') setAttr(ref.host, 'aria-busy', String(busy));
+  if (busy) setAttr(ref.button, 'disabled', '');
+  else removeAttr(ref.button, 'disabled');
+};
+
 const markBusy = (ref: ControlRef, busyLabel: string): void => {
   const idle = readLabel(ref.button);
   if (idle && getAttr(ref.button, IDLE_LABEL_ATTR) === null) setAttr(ref.button, IDLE_LABEL_ATTR, idle);
-
   Reflect.set(ref.button, 'textContent', busyLabel);
-  Reflect.set(ref.button, 'disabled', true);
-  setAttr(ref.button, 'aria-busy', 'true');
-  setAttr(ref.host, 'aria-busy', 'true');
-  setAttr(ref.button, 'disabled', '');
+  setBusy(ref, true);
 };
 
 const clearBusy = (ref: ControlRef): void => {
   const idle = getAttr(ref.button, IDLE_LABEL_ATTR);
   if (idle !== null) { Reflect.set(ref.button, 'textContent', idle); removeAttr(ref.button, IDLE_LABEL_ATTR); }
-  Reflect.set(ref.button, 'disabled', false);
-  removeAttr(ref.button, 'disabled');
-  setAttr(ref.button, 'aria-busy', 'false');
-  if (getAttr(ref.host, 'aria-busy') === 'true') setAttr(ref.host, 'aria-busy', 'false');
+  setBusy(ref, false);
 };
 
 /** Moves focus to the mounted route view host so route navigation never strands focus on `<body>`. */
