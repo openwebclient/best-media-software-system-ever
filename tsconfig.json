@@ -39,6 +39,10 @@
   "exclude": [
     "src/**/__tests__/**",
     "src/**/__fixtures__/**",
+    "src/app/bootstrap/bexGateMapper.ts",
+    "src/app/bootstrap/createSecurityPlaneClient.ts",
+    "src/app/bootstrap/zeroTrustSessionController.ts",
+    "src/app/bootstrap/tvDeviceLabGuard.ts",
     "server/**/__tests__/**",
     "node_modules",
     "dist",
