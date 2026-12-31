@@ -73,6 +73,8 @@ jobs:
           retention-days: 1
       - name: Run headless Chromium E2E suite
         run: npm run test:e2e:run
+      - name: Run UX Quality Floor qualification
+        run: npm run qualify:ux:run
 
   deploy-firebase:
     name: Firebase

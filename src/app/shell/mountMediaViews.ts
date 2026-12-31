@@ -173,12 +173,14 @@ export const mountMediaViews = (
         void lockPlaybackOrientation(view === 'player' ? 'landscape' : 'unlock');
       }
       repositionHomeTourSlot(view, viewHost, tourSlot);
-      if (mediaGlossaryDict && prevView !== view) bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true, hoverOpenDelayMs: 220, hoverCloseDelayMs: 140 });
+      if (mediaGlossaryDict && prevView !== view) bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true });
     });
 
     if (route.path !== lastRecordedRoute) {
       lastRecordedRoute = route.path; opsSignals.recordRouteView(route.path);
       const mem = getMem(); opsSignals.recordMemorySnapshot({ mountedComponents: mem.mountedCount, reclaimedRegions: mem.reclaimedCount });
+      const rs = doc?.querySelector?.('#rs');
+      if (rs) rs.textContent = route.path;
     }
     if (diagEl) diagEl.textContent = JSON.stringify({ app: APP_ID, targetId: app.deviceContext.targetId, backendId: app.backend.id, route: route.path, view });
     devTools.sync();
@@ -187,7 +189,7 @@ export const mountMediaViews = (
   const shellBinder = createStandardShellEventBinder({
     rootContainer,
     router: app.router,
-    windowTarget: windowRef && 'dispatchEvent' in windowRef && typeof windowRef.dispatchEvent === 'function' ? windowRef as EventTarget : null,
+    windowTarget: windowRef && typeof (windowRef as EventTarget).dispatchEvent === 'function' ? windowRef as EventTarget : null,
     onPageHide: () => teardownPlayerContext(playerContext, app),
     renderView: rerender,
   });

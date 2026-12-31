@@ -53,7 +53,12 @@
       html { font-size: 16px; background: #0b0c10; color: #f5f7fa; }
       :root[data-theme="light"], :root[data-theme="light"] body { --sbc-canvas: #f8fafc; --sbc-text: #0f172a; background: #f8fafc; color: #0f172a; }
       :root[data-theme="light"] sbc-video-player { --sbc-text: #f5f7fa; --sbc-surface: #14161d; --sbc-surface-deep: #040508; }
-      body { margin: 0; background: var(--sbc-canvas, #0b0c10); color: var(--sbc-text, #f5f7fa); font-family: system-ui, -apple-system, sans-serif; overflow-x: clip; }
+      body { margin: 0; font-size: 16px; background: var(--sbc-canvas, #0b0c10); color: var(--sbc-text, #f5f7fa); font-family: system-ui, -apple-system, sans-serif; overflow-x: clip; }
+      html body { font-size: 16px; }
+      html .bmsse-skip-link { position: fixed; top: 8px; inset-inline-start: 16px; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; opacity: 0; pointer-events: none; }
+      html .bmsse-skip-link:focus, html .bmsse-skip-link:focus-visible { top: 12px; opacity: 1; pointer-events: auto; outline: 2px solid var(--sbc-primary, #e50914); outline-offset: 2px; }
+      html .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+      html .bmsse-filter-pill, html .bmsse-comic-pill, html .bmsse-action-pill, html .sbc-action-pill, html .filter-pill, html .jf-c button, html .jf-p, html .jf-c input { min-height: 44px; }
       sbc-side-nav:not(:defined), sbc-hero:not(:defined), sbc-hero-carousel:not(:defined), sbc-carousel:not(:defined), sbc-recycler-rail:not(:defined), sbc-persona-lens:not(:defined), sbc-guided-tour:not(:defined), sbc-glossary-panel:not(:defined), sbc-notification-center:not(:defined), sbc-audio-mini-player:not(:defined), sbc-layout-inspector:not(:defined), sbc-devtools-overlay:not(:defined), sbc-video-player:not(:defined), sbc-content-details:not(:defined), sbc-search-view:not(:defined) { display: block; visibility: hidden; }
       sbc-hero:not(:defined), sbc-hero-carousel:not(:defined) { min-height: clamp(280px, 42vw, 520px); }
       #app:has(> .bmsse-shell) { min-height: 0; display: block; padding: 0; text-align: start; font-weight: inherit; }
@@ -75,6 +80,7 @@
   </head>
   <body>
     <div id="app"></div>
+    <div id="rs" role="status" aria-live="polite" class="sr-only"></div>
     <script type="application/json" id="bmsse-surface-data">
       {
         "personaEntries": [
