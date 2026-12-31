@@ -118,11 +118,6 @@ export const jellyfinConnectionStore: JellyfinConnectionStore = createJellyfinCo
 /** Ordered stepped connection & authentication lifecycle states for `/settings` and `/servers`. */
 export type JellyfinConnectionStep = 'Disconnected' | 'Probing' | 'Connected' | 'Authenticating' | 'Signed In';
 
-/** Canonical ordered sequence of Jellyfin connection steps. */
-export const JELLYFIN_CONNECTION_STEPS: ReadonlyArray<JellyfinConnectionStep> = Object.freeze([
-  'Disconnected', 'Probing', 'Connected', 'Authenticating', 'Signed In',
-]);
-
 /** Inline user-safe error codes surfaced in `/settings` and `/servers` connection forms. */
 export type JellyfinInlineErrorCode = 'ERR-NET-001' | 'ERR-AUTH-001';
 

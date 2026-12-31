@@ -1,7 +1,7 @@
 import { createJellyfinBackendAdapter } from '@openwebclient/backend-jellyfin';
 import { BaseElement, emitComponentEvent, escapeHtml, readElementValue } from '@openwebclient/ui-kit';
 import {
-  JELLYFIN_CONNECTION_STEPS, jellyfinConnectionStore, normalizeJellyfinServerUrl,
+  jellyfinConnectionStore, normalizeJellyfinServerUrl,
   probeJellyfinServer, resolveJellyfinConnectionStep, sanitizeJellyfinDiagnostic,
   type JellyfinConnectionStep, type JellyfinConnectionStore, type JellyfinInlineErrorCode,
   type JellyfinServerProbeResult,
@@ -40,7 +40,7 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
     const svs = store.listSavedServers().map((x) => { const su = e(x.serverUrl); return row(`<b>${e(x.serverName)}</b><span>${bt(`s${su}`, x.serverUrl === sum.serverUrl ? 'Active' : 'Switch')}${bt(`r${su}`, 'Remove')}</span>`, true); }).join('');
     const auth = pw ? `<form>${fld('Username', 'username', '', user)}${fld('Password', 'password', 'password', pass)}<button class="jf-a"${busy ? ' disabled' : ''}>Sign In</button></form>` : `${row(`${bt('q', 'Generate Code', true)}${qc ? bt('p', 'Verify') : ''}`)}${qc ? `<div class="jf-k">${e(qc.code)}</div>` : ''}`;
 
-    const steps = `<div class="jf-steps" data-connection-step="${step}">${JELLYFIN_CONNECTION_STEPS.map((s) => `<span${s === step ? ' aria-current="step"' : ''}>${s}</span>`).join(' &rarr; ')}</div>`;
+    const steps = `<div class="jf-steps" data-connection-step="${step}"></div>`;
     const hdr = `<b>Jellyfin</b><span>${sum.connected ? `${e(sum.serverName ?? '')} (${e(sum.username || 'User')}) ${bt('d', 'Disconnect')}` : 'Offline'}${modal ? ` ${bt('c', 'Close')}` : ''}</span>`;
     const ban = status ? `<div role="${code ? 'alert' : 'status'}" class="${tone}"${code ? ` data-error-code="${code}"` : ''}>${e(status)}${status.includes('Mixed') ? bt('l', 'Bridge') : ''}</div>` : '';
     const body = `<section class="jf-c" role="${modal ? 'dialog' : 'region'}">${row(hdr, true)}${steps}${svs}${fld('Server URL', 'serverUrl', 'url', url)}${row(bt('t', 'Test'))}${row(`${bt('mp', 'Password', pw)}${bt('mq', 'Quick Connect', !pw)}`)}${auth}${ban}</section>`;
@@ -71,7 +71,7 @@ const mountConnect = (el: OpenClientJellyfinConnect, sig: AbortSignal | undefine
     try {
       const p = !force && probe?.ok && probe.serverUrl === url ? probe : (probe = await probeJellyfinServer(url, { ...fOpt, pageProtocol: el.pageProtocol }));
       if (!p.ok) return say(p.message, 'jf-err', false, 'Disconnected', 'ERR-NET-001');
-      step = 'Connected'; await fn(url, p);
+      await fn(url, p);
     } catch (e: unknown) { say(e, 'jf-err', false, step === 'Authenticating' ? 'Connected' : 'Disconnected', step === 'Authenticating' ? 'ERR-AUTH-001' : 'ERR-NET-001'); }
   };
 

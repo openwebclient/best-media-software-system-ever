@@ -74,12 +74,12 @@ describe('bootReachability fast-fail gate', () => {
   });
 
   it('classifies 401/403 exceptions as ERR-AUTH-001 and other errors as ERR-NET-001', () => {
-    const authErr = classifyBootFailure(new Error('HTTP 401 Unauthorized'), '/player/1', 'http://jf.local');
+    const authErr = classifyBootFailure(new Error('HTTP 401 Unauthorized'), '/player/1');
     assert.equal(authErr.code, 'ERR-AUTH-001');
     assert.equal(authErr.category, 'auth');
     assert.equal(authErr.preservedRoutePath, '/player/1');
 
-    const netErr = classifyBootFailure(new Error('Socket timeout'), '/player/2', 'http://jf.local');
+    const netErr = classifyBootFailure(new Error('Socket timeout'), '/player/2');
     assert.equal(netErr.code, 'ERR-NET-001');
     assert.equal(netErr.category, 'network');
     assert.equal(netErr.preservedRoutePath, '/player/2');

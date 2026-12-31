@@ -25,7 +25,7 @@ export const FAST_FAIL_MAX_RETRIES = 0;
 /** Structured fast-fail boot failure preserving the interrupted route (e.g. `/player/:id`). */
 export interface BootReachabilityFailure {
   readonly ok: false; readonly code: 'ERR-NET-001' | 'ERR-AUTH-001'; readonly category: 'network' | 'auth';
-  readonly message: string; readonly retryable: true; readonly preservedRoutePath: string; readonly serverUrl: string;
+  readonly message: string; readonly retryable: true; readonly preservedRoutePath: string;
 }
 
 const TV_TARGETS = new Set(['tizen', 'webos', 'vidaa', 'playstation', 'xbox']);
@@ -35,12 +35,12 @@ let disposeBoot: (() => Promise<void>) | null = null;
 let cachedTargetConfig: TargetConfig | null = null, pendingSsrState: SsrInitialStatePayload | null = null;
 let activeMode = 'jellyfin', activeServerOverride: string | null = null;
 
-const bootFail = (a: boolean, m: string, p: string, u: string): BootReachabilityFailure =>
-  ({ ok: false, code: a ? 'ERR-AUTH-001' : 'ERR-NET-001', category: a ? 'auth' : 'network', message: m, retryable: true, preservedRoutePath: p || '/', serverUrl: u });
+const bootFail = (a: boolean, m: string, p: string): BootReachabilityFailure =>
+  ({ ok: false, code: a ? 'ERR-AUTH-001' : 'ERR-NET-001', category: a ? 'auth' : 'network', message: m, retryable: true, preservedRoutePath: p || '/' });
 
 /** Classifies an unexpected live-boot exception into `ERR-AUTH-001` or `ERR-NET-001`. */
-export const classifyBootFailure = (e: unknown, p: string, u: string): BootReachabilityFailure =>
-  bootFail(/\b(401|403|unauth|token|auth)\b/i.test(String(e)), e instanceof Error ? e.message : String(e), p, u);
+export const classifyBootFailure = (e: unknown, p: string): BootReachabilityFailure =>
+  bootFail(/\b(401|403|unauth|token|auth)\b/i.test(String(e)), e instanceof Error ? e.message : String(e), p);
 
 /** Probes live server reachability with a 1500ms timeout and `maxRetries: 0` before full boot. */
 export const verifyLiveBootReachability = async (o: {
@@ -49,8 +49,8 @@ export const verifyLiveBootReachability = async (o: {
 }): Promise<{ readonly ok: true } | BootReachabilityFailure> => {
   if (o.mode !== 'jellyfin-live') return { ok: true };
   const u = o.serverUrl || jellyfinConnectionStore.getConnection()?.serverUrl || 'http://localhost:8096';
-  const r = await probeJellyfinServer(u, { timeoutMs: o.timeoutMs ?? 1500, ...(o.fetchImpl !== undefined ? { fetchImpl: o.fetchImpl } : {}), ...(o.pageProtocol !== undefined ? { pageProtocol: o.pageProtocol } : {}) });
-  return !r.ok ? bootFail(false, r.message || u, o.routePath, u) : o.hasSavedToken ? { ok: true } : bootFail(true, `Sign in (${r.serverName ?? u})`, o.routePath, u);
+  const r = await probeJellyfinServer(u, { timeoutMs: o.timeoutMs ?? 1500, pageProtocol: o.pageProtocol, ...(o.fetchImpl !== undefined ? { fetchImpl: o.fetchImpl } : {}) });
+  return !r.ok ? bootFail(false, r.message || u, o.routePath) : o.hasSavedToken ? { ok: true } : bootFail(true, `Sign in (${r.serverName ?? u})`, o.routePath);
 };
 
 export const parseTargetConfigPayload = (raw: unknown): TargetConfig => {
@@ -76,20 +76,21 @@ export const createSelectedBackend = (mode: string, serverUrl: string | null): C
 
 const showBootError = (root: HTMLElement | null, x: BootReachabilityFailure, srv: string | null): void => {
   if (!root) return;
-  void ensureComposerComponentsForView('error');
-  root.innerHTML = `<section data-preserved-route="${x.preservedRoutePath}" data-error-code="${x.code}"><sbc-error-screen></sbc-error-screen><button type="button" data-action="reconnect-server">Reconnect Server</button></section>`;
 
-  const w = root.firstElementChild, s = w?.firstElementChild, recon = () => void startWithMode('jellyfin', null, undefined, `/servers?next=${encodeURIComponent(x.preservedRoutePath)}`);
+  void ensureComposerComponentsForView('error');
+  root.innerHTML = '<sbc-error-screen></sbc-error-screen>';
+
+  const s = root.firstElementChild;
   if (s) {
     Object.assign(s, { errorInfo: { code: x.code, category: x.category, message: `${x.message} (${x.preservedRoutePath})`, retryable: true } });
+
     s.addEventListener?.('sbc-error-recovery', (ev: Event) => {
       const a = Reflect.get(Reflect.get(ev, 'detail') ?? {}, 'action');
       if (a === 'retry') void startWithMode('jellyfin-live', srv, undefined, x.preservedRoutePath);
-      else if (a === 'reauth') recon();
+      else if (a === 'reauth') void startWithMode('jellyfin', null, undefined, `/servers?next=${encodeURIComponent(x.preservedRoutePath)}`);
       else if (a === 'home') void startWithMode('jellyfin', null, 'fallback', '/');
     });
   }
-  w?.lastElementChild?.addEventListener?.('click', recon);
 };
 
 const startWithMode = async (mode: string, serverOverride: string | null = null, announceKind?: 'target' | 'backend' | 'fallback', navigateTo?: string): Promise<void> => {
@@ -122,7 +123,7 @@ const startWithMode = async (mode: string, serverOverride: string | null = null,
       activeApp = app;
 
       try { onDispose((await app.boot()).stop); } catch (err: unknown) {
-        if (mode === 'jellyfin-live') showBootError(root, classifyBootFailure(err, preservedPath, serverOverride || 'http://localhost:8096'), serverOverride);
+        if (mode === 'jellyfin-live') showBootError(root, classifyBootFailure(err, preservedPath), serverOverride);
         throw err;
       }
 
