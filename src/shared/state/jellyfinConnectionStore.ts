@@ -114,3 +114,31 @@ export const probeJellyfinServer = async (
 
 /** Shared default browser `jellyfinConnectionStore` singleton. */
 export const jellyfinConnectionStore: JellyfinConnectionStore = createJellyfinConnectionStore();
+
+/** Closed-world inline and boot error codes surfaced in connection and boot recovery flows. */
+export const BOOT_ERROR_CODE = Object.freeze({
+  NETWORK: 'ERR-NET-001',
+  AUTH: 'ERR-AUTH-001',
+} as const);
+export type BootErrorCode = (typeof BOOT_ERROR_CODE)[keyof typeof BOOT_ERROR_CODE];
+export type JellyfinInlineErrorCode = BootErrorCode;
+const BOOT_ERROR_CODE_SET = new Set<string>(Object.values(BOOT_ERROR_CODE));
+export const isBootErrorCode = (value: unknown): value is BootErrorCode =>
+  typeof value === 'string' && BOOT_ERROR_CODE_SET.has(value);
+
+/** Ordered stepped connection & authentication lifecycle states for `/settings` and `/servers`. */
+export const CONNECTION_STEP = Object.freeze({
+  DISCONNECTED: 'disconnected',
+  PROBING: 'probing',
+  CONNECTED: 'connected',
+  AUTHENTICATING: 'authenticating',
+  SIGNED_IN: 'signed-in',
+} as const);
+export type JellyfinConnectionStep = (typeof CONNECTION_STEP)[keyof typeof CONNECTION_STEP];
+const CONNECTION_STEP_SET = new Set<string>(Object.values(CONNECTION_STEP));
+export const isConnectionStep = (value: unknown): value is JellyfinConnectionStep =>
+  typeof value === 'string' && CONNECTION_STEP_SET.has(value);
+
+/** Derives the initial stepped connection status from a redacted Jellyfin connection summary. */
+export const resolveJellyfinConnectionStep = (summary: RedactedJellyfinSummary): JellyfinConnectionStep =>
+  (!summary.connected ? CONNECTION_STEP.DISCONNECTED : summary.userId || summary.username ? CONNECTION_STEP.SIGNED_IN : CONNECTION_STEP.CONNECTED);

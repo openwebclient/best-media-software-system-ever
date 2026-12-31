@@ -220,4 +220,54 @@ describe('OpenClientJellyfinConnect', () => {
       Reflect.set(globalThis, 'Element', prevElem);
     }
   });
+
+  it('tracks stepped connection status, surfaces ERR-NET-001 / ERR-AUTH-001 inline, and preserves inputs on error', async () => {
+    const prevElem = Reflect.get(globalThis, 'Element');
+    Reflect.set(globalThis, 'Element', MockDomNode);
+    try {
+      const store = createJellyfinConnectionStore({ storage: createMemoryStorage(), storageKey: 'test:stepped' });
+      const host = createHost();
+      const { el } = host;
+      el.connectionStore = store;
+      el.pageProtocol = 'https:';
+      let failAuth = true;
+      el.fetchImpl = async (input) => {
+        const u = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+        if (u.includes('offline.example.invalid')) throw new Error('ECONNREFUSED');
+        if (u.endsWith('/System/Info/Public')) return Response.json({ ServerName: 'LiveBox', Version: '10.9.11' });
+        if (u.endsWith('/Users/AuthenticateByName') && failAuth) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+        return Response.json({ AccessToken: 'tok-ok', User: { Id: 'u1', Name: 'alice' } });
+      };
+
+      el.connectedCallback();
+      assert.ok(el.innerHTML.includes('data-connection-step="disconnected"'));
+
+      host.values.set('serverUrl', 'https://offline.example.invalid');
+      host.values.set('username', 'alice');
+      host.values.set('password', 'secret-draft');
+      host.trigger('click', new MockDomNode('t'));
+      await flush();
+      assert.ok(el.innerHTML.includes('data-error-code="ERR-NET-001"'));
+      assert.ok(el.innerHTML.includes('value="https://offline.example.invalid"'));
+      assert.ok(el.innerHTML.includes('value="alice"'));
+      assert.ok(el.innerHTML.includes('value="secret-draft"'));
+
+      host.values.set('serverUrl', 'https://live.example.invalid');
+      host.trigger('submit');
+      await flush();
+      assert.ok(el.innerHTML.includes('data-connection-step="connected"'));
+      assert.ok(el.innerHTML.includes('data-error-code="ERR-AUTH-001"'));
+      assert.ok(el.innerHTML.includes('value="alice"'));
+      assert.ok(el.innerHTML.includes('value="secret-draft"'));
+
+      failAuth = false;
+      host.trigger('submit');
+      await flush();
+      assert.ok(el.innerHTML.includes('data-connection-step="signed-in"'));
+
+      el.disconnectedCallback();
+    } finally {
+      Reflect.set(globalThis, 'Element', prevElem);
+    }
+  });
 });
