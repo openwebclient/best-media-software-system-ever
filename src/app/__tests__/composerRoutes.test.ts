@@ -4,6 +4,7 @@ import { APP_ROUTE_MANIFEST, createTieredViewRegistry, isAppViewId } from '@open
 import {
   APP_ROUTE_METADATA,
   COMPOSER_ROUTES,
+  assertRoutesCoveredByRegistry,
   clearViewRendererCacheForTests,
   composerViewRegistry,
   getCachedViewRenderer,
@@ -60,8 +61,20 @@ describe('composerRoutes (defineRoute + bindRouteLoaders)', () => {
     assert.equal(customRegistry.getCached('home'), a);
 
     await assert.rejects(() => customRegistry.load('admin'), /chunk load failed/);
-    const fallback = await loadViewRenderer('nonexistent');
-    assert.equal(typeof fallback, 'function');
+    await assert.rejects(() => loadViewRenderer('nonexistent'), /Unknown view/);
+    assert.throws(() => getCachedViewRenderer('nonexistent'), /Unknown view/);
+  });
+
+  it('assertRoutesCoveredByRegistry passes for APP_ROUTE_METADATA and fails fast on unknown or missing views', () => {
+    assert.doesNotThrow(() => assertRoutesCoveredByRegistry(APP_ROUTE_METADATA, true));
+    assert.throws(
+      () => assertRoutesCoveredByRegistry([{ view: 'nonexistent-view' }]),
+      /Invalid routes/,
+    );
+    assert.throws(
+      () => assertRoutesCoveredByRegistry([{ view: 'home' }], true),
+      /Invalid routes/,
+    );
   });
 
   it('allows eager pre-registration for synchronous callers without triggering dynamic import', () => {

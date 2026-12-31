@@ -93,10 +93,7 @@ export const bindContainerDisplayMatrix = (
 
   const baseDev = normDev(dc);
   const inner = sbcBindDisplayMatrix(el, baseDev, {
-    ...(opts.strictBinding !== undefined ? { strictBinding: opts.strictBinding } : {}),
-    ...(opts.overrideMode !== undefined ? { overrideMode: opts.overrideMode } : {}),
-    ...(opts.overrideScale !== undefined ? { overrideScale: opts.overrideScale } : {}),
-    ...(opts.overrideDimensions !== undefined ? { overrideDimensions: opts.overrideDimensions } : {}),
+    ...opts,
     ...(opts.search !== undefined ? { querySearch: opts.search } : {}),
     onChange: (raw) => { sync(raw, true); },
   });

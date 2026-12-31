@@ -44,7 +44,7 @@ import { renderWizardView } from '../routes/wizard/index.ts';
 export { APP_ROUTE_METADATA, buildNavItems, type ComposerRouteMeta, type ComposerViewId };
 
 /** Registry mapping router view identifiers to their zero-framework Custom Element renderers. */
-export const VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) => void>> = {
+export const VIEW_RENDERERS: Readonly<Record<ComposerViewId, (ctx: ViewRendererContext) => void>> = {
   home: renderHomeView, browse: renderBrowseView, libraries: renderLibrariesView, library: renderLibraryView,
   details: renderDetailsView, player: renderPlayerView, 'open-media': renderOpenMediaView, comics: renderComicsView,
   'live-tv': renderLiveTvView, 'live-countdown': renderLiveCountdownView, 'end-slate': renderEndSlateView,
@@ -59,4 +59,4 @@ export const VIEW_RENDERERS: Readonly<Record<string, (ctx: ViewRendererContext) 
 };
 
 export const APP_ROUTES: ReadonlyArray<ComposerRouteMeta & { readonly render: (ctx: ViewRendererContext) => void }> =
-  APP_ROUTE_METADATA.map((e) => ({ ...e, render: VIEW_RENDERERS[e.view] ?? renderErrorView }));
+  APP_ROUTE_METADATA.map((e) => ({ ...e, render: VIEW_RENDERERS[e.view] }));

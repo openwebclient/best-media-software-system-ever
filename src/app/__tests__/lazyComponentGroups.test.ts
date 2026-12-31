@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { VIEW_COMPONENT_GROUPS } from '@openwebclient/app-kit/routing';
+import { VIEW_COMPONENT_GROUPS, isAppViewId, type ComponentGroupId } from '@openwebclient/app-kit/routing';
 import {
   areComposerComponentsLoadedForView,
   ensureAudioMiniPlayerRegistered,
   ensureComposerComponentsForView,
+  registerComponentGroup,
 } from '../lazyComponentGroups.ts';
 import { APP_ROUTE_METADATA } from '../composerRoutes.ts';
+
+const ALL_COMPONENT_GROUPS: readonly ComponentGroupId[] = [
+  'shell', 'discovery', 'player', 'account', 'live', 'books', 'music', 'admin',
+];
 
 function createMockRegistry() {
   const defs = new Map<string, CustomElementConstructor>();
@@ -18,11 +23,18 @@ function createMockRegistry() {
 }
 
 describe('lazyComponentGroups', () => {
-  it('maps every composer route view to its minimal domain component groups', () => {
+  it('maps every composer route view to its minimal domain component groups', async () => {
+    for (const group of ALL_COMPONENT_GROUPS) {
+      const tags = await registerComponentGroup(group, createMockRegistry());
+      assert.ok(tags.length > 0, `Expected component loader for group "${group}" to register tags`);
+    }
     const uniqueViews = new Set(APP_ROUTE_METADATA.map((entry) => entry.view));
     for (const view of uniqueViews) {
-      const groups = VIEW_COMPONENT_GROUPS[view] ?? ['shell'];
-      assert.ok(groups.includes('shell'), `Expected shell group for ${view}`);
+      const groups = isAppViewId(view) ? VIEW_COMPONENT_GROUPS[view] : undefined;
+      assert.ok(groups && groups.includes('shell'), `Expected shell group for ${view}`);
+      for (const group of groups) {
+        assert.ok(ALL_COMPONENT_GROUPS.includes(group), `Missing loader for ${group}`);
+      }
     }
     assert.deepEqual(VIEW_COMPONENT_GROUPS['calendar'], ['shell', 'discovery']);
     assert.deepEqual(VIEW_COMPONENT_GROUPS['community'], ['shell', 'discovery']);

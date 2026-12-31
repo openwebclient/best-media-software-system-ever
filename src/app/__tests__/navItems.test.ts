@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createCapabilityMap } from '@openwebclient/backend-contract';
 import { createI18n } from '@openwebclient/core/i18n';
-import { buildNavItems } from '../navItems.ts';
+import { APP_ROUTE_METADATA } from '../composerRoutes.ts';
+import { assertNavItemsCoveredByRoutes, buildNavItems } from '../navItems.ts';
 
 describe('buildNavItems', () => {
   it('toggles admin, plans, libraries, and live-tv items and exposes /comics and /open-media', () => {
@@ -18,5 +19,12 @@ describe('buildNavItems', () => {
     assert.ok(full.some((n) => n.path === '/comics' && n.label === 'Comics & Manga'));
     assert.ok(minimal.some((n) => n.path === '/open-media' && n.label === 'Open Media'));
     assert.ok(minimal.some((n) => n.path === '/auth'));
+
+    assert.doesNotThrow(() => assertNavItemsCoveredByRoutes(full, APP_ROUTE_METADATA));
+    assert.doesNotThrow(() => assertNavItemsCoveredByRoutes(minimal, APP_ROUTE_METADATA));
+    assert.throws(
+      () => assertNavItemsCoveredByRoutes([{ path: '/dead-nav-link' }], APP_ROUTE_METADATA),
+      /Dead nav/,
+    );
   });
 });

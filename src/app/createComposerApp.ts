@@ -8,7 +8,7 @@ import type { TelemetryEnvelope } from '@openwebclient/core/types';
 import type { DeviceLifecycleHooks, RuntimeGlobalLike } from '@openwebclient/platform/types';
 import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome/chrome';
 import { hydrateFromBackend } from './bootstrap/hydrateBackend.ts';
-import { APP_ROUTE_METADATA } from './composerRoutes.ts';
+import { APP_ROUTE_METADATA, assertRoutesCoveredByRegistry } from './composerRoutes.ts';
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
 import { ensureComposerComponentsForView, registerComponentGroup } from './lazyComponentGroups.ts';
@@ -35,8 +35,9 @@ export const createComposerApp = ({
   telemetrySinks = [],
   lifecycle = {},
   notificationAutoDismissMs,
-}: CreateMediaAppOptions = {}): ComposerApp => {
+}: Readonly<CreateMediaAppOptions> = {}): ComposerApp => {
   if (!targetConfig?.targetId) throw new TypeError('Missing targetId');
+  assertRoutesCoveredByRegistry(routes, routes === APP_ROUTE_METADATA);
 
   const activeBackend = assertMediaBackendContract(backend);
   const eventBus = createEventBus();

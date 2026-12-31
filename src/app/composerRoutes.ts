@@ -13,7 +13,6 @@ import {
   type TieredViewRegistry,
 } from '@openwebclient/app-kit/routing';
 import type { ViewRendererContext } from '../components/index.ts';
-import { renderErrorView } from '../routes/error/index.ts';
 
 export { APP_VIEW_ID, type AppRouteMeta, type AppViewId, type BoundRoute, type CompiledRoute };
 
@@ -76,7 +75,7 @@ export const composerViewRegistry: TieredViewRegistry<ViewRendererContext> = cre
     metadata: async () => (await import('../routes/metadata/index.ts')).renderMetadataView,
     'force-update': async () => (await import('../routes/force-update/index.ts')).renderForceUpdateView,
     'session-expired': async () => (await import('../routes/session-expired/index.ts')).renderSessionExpiredView,
-    error: async () => renderErrorView,
+    error: async () => (await import('../routes/error/index.ts')).renderErrorView,
   }),
 });
 
@@ -89,32 +88,40 @@ export const COMPOSER_ROUTES: ReadonlyArray<BoundRoute<ViewRendererContext, Comp
 /** Backwards-compatible metadata view of `COMPOSER_ROUTES`. */
 export const APP_ROUTE_METADATA: ReadonlyArray<ComposerRouteMeta> = COMPOSER_ROUTES.map((r) => ({ ...r }));
 
-const eagerOverrides = new Map<string, ComposerViewRenderer>();
+/** Asserts that every route's `view` is covered by `composerViewRegistry` (and optionally all `APP_VIEW_ID`s). */
+export const assertRoutesCoveredByRegistry = (
+  routes: ReadonlyArray<{ readonly view?: string }> = APP_ROUTE_METADATA,
+  requireComplete = false,
+): void => {
+  if (routes.some((r) => !r.view || !isAppViewId(r.view)) || (requireComplete && new Set(routes.map((r) => r.view)).size < ALL_ROUTE_SLICES.length)) {
+    throw new Error('Invalid routes');
+  }
+};
+
+let eagerOverrides: Record<string, ComposerViewRenderer> = {};
 
 /** Pre-registers synchronously imported view renderers (e.g., unit tests or SSR). */
 export const registerEagerViewRenderers = (renderers: Readonly<Record<string, ComposerViewRenderer>>): void => {
-  for (const [view, fn] of Object.entries(renderers)) eagerOverrides.set(view, fn);
+  Object.assign(eagerOverrides, renderers);
 };
 
 const toRenderer = (entry: { mount(host: HTMLElement, ctx: ViewRendererContext): void | Promise<void> }): ComposerViewRenderer =>
   (ctx) => { void entry.mount(ctx.viewHost, ctx); };
 
 /** Returns a cached view renderer if loaded synchronously or via `composerViewRegistry`. */
-export const getCachedViewRenderer = (view: string): ComposerViewRenderer | null => {
-  if (!isAppViewId(view)) return renderErrorView;
-  const eager = eagerOverrides.get(view);
-  if (eager) return eager;
+export const getCachedViewRenderer = (view: ComposerViewId | string): ComposerViewRenderer | null => {
+  if (!isAppViewId(view)) throw new Error('Unknown view');
   const entry = composerViewRegistry.getCached(view);
-  return entry ? toRenderer(entry) : null;
+  return eagerOverrides[view] ?? (entry ? toRenderer(entry) : null);
 };
 
 /** Loads, caches, and deduplicates in-flight chunk imports for a composer view identifier. */
-export const loadViewRenderer = async (view: string): Promise<ComposerViewRenderer> => {
-  if (!isAppViewId(view)) return renderErrorView;
-  return eagerOverrides.get(view) ?? toRenderer(await composerViewRegistry.load(view as AppViewId));
+export const loadViewRenderer = async (view: ComposerViewId | string): Promise<ComposerViewRenderer> => {
+  if (!isAppViewId(view)) throw new Error('Unknown view');
+  return eagerOverrides[view] ?? toRenderer(await composerViewRegistry.load(view));
 };
 
 /** Clears cached lazy-loaded view renderers (intended strictly for unit test isolation). */
 export const clearViewRendererCacheForTests = (): void => {
-  eagerOverrides.clear();
+  eagerOverrides = {};
 };
