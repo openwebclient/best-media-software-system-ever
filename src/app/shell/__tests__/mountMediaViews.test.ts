@@ -73,6 +73,7 @@ function createMockMountHost() {
     return el;
   };
 
+  const routeStatusEl = makeEl('div');
   const doc = {
     documentElement,
     createElement: (tag: string) => {
@@ -80,7 +81,7 @@ function createMockMountHost() {
       el['ownerDocument'] = doc;
       return el;
     },
-    querySelector: () => null,
+    querySelector: (sel: string) => (sel === '#rs' ? routeStatusEl : null),
     getElementById: () => null,
     addEventListener: () => {},
     removeEventListener: () => {},
@@ -155,6 +156,7 @@ describe('mountMediaViews', () => {
       const nav = slots['#bmsse-nav'];
       assert.ok(nav && Array.isArray(nav.items) && nav.items.length > 0);
       assert.equal(nav.activePath, '/');
+      assert.equal(doc.querySelector('#rs')?.textContent, '/');
       const diagJson = assertRecord(JSON.parse(String(slots['#diagnostics']?.textContent ?? '')));
       assert.equal(diagJson['backendId'], app.backend.id);
 
