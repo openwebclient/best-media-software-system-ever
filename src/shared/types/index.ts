@@ -25,6 +25,11 @@ export {
   type UiMode,
   type WellKnownLibraryId,
 } from './discriminants.ts';
+export {
+  STORE_ACTIONS,
+  isStoreAction,
+  type StoreAction,
+} from './storeActions.ts';
 export type {
   TargetPackagingConfig, TargetConfig, LibraryRecord, LiveTvSlice, ComposerState,
   ComposedBackendAdapter

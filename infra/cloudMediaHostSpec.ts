@@ -1,13 +1,23 @@
 import { INFRA_DEFAULTS } from './config/infraDefaults.ts';
 
 /** Supported cloud providers for hosting a self-hosted media origin (e.g. Jellyfin) behind TLS. */
-export type MediaHostProvider =
-  | 'aws'
-  | 'gcp'
-  | 'oracle-cloud'
-  | 'heroku'
-  | 'fly-io'
-  | 'self-hosted';
+export const MEDIA_HOST_PROVIDER = Object.freeze({
+  AWS: 'aws',
+  GCP: 'gcp',
+  ORACLE_CLOUD: 'oracle-cloud',
+  HEROKU: 'heroku',
+  FLY_IO: 'fly-io',
+  SELF_HOSTED: 'self-hosted',
+} as const);
+
+/** Derived union of supported cloud providers for hosting a self-hosted media origin. */
+export type MediaHostProvider = (typeof MEDIA_HOST_PROVIDER)[keyof typeof MEDIA_HOST_PROVIDER];
+
+const MEDIA_HOST_PROVIDER_SET: ReadonlySet<string> = new Set(Object.values(MEDIA_HOST_PROVIDER));
+
+/** Runtime type guard for `MediaHostProvider`. */
+export const isMediaHostProvider = (value: unknown): value is MediaHostProvider =>
+  typeof value === 'string' && MEDIA_HOST_PROVIDER_SET.has(value);
 
 /** Vendor-neutral media-server hosting contract unifying cost controls and storage lifecycle. */
 export interface MediaOriginHostSpec {
@@ -74,7 +84,7 @@ export const resolveMediaHostPolicy = (spec: MediaOriginHostSpec): ResolvedMedia
 
   return Object.freeze({
     stage: spec.stage,
-    provider: spec.provider ?? 'aws',
+    provider: spec.provider ?? MEDIA_HOST_PROVIDER.AWS,
     isProduction,
     basePath: spec.basePath ?? INFRA_DEFAULTS.JELLYFIN_BASE_PATH,
     volumeSizeGb: spec.volumeSizeGb ?? INFRA_DEFAULTS.HOST_VOLUME_SIZE_GB,

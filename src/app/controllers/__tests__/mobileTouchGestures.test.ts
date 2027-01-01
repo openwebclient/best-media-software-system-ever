@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  PLAYBACK_ORIENTATION_MODE,
   bindMobileTouchGestures,
   createDoubleTapSeekDetector,
   createHorizontalSwipeHandlers,
+  isPlaybackOrientationMode,
   lockPlaybackOrientation,
 } from '../mobileTouchGestures.ts';
 
@@ -132,5 +134,14 @@ describe('mobileTouchGestures', () => {
     assert.equal(shell.listeners.get('touchstart')?.size ?? 0, 0);
     assert.equal(shell.listeners.get('touchend')?.size ?? 0, 0);
     assert.equal(player.listeners.get('touchend')?.size ?? 0, 0);
+  });
+
+  it('exposes frozen PLAYBACK_ORIENTATION_MODE enum-object and isPlaybackOrientationMode guard', () => {
+    assert.equal(Object.isFrozen(PLAYBACK_ORIENTATION_MODE), true);
+    for (const mode of Object.values(PLAYBACK_ORIENTATION_MODE)) {
+      assert.equal(isPlaybackOrientationMode(mode), true);
+    }
+    assert.equal(isPlaybackOrientationMode('auto'), false);
+    assert.equal(isPlaybackOrientationMode(null), false);
   });
 });

@@ -1,5 +1,7 @@
 export {
   CLOUD_MEDIA_HOST_MAP,
+  MEDIA_HOST_PROVIDER,
+  isMediaHostProvider,
   resolveMediaHostPolicy,
   type MediaHostProvider,
   type MediaOriginHostSpec,

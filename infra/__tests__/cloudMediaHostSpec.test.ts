@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   CLOUD_MEDIA_HOST_MAP,
+  MEDIA_HOST_PROVIDER,
+  isMediaHostProvider,
   resolveMediaHostPolicy,
   type MediaHostProvider,
 } from '../cloudMediaHostSpec.ts';
@@ -21,6 +23,15 @@ describe('Cloud-Agnostic Media Origin Host Contract (RFC-002 / RFC-003)', () => 
     assert.equal(prod.enableAutoStopSchedule, false);
     assert.equal(prod.bootstrapRetentionDays, 30);
     assert.equal(prod.retainStatefulVolumes, true);
+  });
+
+  it('should expose frozen MEDIA_HOST_PROVIDER enum-object and isMediaHostProvider guard', () => {
+    assert.equal(Object.isFrozen(MEDIA_HOST_PROVIDER), true);
+    for (const provider of Object.values(MEDIA_HOST_PROVIDER)) {
+      assert.equal(isMediaHostProvider(provider), true);
+    }
+    assert.equal(isMediaHostProvider('azure'), false);
+    assert.equal(isMediaHostProvider(null), false);
   });
 
   it('should expose portable hosting mappings across AWS, GCP, Oracle Cloud, Heroku, Fly.io, and self-hosted', () => {

@@ -1,7 +1,7 @@
 import { createEventBinder, postServiceWorkerMessage, type SharedEventBinder } from '@openwebclient/app-kit/shell';
 import { createShellKeyHandler as createSharedShellKeyHandler } from '@openwebclient/app-kit/shell/keys';
 import type { SbcSideNav } from '@openwebclient/ui-kit';
-import type { ComposerApp } from '#types';
+import { STORE_ACTIONS, type ComposerApp } from '#types';
 import { isRecord } from '#utils';
 
 export { createEventBinder };
@@ -47,7 +47,7 @@ export const runLibraryScanFeedback = (
 
 /** Pushes a user-visible toast notification through the composer reactive store. */
 export const pushNotification = (app: Pick<ComposerApp, 'store'>, message: string): void => {
-  app.store.dispatch('NOTIFICATION/PUSH', { message });
+  app.store.dispatch(STORE_ACTIONS.NOTIFICATION_PUSH, { message });
 };
 
 /** Creates the Shadow-DOM-safe keyboard and Smart TV LRUD navigation event handler for the shell. */

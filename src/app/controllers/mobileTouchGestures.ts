@@ -5,11 +5,27 @@ export interface TouchPointLike { readonly clientX: number; readonly clientY: nu
 export interface TouchEventLike { readonly touches?: ArrayLike<TouchPointLike>; readonly changedTouches?: ArrayLike<TouchPointLike>; }
 
 /** Supported screen orientation lock modes for mobile playback. */
-export type PlaybackOrientationMode = 'landscape' | 'portrait' | 'unlock';
+export const PLAYBACK_ORIENTATION_MODE = Object.freeze({
+  LANDSCAPE: 'landscape',
+  PORTRAIT: 'portrait',
+  UNLOCK: 'unlock',
+} as const);
+
+/** Derived union of supported screen orientation lock modes for mobile playback. */
+export type PlaybackOrientationMode = (typeof PLAYBACK_ORIENTATION_MODE)[keyof typeof PLAYBACK_ORIENTATION_MODE];
+
+const PLAYBACK_ORIENTATION_MODE_SET: ReadonlySet<string> = new Set(Object.values(PLAYBACK_ORIENTATION_MODE));
+
+/** Runtime type guard for `PlaybackOrientationMode`. */
+export const isPlaybackOrientationMode = (value: unknown): value is PlaybackOrientationMode =>
+  typeof value === 'string' && PLAYBACK_ORIENTATION_MODE_SET.has(value);
+
+/** Orientation lock target accepted by `screen.orientation.lock()`. */
+export type PlaybackOrientationLockTarget = Exclude<PlaybackOrientationMode, typeof PLAYBACK_ORIENTATION_MODE.UNLOCK>;
 
 /** Structural subset of `window.screen` exposing the Screen Orientation API. */
 export interface OrientationScreenLike {
-  readonly orientation?: { readonly lock?: (orientation: 'landscape' | 'portrait') => Promise<void>; readonly unlock?: () => void } | null;
+  readonly orientation?: { readonly lock?: (orientation: PlaybackOrientationLockTarget) => Promise<void>; readonly unlock?: () => void } | null;
 }
 
 const readProp = (target: unknown, key: PropertyKey): unknown =>
@@ -29,7 +45,7 @@ export const lockPlaybackOrientation = async (
   try {
     const o = screenRef?.orientation;
     if (!o) return false;
-    if (mode === 'unlock') { o.unlock?.(); return Boolean(o.unlock); }
+    if (mode === PLAYBACK_ORIENTATION_MODE.UNLOCK) { o.unlock?.(); return Boolean(o.unlock); }
     if (!o.lock) return false;
     await o.lock(mode);
     return true;

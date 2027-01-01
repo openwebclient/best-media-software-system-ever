@@ -12,7 +12,7 @@ import { APP_ROUTE_METADATA, COMPOSER_ROUTES } from './composerRoutes.ts';
 import { createComposerApp } from './createComposerApp.ts';
 import { mountMediaViews } from './shell/mountMediaViews.ts';
 import { jellyfinConnectionStore } from '../shared/state/jellyfinConnectionStore.ts';
-import { UI_MODE } from '#types';
+import { STORE_ACTIONS, UI_MODE } from '#types';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
 import type { ComposerApp, TargetConfig } from '#types';
 
@@ -91,7 +91,7 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
       const pres = applyDeviceTargetPresentation(app.deviceContext);
       if (announceKind) {
         const msg = announceKind === 'fallback' ? 'Jellyfin offline; demo mode.' : announceKind === 'target' ? `Device target: ${pres.summary}` : `Switched source: ${activeMode === RUNTIME_MODE.OTT ? 'Streaming OTT' : 'Jellyfin Server'}`;
-        app.store.dispatch('NOTIFICATION/PUSH', { message: msg });
+        app.store.dispatch(STORE_ACTIONS.NOTIFICATION_PUSH, { message: msg });
       }
 
       if (doc && searchParams().get('a11y') === '1') {
