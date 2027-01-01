@@ -52,6 +52,7 @@ export const renderBrowseView = ({ state, viewHost }: ViewRendererContext): void
           (baseItems.length || DEFAULT_SEED_ITEMS.length) + activeScale,
         ))
       : baseItems;
+
     const filtered = activeCategory === CATALOG_FILTER_SCOPE.ALL ? raw : raw.filter((it) => {
       const genres = Array.isArray(it['genres']) ? it['genres'].map(String) : undefined;
       return inferCatalogCategory(genres, Boolean(it['isLive'])) === activeCategory;
