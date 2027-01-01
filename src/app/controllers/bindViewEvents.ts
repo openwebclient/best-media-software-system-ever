@@ -1,4 +1,4 @@
-import { createUniversalTrackCoordinator, type TrackCoordinatorEngineLike } from '@openwebclient/app-kit/player';
+import { PLAYER_TRACK_KIND } from '@openwebclient/app-kit/player';
 import { APP_VIEW_ID } from '@openwebclient/app-kit/routing';
 import type { MediaEpisode } from '@openwebclient/data-types';
 import type { SubtitleStyleOptions } from '@openwebclient/media-core';
@@ -7,12 +7,11 @@ import {
   NAV_ACTION,
   PLAYBACK_STATUS,
   type ComposerApp,
-  type PlaybackInfoWithSubtitles,
-  type PlaybackSubtitleTrackDescriptor,
 } from '#types';
-import { hasPlayableSource, isRecord } from '#utils';
+import { hasPlayableSource } from '#utils';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
 import { createBinderActions, createEventBinder, postSw } from './eventBinder.ts';
+import { switchPlayerTrack } from './switchPlayerTrack.ts';
 
 /** Binds all sbc-* CustomEvents on rootContainer to composer domain actions and returns a symmetric unbind callback. */
 export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, renderView: () => void): (() => void) => {
@@ -43,31 +42,6 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
   });
 
   on<{ item?: { id?: string; episodes?: MediaEpisode[] }; episode?: MediaEpisode }>('sbc-select-episode', (d) => { if (d?.episode?.id) void app.playEpisode(d.item, d.episode); });
-  const switchTrack = async (kind: 'subtitle' | 'audio', id: string) => {
-    const pb = app.playback, cur = selectPlaybackState(pb), info = app.getLastPlaybackInfo?.(), q: unknown = Reflect.get(rootContainer, 'querySelector');
-    const el: unknown = typeof q === 'function' ? Reflect.apply(q, rootContainer, ['sbc-video-player']) : null;
-    const lm: unknown = isRecord(el) ? el['loadMedia'] : null, hasEl = typeof lm === 'function';
-    const load = (i: PlaybackInfoWithSubtitles, x: Record<string, unknown>) =>
-      hasEl ? Reflect.apply(lm, el, [{ streamUrl: i.streamUrl, format: i.format || 'dash', drm: i.drm || null, deviceContext: app.deviceContext, eventBus: app.eventBus, autoplay: true, subtitlesUrl: i.subtitlesUrl ?? null, subtitleRequiresServerBurnIn: Boolean(i.subtitleRequiresServerBurnIn), ...x }]) : null;
-    const subs = [...(info?.subtitleTrackDescriptors ?? []), ...(info?.subtitleTracks ?? [])].filter((t): t is PlaybackSubtitleTrackDescriptor => isRecord(t));
-    const lbl = (t: PlaybackSubtitleTrackDescriptor) => t.label ?? t.id ?? t.language ?? '';
-
-    const coord = createUniversalTrackCoordinator({
-      getPlayer: (): TrackCoordinatorEngineLike => ({ ...pb, getState: () => ({ ...cur, playMethod: info?.playMethod ?? 'DirectPlay' }), load: () => {} }),
-      initialAudioDescriptors: (info?.audioTracks ?? []).map((l, i) => ({ id: String(i), language: '', label: l, switchMode: info?.mediaSourceId || hasEl ? 'server-renegotiate' : 'in-band' })),
-      initialSubtitleDescriptors: subs.map((t) => ({ id: t.requiresServerBurnIn && typeof t.index === 'number' ? String(t.index) : '', language: '', label: lbl(t), ...(t.requiresServerBurnIn ? { switchMode: 'server-renegotiate' as const } : { ...(t.deliveryUrl ? { url: t.deliveryUrl } : {}), ...(t.codec ? { codec: t.codec } : {}) }), ...(info?.subtitleRequiresServerBurnIn ? { burnedIn: true } : {}) })),
-      loadSidecarSubtitle: async (d) => {
-        if (d?.url && info?.streamUrl) await load(info, /\.(ass|ssa)(\?|$)/i.test(d.url) || /^(ass|ssa)$/i.test(d.codec ?? '') ? { assSubtitleUrl: d.url } : { subtitlesUrl: d.url, subtitleFallbackUrls: subs.find((t) => t.deliveryUrl === d.url)?.fallbackUrls ?? [] });
-      },
-      renegotiateTrack: async (o) => {
-        if (!cur.item?.id) return;
-        const next: PlaybackInfoWithSubtitles = await app.backend.playback.resolvePlaybackInfo(cur.item.id, { lowMemoryMode: app.deviceContext.playbackProfile.lowMemoryMode, startTimeSec: cur.positionSec, ...(o.audioTrackId ? { audioStreamIndex: Number(o.audioTrackId) } : {}), ...(o.subtitleTrackId === null ? { subtitleStreamIndex: -1 } : o.subtitleTrackId ? { subtitleStreamIndex: Number(o.subtitleTrackId) } : {}) });
-        if (next?.streamUrl) { pb.load(cur.item, { playbackInfo: next }); await load(next, {}); }
-      },
-    });
-    if (kind === 'audio') await coord.switchAudioTrack(/^\d+$/.test(id) ? (info?.audioTracks[Number(id)] ?? id) : id);
-    else { const m = subs.find((t) => t.id === id || t.label === id || t.language === id || String(t.index) === id); await coord.switchSubtitleTrack(m ? lbl(m) : id); }
-  };
 
   on<{ command?: string; positionSec?: number; subtitleTrack?: string; audioTrack?: string; rate?: number }>('sbc-player-action', async (d) => {
     const cmd = d.command, pb = app.playback, cur = selectPlaybackState(pb);
@@ -76,8 +50,8 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
       (cur.status === PLAYBACK_STATUS.PLAYING ? pb.pause : pb.play)();
     } else if (cmd === 'seek-back' || cmd === 'seek-forward') pb.seek(cur.positionSec + (cmd === 'seek-forward' ? 10 : -10));
     else if (cmd === 'seek' && typeof d.positionSec === 'number') pb.seek(d.positionSec);
-    else if (cmd === 'set-subtitle' && d.subtitleTrack) await switchTrack('subtitle', d.subtitleTrack);
-    else if (cmd === 'set-audio' && d.audioTrack) await switchTrack('audio', d.audioTrack);
+    else if (cmd === 'set-subtitle' && d.subtitleTrack) await switchPlayerTrack(app, rootContainer, PLAYER_TRACK_KIND.SUBTITLE, d.subtitleTrack);
+    else if (cmd === 'set-audio' && d.audioTrack) await switchPlayerTrack(app, rootContainer, PLAYER_TRACK_KIND.AUDIO, d.audioTrack);
     else if (cmd === 'set-rate' && d.rate !== undefined) pb.setPlaybackRate(d.rate);
     else if (cmd === 'download' && cur.item) await queueOffline(cur.item);
     else if (cmd === 'skip') pb.skipActiveSegment();

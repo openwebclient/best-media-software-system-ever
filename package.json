@@ -103,7 +103,7 @@
     "@build-once-spa/app-boot": "^0.4.0",
     "@build-once-spa/client-router": "^0.3.0",
     "@build-once-spa/runtime-base-path": "^0.2.0",
-    "@openwebclient/app-kit": "^0.4.0",
+    "@openwebclient/app-kit": "^0.5.0",
     "@openwebclient/backend-contract": "0.1.16",
     "@openwebclient/backend-jellyfin": "^0.1.13",
     "@openwebclient/backend-mock": "^0.1.3",
