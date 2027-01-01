@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { createTargetConfigFixture } from '../../__tests__/fixtures.ts';
-import { createSelectedBackend, parseTargetConfigPayload, withTarget } from '../browserEntry.ts';
+import { createSelectedBackend, parseTargetConfigPayload, runBrowserEntry, withTarget } from '../browserEntry.ts';
 
 describe('browserEntry helpers', () => {
   it('should parse valid target manifests and reject invalid payloads', () => {
@@ -34,5 +34,9 @@ describe('browserEntry helpers', () => {
     assert.equal(createSelectedBackend('ott', null).id, 'streaming-ott-in-memory');
     assert.equal(createSelectedBackend('jellyfin-live', 'http://localhost:8096').id, 'jellyfin');
     assert.equal(createSelectedBackend('ott-live', 'https://api.ott.example.com').id, 'streaming-ott');
+  });
+
+  it('should no-op safely in SSR/Node environments where window and document are absent', () => {
+    assert.doesNotThrow(() => runBrowserEntry());
   });
 });

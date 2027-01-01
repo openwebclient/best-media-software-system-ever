@@ -159,4 +159,21 @@ describe('createMediaApp composition root', () => {
     handle.stop();
     assert.equal(mock.listenerCount('hashchange'), 0);
   });
+
+  it('exposes an idempotent BootDisposable dispose() handle alongside stop()', async () => {
+    const mock = createRouterRuntime({ protocol: 'https:', pathname: '/browse' });
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+      runtimeGlobal: mock.runtime,
+    });
+    const handle = await app.boot();
+    assert.equal(mock.listenerCount('popstate'), 1);
+
+    await handle.dispose();
+    assert.equal(mock.listenerCount('popstate'), 0);
+    await handle.dispose();
+    handle.stop();
+    assert.equal(mock.listenerCount('popstate'), 0);
+  });
 });

@@ -63,11 +63,8 @@ export const createComposerApp = ({
   const actions = createMediaActionsController({ backend: activeBackend, deviceContext, router, ...services });
   const hydrate = (): Promise<void> => hydrateFromBackend({ backend: activeBackend, store: services.store, syncPlay: services.syncPlay, cast: services.cast });
 
-  const boot = async (): Promise<{ stop(): void }> => {
-    let shellTags: string[] = [];
+  const boot = async (): Promise<{ stop(): void; dispose(): Promise<void> }> => {
     let viewTags: string[] = [];
-    let initialRoute = router.getCurrent();
-    let stopRouter: (() => void) | null = null;
     const syncPlayer = (r: ReturnType<typeof router.getCurrent>) =>
       (r.matched?.view === 'player' ? actions.hydratePlayerRoute(r.params['id'] ?? '') : undefined);
 
@@ -76,20 +73,17 @@ export const createComposerApp = ({
       onPhase: (entry) => {
         if (entry.phase !== 'env' && entry.phase !== 'dispose') recordStage(entry.phase, { ...entry });
       },
-      prepare: async () => { shellTags = await registerComponentGroup('shell'); },
+      prepare: async () => registerComponentGroup('shell'),
       services: async () => { await hydrate(); },
-      mount: () => {
-        stopRouter = router.start();
-        initialRoute = router.getCurrent();
+      mount: () => ({ stopRouter: router.start(), initialRoute: router.getCurrent() }),
+      preloadRoute: async ({ mounted }) => {
+        viewTags = await ensureComposerComponentsForView(mounted.initialRoute.matched?.view || 'home');
+        await syncPlayer(mounted.initialRoute);
       },
-      preloadRoute: async () => {
-        viewTags = await ensureComposerComponentsForView(initialRoute.matched?.view || 'home');
-        await syncPlayer(initialRoute);
-      },
-      start: ({ onDispose }) => {
+      start: ({ prepared, mounted, onDispose }) => {
         const unsubPlayer = router.subscribe((r) => { void syncPlayer(r); });
         const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
-        recordStage('ready', { registeredComponentCount: new Set([...shellTags, ...viewTags]).size, initialRoute: initialRoute.path, backendId: activeBackend.id });
+        recordStage('ready', { registeredComponentCount: new Set([...prepared, ...viewTags]).size, initialRoute: mounted.initialRoute.path, backendId: activeBackend.id });
         services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
         eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
         onDispose(unsubPlayer);
@@ -97,7 +91,14 @@ export const createComposerApp = ({
     });
 
     const handle = await pipeline.boot();
-    return { stop: () => { stopRouter?.(); services.pluginRegistry.destroyAll(); void handle.dispose(); } };
+    const dispose = (): Promise<void> => {
+      if (!handle.isDisposed()) {
+        handle.mounted.stopRouter();
+        services.pluginRegistry.destroyAll();
+      }
+      return handle.dispose();
+    };
+    return { stop: () => { void dispose(); }, dispose };
   };
 
   return Object.freeze({

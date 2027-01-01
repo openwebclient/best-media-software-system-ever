@@ -100,7 +100,7 @@
     "verify:ci": "npm run typecheck && npm run lint && npm run build:ci && npm run test:coverage:gate:run && npm run test:e2e:run"
   },
   "dependencies": {
-    "@build-once-spa/app-boot": "^0.2.0",
+    "@build-once-spa/app-boot": "^0.4.0",
     "@build-once-spa/client-router": "^0.3.0",
     "@build-once-spa/runtime-base-path": "^0.2.0",
     "@openwebclient/app-kit": "^0.3.0",

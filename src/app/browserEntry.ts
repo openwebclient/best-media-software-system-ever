@@ -1,14 +1,12 @@
-import { createSpaBootPipeline } from '@build-once-spa/app-boot';
+import { createSpaBootPipeline, preloadInitialRoute, resolveTargetDocument } from '@build-once-spa/app-boot';
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
 import { createMediaBootPreset } from '@openwebclient/app-kit/app';
 import { runA11yAudit } from '@openwebclient/core';
 import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome/chrome';
 import { applyDeviceTargetPresentation, applyTheme, DEFAULT_THEME_ID } from '@openwebclient/ui-tokens/theme';
 import {
-  BOOT_ERROR_CATEGORY, FAST_FAIL_BOOT_TIMEOUT_MS, FAST_FAIL_MAX_RETRIES, RUNTIME_MODE,
-  classifyBootFailure, createSelectedBackend, isBootErrorCategory, isRuntimeMode, parseTargetConfigPayload,
-  showBootError, verifyLiveBootReachability, withTarget,
-  type BootErrorCategory, type BootReachabilityFailure, type RuntimeMode,
+  RUNTIME_MODE, classifyBootFailure, createSelectedBackend, isRuntimeMode, parseTargetConfigPayload,
+  showBootError, verifyLiveBootReachability, withTarget, type RuntimeMode,
 } from './bootstrap/bootReachability.ts';
 import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
 import { APP_ROUTE_METADATA, composerViewRegistry, loadViewRenderer } from './composerRoutes.ts';
@@ -20,16 +18,16 @@ import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload 
 import type { ComposerApp, TargetConfig } from '#types';
 
 export {
-  BOOT_ERROR_CATEGORY, FAST_FAIL_BOOT_TIMEOUT_MS, FAST_FAIL_MAX_RETRIES, RUNTIME_MODE,
-  classifyBootFailure, createSelectedBackend, isBootErrorCategory, isRuntimeMode,
-  parseTargetConfigPayload, verifyLiveBootReachability, withTarget,
+  BOOT_ERROR_CATEGORY, FAST_FAIL_BOOT_TIMEOUT_MS, FAST_FAIL_MAX_RETRIES, isBootErrorCategory,
   type BootErrorCategory, type BootReachabilityFailure, type RuntimeMode,
-};
+} from './bootstrap/bootReachability.ts';
+export { RUNTIME_MODE, classifyBootFailure, createSelectedBackend, isRuntimeMode, parseTargetConfigPayload, verifyLiveBootReachability, withTarget };
 export { BOOT_ERROR_CODE, isBootErrorCode, type BootErrorCode } from '../shared/state/jellyfinConnectionStore.ts';
 
 declare global { interface Window { __OPENCLIENT_CONFIG__?: OpenClientRuntimeConfig; } }
 
-const byId = (id: string): HTMLElement | null => document.getElementById(id);
+const getDoc = (): Document | null => resolveTargetDocument(undefined, undefined);
+const byId = (id: string): HTMLElement | null => getDoc()?.getElementById(id) ?? null;
 const searchParams = (): URLSearchParams => new URLSearchParams(window.location.search);
 let disposeBoot: (() => Promise<void>) | null = null;
 let cachedTargetConfig: TargetConfig | null = null, pendingSsrState: SsrInitialStatePayload | null = null;
@@ -50,51 +48,50 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
   }
 
   const preset = createMediaBootPreset({
-    appName: 'bmsse', routes: APP_ROUTE_METADATA, navItems: [],
-    viewRegistry: composerViewRegistry, ensureComponentsForView: ensureComposerComponentsForView,
-    getShellElements: () => ({ viewHostEl: root }),
+    appName: 'bmsse', routes: APP_ROUTE_METADATA, navItems: [], viewRegistry: composerViewRegistry,
+    ensureComponentsForView: ensureComposerComponentsForView, getShellElements: () => ({ viewHostEl: root }),
   });
 
-  const pipeline = createSpaBootPipeline<{ readonly app: ComposerApp }, void, undefined, void>({
+  const pipeline = createSpaBootPipeline({
     onPhase: (entry) => { activeApp?.eventBus.emit('app:boot-stage', entry); },
-    env: async ({ onDispose }) => {
+    env: async ({ track }) => {
       const app = createComposerApp({
         targetConfig, routes: APP_ROUTE_METADATA, backend: createSelectedBackend(mode, serverOverride),
         notificationAutoDismissMs: resolveNotificationAutoDismissMs(window.__OPENCLIENT_CONFIG__?.notificationAutoDismissMs),
       });
       activeApp = app;
-
-      try { onDispose((await app.boot()).stop); } catch (err: unknown) {
+      try { track(await app.boot()); } catch (err: unknown) {
         if (mode === RUNTIME_MODE.JELLYFIN_LIVE) showBootError(root, classifyBootFailure(err, preservedPath), serverOverride, startWithMode);
         throw err;
       }
-
       if (navigateTo) app.router.navigate(navigateTo);
       return { app };
     },
     prepare: ({ onDispose }) => preset.prepare?.({ env: undefined, onDispose }),
-    preloadRoute: async ({ env }) => {
-      const v = env?.app.router.getCurrent().matched?.view || 'home';
-      await Promise.all([loadViewRenderer(v), ensureComposerComponentsForView(v)]);
-    },
     mount: ({ env, onDispose }) => {
       const switchBackend = (nextMode: string) => { void startWithMode(isRuntimeMode(nextMode) ? nextMode : RUNTIME_MODE.JELLYFIN, null, 'backend'); };
-      if (env && root) {
-        onDispose(mountMediaViews(env.app, root, {
-          onSwitchBackend: switchBackend,
-          onSwitchTarget: (t) => { if (cachedTargetConfig) { cachedTargetConfig = withTarget(cachedTargetConfig, t); void startWithMode(activeMode, activeServerOverride, 'target'); } },
-          onConnectJellyfin: () => { const c = jellyfinConnectionStore.getConnection(); if (c) void startWithMode(RUNTIME_MODE.JELLYFIN_LIVE, c.serverUrl, 'backend', env.app.router.getCurrent().path !== '/' ? '/' : undefined); },
-          onDisconnectJellyfin: () => switchBackend(RUNTIME_MODE.JELLYFIN),
-        }));
-      }
+      if (!root) return;
+      onDispose(mountMediaViews(env.app, root, {
+        onSwitchBackend: switchBackend,
+        onSwitchTarget: (t) => { if (cachedTargetConfig) { cachedTargetConfig = withTarget(cachedTargetConfig, t); void startWithMode(activeMode, activeServerOverride, 'target'); } },
+        onConnectJellyfin: () => { const c = jellyfinConnectionStore.getConnection(); if (c) void startWithMode(RUNTIME_MODE.JELLYFIN_LIVE, c.serverUrl, 'backend', env.app.router.getCurrent().path !== '/' ? '/' : undefined); },
+        onDisconnectJellyfin: () => switchBackend(RUNTIME_MODE.JELLYFIN),
+      }));
+    },
+    preloadRoute: async ({ env }) => {
+      await preloadInitialRoute({
+        routes: APP_ROUTE_METADATA,
+        router: { resolveCurrent: () => { const { path, matched } = env.app.router.getCurrent(); return { path, matched: matched?.view ? { view: matched.view } : null }; } },
+        resolveFallback: () => APP_ROUTE_METADATA[0],
+        preload: async (r) => { await loadViewRenderer(r.view); }, onPreload: async (r) => { await ensureComposerComponentsForView(r.view); },
+      });
     },
     start: ({ env }) => {
-      const app = env?.app;
-      if (!app) return;
+      const { app } = env, doc = getDoc();
 
       if (pendingSsrState?.backendMode === activeMode) {
         applySsrInitialState(app.store, pendingSsrState);
-        if (document.documentElement) document.documentElement.dataset['ssrHydrated'] = '1';
+        if (doc?.documentElement) doc.documentElement.dataset['ssrHydrated'] = '1';
         pendingSsrState = null;
       }
 
@@ -104,10 +101,10 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
         app.store.dispatch('NOTIFICATION/PUSH', { message: msg });
       }
 
-      if (searchParams().get('a11y') === '1') {
-        const el = byId('openclient-a11y-report') ?? Object.assign(document.createElement('pre'), { id: 'openclient-a11y-report', hidden: true });
-        if (!el.parentNode) document.body.appendChild(el);
-        el.textContent = JSON.stringify(runA11yAudit(document, { requireMainLandmark: true, includeShadowDom: true }));
+      if (doc && searchParams().get('a11y') === '1') {
+        const el = byId('openclient-a11y-report') ?? Object.assign(doc.createElement('pre'), { id: 'openclient-a11y-report', hidden: true });
+        if (!el.parentNode) doc.body.appendChild(el);
+        el.textContent = JSON.stringify(runA11yAudit(doc, { requireMainLandmark: true, includeShadowDom: true }));
       }
     },
   });
@@ -131,16 +128,14 @@ const bootstrapBrowserApp = async (): Promise<void> => {
   if (nextTarget && cachedTargetConfig) cachedTargetConfig = withTarget(cachedTargetConfig, nextTarget);
 
   const saved = !sp.get('backend') && !boot.serverUrl ? jellyfinConnectionStore.getConnection() : null;
-  const resolvedMode = isRuntimeMode(boot.mode) ? boot.mode : RUNTIME_MODE.JELLYFIN;
-  await startWithMode(saved ? RUNTIME_MODE.JELLYFIN_LIVE : resolvedMode, saved?.serverUrl ?? boot.serverUrl);
+  await startWithMode(saved ? RUNTIME_MODE.JELLYFIN_LIVE : isRuntimeMode(boot.mode) ? boot.mode : RUNTIME_MODE.JELLYFIN, saved?.serverUrl ?? boot.serverUrl);
 };
 
 /** Runs browser bootstrap when the DOM is available, surfacing failures in the root mount. */
 export const runBrowserEntry = (): void => {
-  if (typeof window < 'u' && typeof document < 'u') {
+  if (typeof window < 'u' && getDoc()) {
     bootstrapBrowserApp().catch((err: unknown) => {
-      const root = byId('app');
-      if (root) root.textContent = `Boot error: ${err instanceof Error ? err.message : String(err)}`;
+      const root = byId('app'); if (root) root.textContent = `Boot error: ${err instanceof Error ? err.message : String(err)}`;
     });
   }
 };
