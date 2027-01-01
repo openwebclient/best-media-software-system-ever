@@ -20,6 +20,8 @@ import { bindViewEvents } from '../controllers/bindViewEvents.ts';
 import { bindMobileTouchGestures, lockPlaybackOrientation } from '../controllers/mobileTouchGestures.ts';
 import { bindContainerDisplayMatrix } from '../theme/displayMatrix.ts';
 import { pushNotification } from '../controllers/eventBinder.ts';
+import { buildAccountMenuContract } from './accountMenuProjection.ts';
+import { registerComponentGroup } from '../lazyComponentGroups.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
 import { ensureMediaShellStyles, mountMediaSurfaceChrome, queryComposerShellRefs, syncAudioMiniPlayerBar } from './mountShellHelpers.ts';
 import { teardownHostVideos, teardownPlayerContext } from './renderActiveView.ts';
@@ -112,6 +114,7 @@ export const mountMediaViews = (
     onUtilityState: () => ({
       ...getUtility(),
       profileName: String(selectActiveProfile(selectStoreState(app.store))?.['name'] || 'Guest'),
+      profileMode: 'menu',
     }),
   });
 
@@ -176,6 +179,34 @@ export const mountMediaViews = (
   shellBinder.binder.on(SBC_EVENTS.LAYOUT_INSPECTOR_CHANGE, () => { syncShellDisplayLayout(shellEl, navEl, displayMatrix.refresh()); tourEl?.completeStep?.('inspector'); syncUtilityState(); devTools.sync(); });
   shellBinder.binder.on('sbc-layout-inspector-toggle', syncUtilityState);
 
+  const openStepFlow = (defaultServerUrl?: string): void => {
+    void import('./jellyfinStepFlow.ts').then((m) =>
+      m.openJellyfinStepFlowModal({
+        rootContainer,
+        ...(defaultServerUrl !== undefined ? { defaultServerUrl } : {}),
+        onAuthenticated: () => { void onConnectJellyfin?.(); },
+      }),
+    );
+  };
+
+  shellBinder.binder.on('sbc-profile-menu-toggle', () => {
+    void registerComponentGroup('account').then(() => {
+      if (!doc) return;
+      const menu = rootContainer.querySelector('sbc-account-menu') ?? doc.createElement('sbc-account-menu');
+      if (!menu.parentNode) rootContainer.appendChild(menu);
+      menu.contract = buildAccountMenuContract(selectStoreState(app.store));
+      menu.open = !menu.open;
+    });
+  });
+
+  shellBinder.binder.on<{ kind?: string; targetPath?: string; profileId?: string }>('sbc-account-action', (d) => {
+    if (d?.kind === 'navigate' && d.targetPath) app.router.navigate(d.targetPath);
+    else if (d?.kind === 'switch-profile' && d.profileId) void app.selectProfile(d.profileId);
+    else if (d?.kind === 'sign-in' || d?.kind === 'manage-connection') openStepFlow();
+    else if (d?.kind === 'sign-out') { void onDisconnectJellyfin?.(); }
+  });
+
+  shellBinder.binder.on<{ serverUrl?: string }>('open-jellyfin-step-flow', (d) => openStepFlow(d?.serverUrl));
   shellBinder.binder.on('jellyfin-connect-complete', () => { void onConnectJellyfin?.(); });
   shellBinder.binder.on('jellyfin-connect-disconnect', () => { void onDisconnectJellyfin?.(); });
 

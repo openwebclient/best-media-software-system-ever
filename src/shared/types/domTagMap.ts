@@ -1,4 +1,5 @@
 import type {
+  SbcAccountMenu,
   SbcAccountMigration,
   SbcAdminDashboard,
   SbcAuthGate,
@@ -12,6 +13,7 @@ import type {
   SbcServerSwitcher,
   SbcSettingsRouter,
   SbcSetupWizard,
+  SbcStepFlowModal,
 } from '@openwebclient/ui-account';
 import type {
   SbcCarousel,
@@ -52,6 +54,7 @@ import type { SbcBookReader, SbcPhotoViewer } from '@openwebclient/ui-reader';
 
 declare global {
   interface HTMLElementTagNameMap {
+    'sbc-account-menu': SbcAccountMenu;
     'sbc-account-migration': SbcAccountMigration;
     'sbc-admin-dashboard': SbcAdminDashboard;
     'sbc-audio-mini-player': SbcAudioMiniPlayer;
@@ -91,6 +94,7 @@ declare global {
     'sbc-server-switcher': SbcServerSwitcher;
     'sbc-settings-router': SbcSettingsRouter;
     'sbc-setup-wizard': SbcSetupWizard;
+    'sbc-step-flow-modal': SbcStepFlowModal;
     'sbc-side-nav': SbcSideNav;
     'sbc-source-launcher': SbcSourceLauncher;
     'sbc-subtitle-previewer': SbcSubtitlePreviewer;
