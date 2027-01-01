@@ -4,7 +4,7 @@ import { mergePlayerViewState, syncPlayerEpisodeDrawer } from '@openwebclient/ap
 import { teardownAmbientVideo } from '@openwebclient/ui-kit';
 import type { LoadPlayerMediaOptions, PlayerViewState } from '@openwebclient/ui-player';
 import { selectPlaybackState } from '#selectors';
-import type { ComposerApp, ComposerState, PlaybackSubtitleTrackDescriptor, PlayerMountContext } from '#types';
+import { PLAYBACK_STATUS, type ComposerApp, type ComposerState, type PlaybackSubtitleTrackDescriptor, type PlayerMountContext } from '#types';
 
 type ComposerLoadMediaOptions = LoadPlayerMediaOptions & {
   subtitleFallbackUrls?: ReadonlyArray<string>;
@@ -77,7 +77,7 @@ export const renderPlayerView = (app: ComposerApp, state: ComposerState, viewHos
   const merged = mergePlayerViewState(
     {
       ...pbState,
-      status: !hasSource && pbState.status === 'playing' ? 'idle' : pbState.status,
+      status: !hasSource && pbState.status === PLAYBACK_STATUS.PLAYING ? PLAYBACK_STATUS.IDLE : pbState.status,
       subtitleTrack: loaded && pSubs.length && !pSubs.includes(pbState.subtitleTrack) ? (prev.subtitleTrack || 'off') : pbState.subtitleTrack,
     },
     {

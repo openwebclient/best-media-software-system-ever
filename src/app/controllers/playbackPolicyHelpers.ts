@@ -9,7 +9,13 @@ import {
   type ResolveNetworkStreamOptions,
 } from '@openwebclient/media-core';
 import { selectCatalogState, selectLiveTvState } from '#selectors';
-import { isLiveTvLibrary, type ComposedBackendAdapter, type ComposerState, type LibraryRecord } from '#types';
+import {
+  WELL_KNOWN_LIBRARY_ID,
+  isLiveTvLibrary,
+  type ComposedBackendAdapter,
+  type ComposerState,
+  type LibraryRecord,
+} from '#types';
 import { isRecord, readOptString, toRecordArray } from '#utils';
 
 /** Shared store-patch, notification, and telemetry helpers for media action controllers. */
@@ -105,7 +111,7 @@ export const resolveLibraryCollectionItems = async (
   for (const rail of selectCatalogState(state).rails) {
     for (const it of toRecordArray(rail['items'])) {
       const id = String(it['id'] ?? '');
-      if (id && !seen.has(id) && (lib.id === 'all' || it['libraryId'] === lib.id)) { seen.add(id); out.push(it); }
+      if (id && !seen.has(id) && (lib.id === WELL_KNOWN_LIBRARY_ID.ALL || it['libraryId'] === lib.id)) { seen.add(id); out.push(it); }
     }
   }
   return out;

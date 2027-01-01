@@ -5,7 +5,7 @@ import {
   type SeoMetadataInput,
 } from '@openwebclient/core';
 import { renderSsrDocument } from '@openwebclient/core/ssr';
-import type { ComposedBackendAdapter, LibraryRecord, TargetConfig } from '../../src/shared/types/index.ts';
+import { BACKEND_FLAVOR, type ComposedBackendAdapter, type LibraryRecord, type TargetConfig } from '../../src/shared/types/index.ts';
 import type { SsrInitialStatePayload } from '../../src/shared/state/ssrHydration.ts';
 import {
   STATIC_ROUTE_TITLES,
@@ -62,7 +62,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
   const normalizedOrigin = origin.replace(/\/+$/, '');
   const canonicalUrl = `${normalizedOrigin}${routePath}`;
   const themeCss = createThemeManager({ themeId }).renderThemeStyleBlock();
-  const backendMode = backend.flavor === 'ott' ? 'ott' : 'jellyfin';
+  const backendMode = backend.flavor === BACKEND_FLAVOR.OTT ? BACKEND_FLAVOR.OTT : BACKEND_FLAVOR.JELLYFIN;
 
   let status = 200;
   let seo: SeoMetadataInput = { title: siteName, description: `${siteName} catalog`, canonicalUrl, ogType: 'website' };

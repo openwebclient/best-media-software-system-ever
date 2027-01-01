@@ -1,6 +1,6 @@
 export {
   collectSeedCatalog, toCatalogCard, toContentDetailsItem, findLiveChannelAsDetails, optStr,
-  toRecordList
+  toRecordList, type CatalogItemRecord
 } from './catalogHelpers.ts';
 export {
   buildLibraryCollectionDetails, buildComposerDetailsItem, LIB_FALLBACK_NAMES

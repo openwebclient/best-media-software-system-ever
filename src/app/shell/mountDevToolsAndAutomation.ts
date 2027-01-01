@@ -2,10 +2,9 @@ import { installAutomationBridge } from '@openwebclient/platform';
 import type { DevToolsLayoutControl, SbcDevToolsOverlay } from '@openwebclient/ui-chrome';
 import * as tok from '@openwebclient/ui-tokens';
 import { selectPlaybackState } from '#selectors';
-import type { ComposerApp } from '#types';
+import { BACKEND_FLAVOR, type ComposerApp, type DisplayMatrixController } from '#types';
 import { readOptString } from '#utils';
 import { createEventBinder } from '../controllers/eventBinder.ts';
-import type { DisplayMatrixController } from "#types";
 
 /** Callbacks injected into `mountDevToolsAndAutomation` for Theme, Target, Source, Display Matrix, and focus-trap wiring. */
 export interface ComposerDevToolsOptions {
@@ -25,7 +24,7 @@ export interface ComposerDevToolsOptions {
   onSelectLayoutScale?: ((scale01: number) => void) | null;
 }
 
-const BACKEND_OPTIONS = [{ id: 'jellyfin', label: 'Jellyfin Server' }, { id: 'ott', label: 'Streaming OTT' }];
+const BACKEND_OPTIONS = [{ id: BACKEND_FLAVOR.JELLYFIN, label: 'Jellyfin Server' }, { id: BACKEND_FLAVOR.OTT, label: 'Streaming OTT' }];
 
 /**
  * Mounts the production-blended `sbc-devtools-overlay` (Theme, Target, Source, Flags, Telemetry)

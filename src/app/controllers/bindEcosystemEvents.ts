@@ -1,7 +1,7 @@
 import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-mock';
 import type { ProfileRecord } from '@openwebclient/data-types';
 import { selectLiveTvFromStore } from '#selectors';
-import type { ComposerApp } from '#types';
+import { NAV_ACTION, type ComposerApp } from '#types';
 import { isRecord, readOptString } from '#utils';
 import { createFeedbackRunner, focusViewContainer, runFeedbackAction } from '../../components/actionFeedback.ts';
 import { bindJellyfinEvents } from './bindJellyfinEvents.ts';
@@ -42,7 +42,7 @@ export const bindEcosystemEvents = (app: ComposerApp, rootContainer: EventTarget
 
   on<{ action?: string; event?: unknown }>('sbc-live-countdown-action', async (d) => {
     const eventId = readOptString(d.event, 'id');
-    if (d.action === 'back') { tr('livetv:countdown_back', { eventId: eventId ?? null }); nav('/live-tv'); notify('Returned to Live TV guide.'); focusViewContainer(rootContainer); return; }
+    if (d.action === NAV_ACTION.BACK) { tr('livetv:countdown_back', { eventId: eventId ?? null }); nav('/live-tv'); notify('Returned to Live TV guide.'); focusViewContainer(rootContainer); return; }
     if (d.action !== 'tune') return;
 
     const live = selectLiveTvFromStore(app.store), prog = live.programs.find((p) => p.id === eventId);
