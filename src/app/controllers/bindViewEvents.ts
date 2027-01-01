@@ -1,20 +1,18 @@
 import type { MediaEpisode } from '@openwebclient/data-types';
 import type { SubtitleStyleOptions } from '@openwebclient/media-core';
+import type { LoadPlayerMediaOptions } from '@openwebclient/ui-player';
 import { selectLibrariesFromStore, selectPlaybackState } from '#selectors';
-import type { ComposerApp } from '#types';
-import { hasPlayableSource } from '#utils';
+import type { ComposerApp, PlaybackInfoWithSubtitles, PlaybackSubtitleTrackDescriptor } from '#types';
+import { hasPlayableSource, isRecord } from '#utils';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
 import { createBinderActions, createEventBinder, postSw } from './eventBinder.ts';
+const isPlayer = (v: unknown): v is { loadMedia(o: LoadPlayerMediaOptions & Record<string, unknown>): Promise<unknown> } =>
+  isRecord(v) && typeof v['loadMedia'] === 'function';
 
 /** Binds all sbc-* CustomEvents on rootContainer to composer domain actions and returns a symmetric unbind callback. */
-export const bindViewEvents = (
-  app: ComposerApp,
-  rootContainer: EventTarget,
-  renderView: () => void,
-): () => void => {
+export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, renderView: () => void): (() => void) => {
   const { on, unbind } = createEventBinder(rootContainer, renderView);
   const { tr, nav, notify } = createBinderActions(app);
-
   on<{ path?: string }>('sbc-navigate', (d) => nav(d.path || '/'));
   on<{ path?: string }>('sbc-details-breadcrumb', (d) => { if (d?.path) nav(d.path); });
 
@@ -22,7 +20,6 @@ export const bindViewEvents = (
     if (!item) return;
     void (action === 'play' ? app.playItem(item.id) : action === 'details' ? app.openItemDetails(item.id) : action === 'watchlist' ? app.toggleWatchlist(item) : 0);
   });
-
   on<{ id?: string; item?: { id?: string; rating?: string } }>('sbc-select-item', (d) => {
     if (!d?.id) return;
     const isLib = d.item?.rating === 'LIB' || selectLibrariesFromStore(app.store).some((l) => l.id === d.id);
@@ -31,11 +28,8 @@ export const bindViewEvents = (
 
   const queueOffline = async (item: { id: string; title?: string }): Promise<void> => {
     const entry = await app.downloads.queueDownload({ id: item.id, title: item.title || item.id });
-    postSw('CACHE_OFFLINE_MEDIA', entry.downloadUrl);
-    tr('downloads:queue', { itemId: item.id });
-    notify('Saved.');
+    postSw('CACHE_OFFLINE_MEDIA', entry.downloadUrl); tr('downloads:queue', { itemId: item.id }); notify('Saved.');
   };
-
   on<{ action?: string; item?: { id: string; title: string; episodes?: MediaEpisode[]; collectionItems?: Array<{ id: string }> } }>('sbc-details-action', async ({ action, item }) => {
     if (!item) return;
     if (action === 'play') await (item.episodes?.[0] ? app.playEpisode(item, item.episodes[0]) : app.playItem(item.collectionItems?.[0]?.id || item.id));
@@ -43,9 +37,37 @@ export const bindViewEvents = (
     else if (action === 'download') { await queueOffline(item); renderView(); }
   });
 
-  on<{ item?: { id?: string; episodes?: MediaEpisode[] }; episode?: MediaEpisode }>('sbc-select-episode', (d) => {
-    if (d?.episode?.id) void app.playEpisode(d.item, d.episode);
-  });
+  on<{ item?: { id?: string; episodes?: MediaEpisode[] }; episode?: MediaEpisode }>('sbc-select-episode', (d) => { if (d?.episode?.id) void app.playEpisode(d.item, d.episode); });
+  const switchTrack = async (kind: 'subtitle' | 'audio', id: string) => {
+    const pb = app.playback, cur = selectPlaybackState(pb), info = app.getLastPlaybackInfo?.();
+    const q: unknown = Reflect.get(rootContainer, 'querySelector'), el: unknown = typeof q === 'function' ? Reflect.apply(q, rootContainer, ['sbc-video-player']) : null;
+    const load = (i: PlaybackInfoWithSubtitles, x: Record<string, unknown> = {}) => isPlayer(el)
+      ? el.loadMedia({ streamUrl: i.streamUrl, format: i.format || 'dash', drm: i.drm || null, deviceContext: app.deviceContext, eventBus: app.eventBus, autoplay: true, ...x })
+      : null;
+    const reneg = async (opts: { subtitleStreamIndex?: number; audioStreamIndex?: number }) => {
+      if (!cur.item?.id || !app.backend.playback.resolvePlaybackInfo) return;
+      const next: PlaybackInfoWithSubtitles = await app.backend.playback.resolvePlaybackInfo(cur.item.id, { lowMemoryMode: app.deviceContext.playbackProfile.lowMemoryMode, startTimeSec: cur.positionSec, ...opts });
+      if (next?.streamUrl) { pb.load(cur.item, { playbackInfo: next }); await load(next, { subtitlesUrl: next.subtitlesUrl ?? null, subtitleRequiresServerBurnIn: Boolean(next.subtitleRequiresServerBurnIn) }); }
+    };
+
+    if (kind === 'audio') {
+      pb.setAudioTrack(id);
+      const idx = /^\d+$/.test(id) ? Number(id) : (info?.audioTracks.indexOf(id) ?? -1);
+      if (idx >= 0 && (info?.mediaSourceId || isPlayer(el))) await reneg({ audioStreamIndex: idx });
+      return;
+    }
+
+    pb.setSubtitleTrack(id);
+    if (id === 'off') { if (info?.subtitleRequiresServerBurnIn) await reneg({ subtitleStreamIndex: -1 }); return; }
+    const desc = [...(info?.subtitleTrackDescriptors ?? []), ...(info?.subtitleTracks ?? [])].find(
+      (t): t is PlaybackSubtitleTrackDescriptor => isRecord(t) && (t['id'] === id || t['label'] === id || t['language'] === id || String(t['index']) === id),
+    );
+    if (desc?.requiresServerBurnIn) await reneg(typeof desc.index === 'number' ? { subtitleStreamIndex: desc.index } : {});
+    else if (desc?.deliveryUrl && info?.streamUrl) {
+      const isAss = /\.(ass|ssa)(\?|$)/i.test(desc.deliveryUrl) || /^(ass|ssa)$/i.test(desc.codec ?? '');
+      await load(info, isAss ? { assSubtitleUrl: desc.deliveryUrl } : { subtitlesUrl: desc.deliveryUrl, subtitleFallbackUrls: desc.fallbackUrls ?? [] });
+    }
+  };
 
   on<{ command?: string; positionSec?: number; subtitleTrack?: string; audioTrack?: string; rate?: number }>('sbc-player-action', async (d) => {
     const cmd = d.command, pb = app.playback, cur = selectPlaybackState(pb);
@@ -54,8 +76,8 @@ export const bindViewEvents = (
       (cur.status === 'playing' ? pb.pause : pb.play)();
     } else if (cmd === 'seek-back' || cmd === 'seek-forward') pb.seek(cur.positionSec + (cmd === 'seek-forward' ? 10 : -10));
     else if (cmd === 'seek' && typeof d.positionSec === 'number') pb.seek(d.positionSec);
-    else if (cmd === 'set-subtitle' && d.subtitleTrack) pb.setSubtitleTrack(d.subtitleTrack);
-    else if (cmd === 'set-audio' && d.audioTrack) pb.setAudioTrack(d.audioTrack);
+    else if (cmd === 'set-subtitle' && d.subtitleTrack) await switchTrack('subtitle', d.subtitleTrack);
+    else if (cmd === 'set-audio' && d.audioTrack) await switchTrack('audio', d.audioTrack);
     else if (cmd === 'set-rate' && d.rate !== undefined) pb.setPlaybackRate(d.rate);
     else if (cmd === 'download' && cur.item) await queueOffline(cur.item);
     else if (cmd === 'skip') pb.skipActiveSegment();
@@ -65,14 +87,10 @@ export const bindViewEvents = (
   on<{ positionSec?: number }>('sbc-player-timeupdate', (d) => { if (typeof d?.positionSec === 'number') app.playback.seek(d.positionSec); });
   on<{ url?: string; streamGatewayUrl?: string }>('sbc-player-open-url', async (d) => {
     if (!d?.url) return;
-    await app.playNetworkUrl(d.url, { ...(d.streamGatewayUrl !== undefined ? { streamGatewayUrl: d.streamGatewayUrl } : {}), autoplay: true });
-    renderView();
+    await app.playNetworkUrl(d.url, { ...(d.streamGatewayUrl !== undefined ? { streamGatewayUrl: d.streamGatewayUrl } : {}), autoplay: true }); renderView();
   });
-
   on<{ autoplayNext?: boolean }>('sbc-autoplay-change', (d) => {
-    const value = Boolean(d?.autoplayNext);
-    app.store.dispatch('SETTINGS/UPDATE', { autoplayNext: value });
-    tr('settings:change', { key: 'autoplayNext', value });
+    const value = Boolean(d?.autoplayNext); app.store.dispatch('SETTINGS/UPDATE', { autoplayNext: value }); tr('settings:change', { key: 'autoplayNext', value });
   });
 
   on<{ isLive?: boolean; autoplayNext?: boolean }>('sbc-player-ended', async (d) => {
@@ -82,7 +100,6 @@ export const bindViewEvents = (
     if (d?.autoplayNext === true && typeof upNext?.['id'] === 'string') { await app.playItem(upNext['id']); return; }
     nav('/end-slate');
   }, true);
-
   on('sbc-live-ended', () => { notify('Live broadcast ended.'); nav('/live-tv'); }, true);
 
   on<{ action?: string; id?: string; item?: { id?: string } }>('sbc-endslate-action', async (d) => {
@@ -90,7 +107,6 @@ export const bindViewEvents = (
     else if (d.action === 'select-similar' && d.id) await app.openItemDetails(d.id);
     else if (d.action === 'back') nav('/');
   }, true);
-
   on<Partial<SubtitleStyleOptions>>('sbc-subtitle-style-change', (d) => { app.playback.setSubtitleStyle(d); tr('settings:subtitle_style_change', d); }, true);
   on<{ query?: string }>('sbc-search', (d) => { void app.searchCatalog(d.query ?? ''); });
 
@@ -106,17 +122,13 @@ export const bindViewEvents = (
   }, true);
 
   on<{ action?: string }>('sbc-error-recovery', (d) => {
-    tr('error:recovery', d);
-    app.errorManager.clear();
+    tr('error:recovery', d); app.errorManager.clear();
     if (d.action === 'retry') {
       const r = app.router.getCurrent(), id = r.matched?.view === 'player' ? r.params['id'] : undefined;
       if (typeof id === 'string' && id) { void app.hydratePlayerRoute(id); return; }
     }
     nav(d.action === 'reauth' ? '/auth' : '/');
   });
-
   on<{ id?: string }>('sbc-dismiss-notification', (d) => { app.store.dispatch('NOTIFICATION/DISMISS', d.id); });
-
-  bindEcosystemEvents(app, rootContainer, on, renderView);
-  return unbind;
+  bindEcosystemEvents(app, rootContainer, on, renderView); return unbind;
 };

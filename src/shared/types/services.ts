@@ -75,6 +75,29 @@ export interface MediaServicesBundle {
   tts: TtsEngine;
 }
 
+/** Optional per-track subtitle delivery and server burn-in metadata attached to playback payloads. */
+export interface PlaybackSubtitleTrackDescriptor {
+  readonly id?: string;
+  readonly index?: number;
+  readonly language?: string;
+  readonly label?: string;
+  readonly displayTitle?: string;
+  readonly codec?: string;
+  readonly deliveryUrl?: string;
+  readonly fallbackUrls?: ReadonlyArray<string>;
+  readonly requiresServerBurnIn?: boolean;
+  readonly isDefault?: boolean;
+  readonly isExternal?: boolean;
+}
+
+/** Extended playback info carrying optional Jellyfin/backend sidecar subtitle URLs and burn-in flags. */
+export interface PlaybackInfoWithSubtitles extends PlaybackInfoResult {
+  subtitlesUrl?: string | null;
+  subtitleFallbackUrls?: ReadonlyArray<string>;
+  subtitleRequiresServerBurnIn?: boolean;
+  subtitleTrackDescriptors?: ReadonlyArray<PlaybackSubtitleTrackDescriptor>;
+}
+
 /** Public composer application facade exposing services, lifecycle hooks, and domain actions. */
 export interface ComposerApp extends MediaServicesBundle {
   targetConfig: TargetConfig;
@@ -90,7 +113,7 @@ export interface ComposerApp extends MediaServicesBundle {
   hydrateFromBackend(): Promise<void>;
   resolveAsset(assetPath: string): string;
   getBootStages(): Array<Record<string, unknown>>;
-  getLastPlaybackInfo(): PlaybackInfoResult | null;
+  getLastPlaybackInfo(): PlaybackInfoWithSubtitles | null;
   openItemDetails(itemId: string): Promise<unknown>;
   openLibraryDetails(libraryId: string): Promise<unknown>;
   playItem(itemId: string, opts?: { upNextItem?: Record<string, unknown> | null }): Promise<unknown>;

@@ -1,9 +1,15 @@
 import { readRawEpisodes, readRawSeasons } from '@openwebclient/app-kit/catalog';
 import { mergePlayerViewState, syncPlayerEpisodeDrawer } from '@openwebclient/app-kit/player';
 import { teardownAmbientVideo } from '@openwebclient/ui-kit';
-import type { PlayerViewState } from '@openwebclient/ui-player';
+import type { LoadPlayerMediaOptions, PlayerViewState } from '@openwebclient/ui-player';
 import { selectPlaybackState } from '#selectors';
-import type { ComposerApp, ComposerState, PlayerMountContext } from '#types';
+import type { ComposerApp, ComposerState, PlaybackSubtitleTrackDescriptor, PlayerMountContext } from '#types';
+
+type ComposerLoadMediaOptions = LoadPlayerMediaOptions & {
+  subtitleFallbackUrls?: ReadonlyArray<string>;
+  subtitleRequiresServerBurnIn?: boolean;
+  subtitleTracks?: ReadonlyArray<string | PlaybackSubtitleTrackDescriptor>;
+};
 import { hasPlayableSource } from '#utils';
 import { mountEl, renderPanelHeader, toErrorScreenInfo } from '../../components/index.ts';
 
@@ -104,14 +110,18 @@ export const renderPlayerView = (app: ComposerApp, state: ComposerState, viewHos
 
   if (isLoading && pbInfo?.streamUrl) {
     playerContext.loadedStreamUrl = pbInfo.streamUrl;
-    void playerContext.el.loadMedia({
+    const opts: ComposerLoadMediaOptions = {
       streamUrl: pbInfo.streamUrl, format: pbInfo.format || 'dash', drm: pbInfo.drm || null,
       deviceContext: app.deviceContext, eventBus: app.eventBus,
       posterUrl: pbState.item?.backdropUrl || pbState.item?.posterUrl || null,
-      subtitlesText: pbInfo.sampleSubtitlesVtt || null, assSubtitleUrl: pbInfo.assSubtitleUrl || null,
-      fontAttachmentUrls: pbInfo.fontAttachmentUrls || [], skipSegments: pbInfo.skipSegments || [],
-      autoSkipIntros: Boolean(state.settings?.['autoSkipIntros']), autoplay: true,
-    });
+      subtitlesText: pbInfo.sampleSubtitlesVtt || null, subtitlesUrl: pbInfo.subtitlesUrl ?? null,
+      subtitleFallbackUrls: pbInfo.subtitleFallbackUrls ?? [],
+      subtitleRequiresServerBurnIn: Boolean(pbInfo.subtitleRequiresServerBurnIn),
+      subtitleTracks: pbInfo.subtitleTrackDescriptors ?? pbInfo.subtitleTracks ?? [],
+      assSubtitleUrl: pbInfo.assSubtitleUrl || null, fontAttachmentUrls: pbInfo.fontAttachmentUrls || [],
+      skipSegments: pbInfo.skipSegments || [], autoSkipIntros: Boolean(state.settings?.['autoSkipIntros']), autoplay: true,
+    };
+    void playerContext.el.loadMedia(opts);
   }
   return mountedNew;
 };

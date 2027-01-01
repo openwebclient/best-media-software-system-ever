@@ -3,7 +3,8 @@ export type {
   ComposedBackendAdapter
 } from './appState.ts';
 export type {
-  PlayerRouteHydrationReason, PlayerRouteHydrationResult, MediaServicesBundle, ComposerApp
+  PlayerRouteHydrationReason, PlayerRouteHydrationResult, MediaServicesBundle,
+  PlaybackSubtitleTrackDescriptor, PlaybackInfoWithSubtitles, ComposerApp
 } from './services.ts';
 export type {
   DisplayLayoutMode, DisplayNavChrome, DisplayDensity, DisplayHeroDensity, DisplayOverrideSource,
