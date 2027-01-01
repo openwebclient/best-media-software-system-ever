@@ -1,4 +1,5 @@
 import { createSpaBootPipeline } from '@build-once-spa/app-boot';
+import { APP_VIEW_ID } from '@openwebclient/app-kit/routing';
 import { createClientRouter, type CreateClientRouterOptions, type RouteDefinition } from '@build-once-spa/client-router';
 import { resolveStaticAssetUrl, type ResolveBasePathOptions } from '@build-once-spa/runtime-base-path';
 import { assertMediaBackendContract } from '@openwebclient/backend-contract';
@@ -66,7 +67,7 @@ export const createComposerApp = ({
   const boot = async (): Promise<{ stop(): void; dispose(): Promise<void> }> => {
     let viewTags: string[] = [];
     const syncPlayer = (r: ReturnType<typeof router.getCurrent>) =>
-      (r.matched?.view === 'player' ? actions.hydratePlayerRoute(r.params['id'] ?? '') : undefined);
+      (r.matched?.view === APP_VIEW_ID.PLAYER ? actions.hydratePlayerRoute(r.params['id'] ?? '') : undefined);
 
     const pipeline = createSpaBootPipeline({
       pageHideTarget: null,

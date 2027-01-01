@@ -1,3 +1,18 @@
+export {
+  DISPLAY_FORM_FACTOR,
+  LIBRARY_KIND,
+  UI_MODE,
+  WELL_KNOWN_LIBRARY_ID,
+  isDisplayFormFactor,
+  isLibraryKind,
+  isLiveTvLibrary,
+  isUiMode,
+  isWellKnownLibraryId,
+  type DisplayFormFactor,
+  type LibraryKind,
+  type UiMode,
+  type WellKnownLibraryId,
+} from './discriminants.ts';
 export type {
   TargetPackagingConfig, TargetConfig, LibraryRecord, LiveTvSlice, ComposerState,
   ComposedBackendAdapter

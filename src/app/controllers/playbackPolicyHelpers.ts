@@ -9,7 +9,7 @@ import {
   type ResolveNetworkStreamOptions,
 } from '@openwebclient/media-core';
 import { selectCatalogState, selectLiveTvState } from '#selectors';
-import type { ComposedBackendAdapter, ComposerState, LibraryRecord } from '#types';
+import { isLiveTvLibrary, type ComposedBackendAdapter, type ComposerState, type LibraryRecord } from '#types';
 import { isRecord, readOptString, toRecordArray } from '#utils';
 
 /** Shared store-patch, notification, and telemetry helpers for media action controllers. */
@@ -91,7 +91,7 @@ export const resolveLibraryCollectionItems = async (
   state: ComposerState,
   lib: LibraryRecord,
 ): Promise<Array<Record<string, unknown>>> => {
-  if (lib.id === 'lib-livetv' || lib.kind === 'livetv') {
+  if (isLiveTvLibrary(lib)) {
     const ch = selectLiveTvState(state).channels;
     return ch.length > 0 ? ch : DEFAULT_LIVE_CHANNELS.map((c) => ({ ...c }));
   }

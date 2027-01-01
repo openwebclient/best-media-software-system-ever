@@ -1,5 +1,6 @@
 import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-mock';
 import { selectLibraries, selectLiveTvState, selectSelectedItem } from '#selectors';
+import { isLiveTvLibrary, LIBRARY_KIND, WELL_KNOWN_LIBRARY_ID } from '#types';
 import { isRecord, toRecordArray } from '#utils';
 import { collectSeedCatalog, toRecordList } from '../../features/catalog/index.ts';
 import { buildLibraryCollectionDetails, LIB_FALLBACK_NAMES } from '../../features/catalog/index.ts';
@@ -9,7 +10,7 @@ import { mountEl, resolveCatalogArtworkUrl, type ViewRendererContext } from '../
 export const renderLibraryView = ({ route, state, viewHost }: ViewRendererContext): void => {
   const libId = decodeURIComponent(String(route.params['id'] || 'all'));
   const lib = selectLibraries(state).find((l) => l.id === libId) ?? {
-    id: libId, name: LIB_FALLBACK_NAMES[libId] ?? libId, kind: libId === 'lib-livetv' ? 'livetv' : 'mixed',
+    id: libId, name: LIB_FALLBACK_NAMES[libId] ?? libId, kind: libId === WELL_KNOWN_LIBRARY_ID.LIVE_TV ? LIBRARY_KIND.LIVE_TV : LIBRARY_KIND.MIXED,
   };
 
   const sel = selectSelectedItem(state);
@@ -17,7 +18,7 @@ export const renderLibraryView = ({ route, state, viewHost }: ViewRendererContex
 
   if (isRecord(sel) && sel['id'] === libId && Array.isArray(sel['collectionItems'])) {
     items = toRecordArray(sel['collectionItems']);
-  } else if (libId === 'lib-livetv' || lib.kind === 'livetv') {
+  } else if (isLiveTvLibrary(lib)) {
     const ch = selectLiveTvState(state).channels;
     items = ch.length > 0 ? ch : toRecordList(DEFAULT_LIVE_CHANNELS);
   } else {

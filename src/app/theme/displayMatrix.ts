@@ -5,9 +5,10 @@ import {
   scaleToContainerWidth as sbcScaleToWidth,
   type ResolvedDisplayLayout as SbcResolvedLayout,
 } from '@openwebclient/ui-chrome';
-import type {
-  ContainerDimensions, DisplayDeviceInput, DisplayLayoutMode, DisplayMatrixController, DisplayMatrixOptions,
-  DisplayMatrixRow, DisplayOverrideSource, DisplayResolveOptions, ResolvedDisplayLayout,
+import {
+  DISPLAY_FORM_FACTOR,
+  type ContainerDimensions, type DisplayDeviceInput, type DisplayLayoutMode, type DisplayMatrixController, type DisplayMatrixOptions,
+  type DisplayMatrixRow, type DisplayOverrideSource, type DisplayResolveOptions, type ResolvedDisplayLayout,
 } from "#types";
 
 export type {
@@ -25,7 +26,7 @@ export const DISPLAY_LAYOUT_MATRIX: Readonly<Record<DisplayLayoutMode, DisplayMa
   Object.fromEntries(Object.keys(SBC_MATRIX).filter((m): m is DisplayLayoutMode => m !== 'mobile-landscape').map((m) => [m, toRow(m)])) as Record<DisplayLayoutMode, DisplayMatrixRow>,
 );
 
-const normDev = (d: DisplayDeviceInput): DisplayDeviceInput => (d.formFactor === 'tv' ? { ...d, clientClass: 'smart-tv' } : d);
+const normDev = (d: DisplayDeviceInput): DisplayDeviceInput => (d.formFactor === DISPLAY_FORM_FACTOR.TV ? { ...d, clientClass: 'smart-tv' } : d);
 const adaptLayout = (res: SbcResolvedLayout, overrideSource?: DisplayOverrideSource, hasDevOv = false, overrideScale: number | null = null): ResolvedDisplayLayout => {
   const mode: DisplayLayoutMode = res.mode === 'mobile-landscape' ? 'mobile-compact' : res.mode;
   const isOverridden = res.isOverridden || (!res.strictBinding && hasDevOv);
