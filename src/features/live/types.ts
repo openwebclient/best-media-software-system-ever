@@ -1,5 +1,19 @@
+/** Canonical live chat participant role discriminants. */
+export const LIVE_CHAT_ROLE = Object.freeze({
+  BROADCASTER: 'broadcaster',
+  MOD: 'mod',
+  SUB: 'sub',
+  VIEWER: 'viewer',
+} as const);
+
 /** Role badge assigned to a live chat participant. */
-export type LiveChatRole = 'broadcaster' | 'mod' | 'sub' | 'viewer';
+export type LiveChatRole = (typeof LIVE_CHAT_ROLE)[keyof typeof LIVE_CHAT_ROLE];
+
+const LIVE_CHAT_ROLE_SET: ReadonlySet<string> = new Set(Object.values(LIVE_CHAT_ROLE));
+
+/** Runtime type guard for `LiveChatRole`. */
+export const isLiveChatRole = (value: unknown): value is LiveChatRole =>
+  typeof value === 'string' && LIVE_CHAT_ROLE_SET.has(value);
 
 /** Single immutable chat message stored in the bounded live chat ring buffer. */
 export interface LiveChatMessage {

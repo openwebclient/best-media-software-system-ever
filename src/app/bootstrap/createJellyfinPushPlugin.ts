@@ -1,7 +1,8 @@
 import type { PluginDescriptor, ReactiveStore } from '@openwebclient/core';
 import type { PlaybackEngine } from '@openwebclient/media-core';
-import type { ComposerState } from '#types';
+import { STORE_ACTIONS, type ComposerState } from '#types';
 import { isRecord, readOptNumber, readOptString } from '#utils';
+import { JELLYFIN_PLAYSTATE_COMMAND, JELLYFIN_PUSH_CHANNEL } from './jellyfinPushChannels.ts';
 
 /** Dependencies wired into the real-time Jellyfin WebSocket push plugin. */
 export interface JellyfinPushPluginOptions {
@@ -19,22 +20,22 @@ export const createJellyfinPushPlugin = ({ playback, store, onLibraryChanged, on
       const bus = ctx?.eventBus;
       if (!bus) return;
 
-      const notify = (message: string) => store.dispatch('NOTIFICATION/PUSH', { message });
+      const notify = (message: string) => store.dispatch(STORE_ACTIONS.NOTIFICATION_PUSH, { message });
       const unsubs = [
-        bus.on('jellyfin:playstate', (raw: unknown) => {
+        bus.on(JELLYFIN_PUSH_CHANNEL.PLAYSTATE, (raw: unknown) => {
           const cmd = readOptString(raw, 'Command');
           const ticks = readOptNumber(raw, 'SeekPositionTicks');
-          if (cmd === 'Pause') playback.pause();
-          else if (cmd === 'Unpause') playback.play();
-          else if (cmd === 'Stop') playback.stop();
-          else if (cmd === 'Seek' && ticks !== undefined) playback.seek(Math.max(0, ticks / 10_000_000));
+          if (cmd === JELLYFIN_PLAYSTATE_COMMAND.PAUSE) playback.pause();
+          else if (cmd === JELLYFIN_PLAYSTATE_COMMAND.UNPAUSE) playback.play();
+          else if (cmd === JELLYFIN_PLAYSTATE_COMMAND.STOP) playback.stop();
+          else if (cmd === JELLYFIN_PLAYSTATE_COMMAND.SEEK && ticks !== undefined) playback.seek(Math.max(0, ticks / 10_000_000));
         }),
-        bus.on('jellyfin:command', (raw: unknown) => {
+        bus.on(JELLYFIN_PUSH_CHANNEL.COMMAND, (raw: unknown) => {
           const args = isRecord(raw) ? raw['Arguments'] : undefined;
           notify(`Server: ${readOptString(args, 'Text') || readOptString(raw, 'Name') || 'Remote command received'}`);
         }),
-        bus.on('jellyfin:syncplay', () => { void onSyncPlayPush?.(); }),
-        bus.on('jellyfin:library-changed', () => { notify('Library updated on media server.'); void onLibraryChanged?.(); }),
+        bus.on(JELLYFIN_PUSH_CHANNEL.SYNCPLAY, () => { void onSyncPlayPush?.(); }),
+        bus.on(JELLYFIN_PUSH_CHANNEL.LIBRARY_CHANGED, () => { notify('Library updated on media server.'); void onLibraryChanged?.(); }),
       ];
 
       return () => { for (const u of unsubs) u(); };

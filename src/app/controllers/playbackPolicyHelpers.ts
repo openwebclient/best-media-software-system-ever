@@ -10,6 +10,7 @@ import {
 } from '@openwebclient/media-core';
 import { selectCatalogState, selectLiveTvState } from '#selectors';
 import {
+  STORE_ACTIONS,
   WELL_KNOWN_LIBRARY_ID,
   isLiveTvLibrary,
   type ComposedBackendAdapter,
@@ -24,8 +25,8 @@ export const createControllerHelpers = (
   store: ReactiveStore<ComposerState>,
   telemetry?: TelemetryPipeline | null,
 ) => ({
-  notify: (message: string): void => { store.dispatch('NOTIFICATION/PUSH', { message }); },
-  patch: (data: Record<string, unknown>): void => { store.dispatch('STATE/PATCH', data); },
+  notify: (message: string): void => { store.dispatch(STORE_ACTIONS.NOTIFICATION_PUSH, { message }); },
+  patch: (data: Record<string, unknown>): void => { store.dispatch(STORE_ACTIONS.STATE_PATCH, data); },
   track: (event: string, data: Record<string, unknown> = {}): void => { telemetry?.track(event, { ...data, backendId: backend.id }); },
 });
 
@@ -65,7 +66,7 @@ export const createPlayNetworkUrlAction = ({ store, router, telemetry, announcer
   return async (rawUrl: string, options: ResolveNetworkStreamOptions & { title?: string; isLive?: boolean } = {}): Promise<PlayNetworkUrlResult> => {
     const resolved = resolveNetworkStream(rawUrl, options);
     if (resolved.requiresGateway) {
-      store.dispatch('NOTIFICATION/PUSH', { message: resolved.gatewayGuidance ?? `Protocol ${resolved.protocol}:// requires a remux gateway.` });
+      store.dispatch(STORE_ACTIONS.NOTIFICATION_PUSH, { message: resolved.gatewayGuidance ?? `Protocol ${resolved.protocol}:// requires a remux gateway.` });
       telemetry.track('playback:network_gateway_required', { protocol: resolved.protocol, strategy: resolved.strategy });
       return { resolved, blocked: true, reason: 'remux-gateway-required' };
     }
