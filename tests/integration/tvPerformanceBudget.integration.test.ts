@@ -94,17 +94,39 @@ async function assertNoStaticLazyFeatureImports(): Promise<void> {
   await walkTs(path.join(REPO_ROOT, 'src', 'app'));
 
   const staticImportRe = /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^'"\n]*?\bfrom\s*)?['"]([^'"]+)['"]/g;
-  const lazySpecifierRe = /(?:features\/(?:security|device)|#(?:security|device)(?:\/|$))/;
+  const lazyFeatureRe = /(?:features\/(?:security|device)|#(?:security|device)(?:\/|$))/;
+  const lazyRouteRe = /(?:^|\/)routes\//;
+  const browserEntryFiles = new Set(['src/main.ts', 'src/app/index.ts', 'src/app/browserEntry.ts']);
 
   for (const file of eagerFiles) {
+    const rel = path.relative(REPO_ROOT, file).split(path.sep).join('/');
     const src = await fs.readFile(file, 'utf8');
     for (const match of src.matchAll(staticImportRe)) {
       const specifier = match[1] ?? '';
       assert.equal(
-        lazySpecifierRe.test(specifier),
+        lazyFeatureRe.test(specifier),
         false,
-        `Eager boot file ${path.relative(REPO_ROOT, file)} must not statically import lazy feature "${specifier}"`,
+        `Eager boot file ${rel} must not statically import lazy feature "${specifier}"`,
       );
+      // Browser entry must never pull in the synchronous test/SSR route map (src/app/routes.ts).
+      if (browserEntryFiles.has(rel)) {
+        assert.equal(
+          /(?:^|\/)routes(?:\.ts)?$/.test(specifier),
+          false,
+          `Browser entry file ${rel} must not import synchronous route map "${specifier}"`,
+        );
+      }
+      // Only src/app/routes.ts (non-browser test/SSR harness) and renderActiveView.ts's error fallback may statically import routes.
+      const isAllowedRouteStatic =
+        rel === 'src/app/routes.ts' ||
+        (rel === 'src/app/shell/renderActiveView.ts' && specifier.endsWith('routes/error/index.ts'));
+      if (!isAllowedRouteStatic) {
+        assert.equal(
+          lazyRouteRe.test(specifier),
+          false,
+          `Eager boot file ${rel} must not statically import lazy route "${specifier}" (use dynamic import() in composerRoutes.ts)`,
+        );
+      }
     }
   }
 }
@@ -165,12 +187,20 @@ describe('Composer Smart TV Performance Budget & 50-Cycle Zero-Leak Gate', () =>
 
     const clientLibSize = await measureComposerGzipKb(
       path.join(REPO_ROOT, 'dist-lib'),
-      new Set(['server', 'src/features/device', 'src/features/security']),
+      new Set(['server', 'src/features/device', 'src/features/security', 'src/routes']),
     );
     reportOrEnforce(
       clientLibSize.gzipKb,
       45,
-      `Base eager browser client dist-lib (excluding server and lazy features/security + features/device) gzip ${clientLibSize.gzipKb}KB exceeded 45KB ceiling`,
+      `Base eager browser client dist-lib (excluding server, lazy features, and lazy src/routes) gzip ${clientLibSize.gzipKb}KB exceeded 45KB ceiling`,
+    );
+
+    const lazyRouteChunks = await collectJsBuffers(path.join(REPO_ROOT, 'dist-lib', 'src', 'routes'));
+    const lazyRoutesSize = summarizeBuffersGzipKb(lazyRouteChunks);
+    reportOrEnforce(
+      lazyRoutesSize.gzipKb,
+      8.5,
+      `Lazy src/routes chunks gzip ${lazyRoutesSize.gzipKb}KB exceeded 8.5KB cap`,
     );
 
     const lazyFeatureChunks = [
