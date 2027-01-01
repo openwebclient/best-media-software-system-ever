@@ -5,6 +5,7 @@ import {
   readClosestDataAttr,
 } from '@openwebclient/app-kit/catalog';
 import { DEFAULT_SEED_ITEMS, buildLoadTestCatalog } from '@openwebclient/backend-mock';
+import { CATALOG_FILTER_SCOPE } from '#types';
 import { collectSeedCatalog, toCatalogCard, toRecordList } from '../../features/catalog/index.ts';
 import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../components/index.ts';
 
@@ -12,7 +13,7 @@ import { mountEl, renderPanelHeader, type ViewRendererContext } from '../../comp
 export const renderBrowseView = ({ state, viewHost }: ViewRendererContext): void => {
   renderPanelHeader(viewHost, 'Browse Open-Source Catalog', 'Filter 8 genres or +108 / +250 / +500 clones.');
   const baseItems = collectSeedCatalog(state);
-  let activeCategory = 'all', activeScale = 0;
+  let activeCategory: string = CATALOG_FILTER_SCOPE.ALL, activeScale = 0;
 
   const makeRow = (attr: 'category' | 'scale', items: ReadonlyArray<readonly [string | number, string]>, aria: string, onPick: (v: string) => void) => {
     const row = mountEl(viewHost, 'div', (r) => {
@@ -34,13 +35,28 @@ export const renderBrowseView = ({ state, viewHost }: ViewRendererContext): void
   const rail = mountEl(viewHost, 'sbc-recycler-rail');
 
   const syncRail = (): void => {
-    const s = baseItems.length ? baseItems : DEFAULT_SEED_ITEMS;
-    const raw = activeScale > 0 ? toRecordList(buildLoadTestCatalog(s, s.length + activeScale)) : baseItems;
-    const filtered = activeCategory === 'all' ? raw : raw.filter((it) => {
+    const raw = activeScale > 0
+      ? toRecordList(buildLoadTestCatalog(
+          (baseItems.length ? baseItems : DEFAULT_SEED_ITEMS).map((it) => ({
+            id: String(it.id ?? ''),
+            title: String(it.title ?? ''),
+            ...(it.kind !== undefined ? { kind: it.kind } : {}),
+            ...(it.rating !== undefined ? { rating: it.rating } : {}),
+            ...(it.durationLabel !== undefined ? { durationLabel: it.durationLabel } : {}),
+            ...(it.posterUrl !== undefined ? { posterUrl: it.posterUrl } : {}),
+            ...(it.backdropUrl !== undefined ? { backdropUrl: it.backdropUrl } : {}),
+            ...(it.artSlug !== undefined ? { artSlug: it.artSlug } : {}),
+            ...(it.libraryId !== undefined ? { libraryId: it.libraryId } : {}),
+            ...(it.isLive !== undefined ? { isLive: it.isLive } : {}),
+          })),
+          (baseItems.length || DEFAULT_SEED_ITEMS.length) + activeScale,
+        ))
+      : baseItems;
+    const filtered = activeCategory === CATALOG_FILTER_SCOPE.ALL ? raw : raw.filter((it) => {
       const genres = Array.isArray(it['genres']) ? it['genres'].map(String) : undefined;
       return inferCatalogCategory(genres, Boolean(it['isLive'])) === activeCategory;
     });
-    rail.titleText = `${activeCategory === 'all' ? 'All Open-Source Titles' : activeCategory.toUpperCase()} (${filtered.length})`;
+    rail.titleText = `${activeCategory === CATALOG_FILTER_SCOPE.ALL ? 'All Open-Source Titles' : activeCategory.toUpperCase()} (${filtered.length})`;
     rail.items = filtered.map(toCatalogCard);
   };
   syncRail();

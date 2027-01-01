@@ -27,35 +27,49 @@ export interface FeedbackActionOptions {
   readonly focus?: 'control' | 'view' | 'none';
 }
 
+interface FeedbackElementLike {
+  readonly shadowRoot?: object | null;
+  readonly isConnected?: boolean;
+  readonly textContent?: string | null;
+  readonly innerText?: string;
+  disabled?: boolean | string;
+  getAttribute?: (name: string) => string | null;
+  setAttribute?: (name: string, value: string) => void;
+  removeAttribute?: (name: string) => void;
+  focus?: (options?: { preventScroll?: boolean }) => void;
+  querySelector?: (selector: string) => unknown;
+  querySelectorAll?: (selector: string) => ArrayLike<unknown>;
+}
+
 interface ControlRef {
-  readonly host: Record<string, unknown>;
-  readonly button: Record<string, unknown>;
+  readonly host: FeedbackElementLike;
+  readonly button: FeedbackElementLike;
 }
 
 const IDLE_LABEL_ATTR = 'data-sbc-idle-label';
 
-const callMethod = (target: Record<string, unknown>, name: string, ...args: unknown[]): unknown => {
-  const fn = target[name];
+const callMethod = (target: object, name: string, ...args: unknown[]): unknown => {
+  const fn = Reflect.get(target, name);
   return typeof fn === 'function' ? Reflect.apply(fn, target, args) : null;
 };
 
-const getAttr = (el: Record<string, unknown>, name: string): string | null => {
-  const value = typeof el['getAttribute'] === 'function' ? callMethod(el, 'getAttribute', name) : el[name];
+const getAttr = (el: FeedbackElementLike, name: string): string | null => {
+  const value = typeof el.getAttribute === 'function' ? el.getAttribute(name) : Reflect.get(el, name);
   return typeof value === 'string' ? value : null;
 };
 
-const setAttr = (el: Record<string, unknown>, name: string, value: string): void => {
-  if (typeof el['setAttribute'] === 'function') callMethod(el, 'setAttribute', name, value);
+const setAttr = (el: FeedbackElementLike, name: string, value: string): void => {
+  if (typeof el.setAttribute === 'function') el.setAttribute(name, value);
   else Reflect.set(el, name, value);
 };
 
-const removeAttr = (el: Record<string, unknown>, name: string): void => {
-  if (typeof el['removeAttribute'] === 'function') callMethod(el, 'removeAttribute', name);
+const removeAttr = (el: FeedbackElementLike, name: string): void => {
+  if (typeof el.removeAttribute === 'function') el.removeAttribute(name);
   else Reflect.deleteProperty(el, name);
 };
 
-const readLabel = (el: Record<string, unknown>): string => {
-  const text = el['textContent'] ?? el['innerText'];
+const readLabel = (el: FeedbackElementLike): string => {
+  const text = el.textContent ?? el.innerText;
   return typeof text === 'string' ? text : '';
 };
 
@@ -82,7 +96,7 @@ const queryControl = (rootContainer: EventTarget, spec: FeedbackButtonSpec): Con
 };
 
 const setBusy = (ref: ControlRef, busy: boolean): void => {
-  Reflect.set(ref.button, 'disabled', busy);
+  ref.button.disabled = busy;
   setAttr(ref.button, 'aria-busy', String(busy));
   if (busy || getAttr(ref.host, 'aria-busy') === 'true') setAttr(ref.host, 'aria-busy', String(busy));
   if (busy) setAttr(ref.button, 'disabled', '');
@@ -127,7 +141,7 @@ export const errorMessage = (error: unknown): string =>
 /** Enters busy/disabled/label feedback synchronously on the matching shadow button. */
 export const beginPendingFeedback = (rootContainer: EventTarget, spec: FeedbackButtonSpec, busyLabel: string): PendingFeedback => {
   const initial = queryControl(rootContainer, spec);
-  const dead = (ref: ControlRef | null): ref is null => !ref || ref.button['isConnected'] === false;
+  const dead = (ref: ControlRef | null): ref is null => !ref || ref.button.isConnected === false;
   if (initial) markBusy(initial, busyLabel);
   return {
     restore: () => { if (!dead(initial)) clearBusy(initial); },

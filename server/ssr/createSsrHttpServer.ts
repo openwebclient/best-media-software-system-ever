@@ -3,7 +3,7 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import type { BuiltInThemeId } from '@openwebclient/core';
-import type { ComposedBackendAdapter, TargetConfig } from '../../src/shared/types/index.ts';
+import { BACKEND_FLAVOR, type ComposedBackendAdapter, type TargetConfig } from '../../src/shared/types/index.ts';
 import { renderSsrRoute } from './renderSsrRoute.ts';
 import { BUILTIN_THEMES, MIME_BY_EXT, resolveSafeDistFile } from './ssrServerHelpers.ts';
 
@@ -22,7 +22,7 @@ const sendText = (res: ServerResponse, status: number, body: string): void => {
 };
 
 const defaultCreateBackend = (mode: string): ComposedBackendAdapter => {
-  return createInMemoryBackendAdapter({ flavor: mode === 'ott' ? 'ott' : 'jellyfin' });
+  return createInMemoryBackendAdapter({ flavor: mode === BACKEND_FLAVOR.OTT ? BACKEND_FLAVOR.OTT : BACKEND_FLAVOR.JELLYFIN });
 };
 
 const isStaticAssetPath = (pathname: string): boolean => {

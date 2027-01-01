@@ -3,7 +3,13 @@ import { APP_VIEW_ID } from '@openwebclient/app-kit/routing';
 import type { MediaEpisode } from '@openwebclient/data-types';
 import type { SubtitleStyleOptions } from '@openwebclient/media-core';
 import { selectLibrariesFromStore, selectPlaybackState } from '#selectors';
-import type { ComposerApp, PlaybackInfoWithSubtitles, PlaybackSubtitleTrackDescriptor } from '#types';
+import {
+  NAV_ACTION,
+  PLAYBACK_STATUS,
+  type ComposerApp,
+  type PlaybackInfoWithSubtitles,
+  type PlaybackSubtitleTrackDescriptor,
+} from '#types';
 import { hasPlayableSource, isRecord } from '#utils';
 import { bindEcosystemEvents } from './bindEcosystemEvents.ts';
 import { createBinderActions, createEventBinder, postSw } from './eventBinder.ts';
@@ -67,7 +73,7 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
     const cmd = d.command, pb = app.playback, cur = selectPlaybackState(pb);
     if (cmd === 'toggle-play') {
       if (!hasPlayableSource(cur, app.getLastPlaybackInfo?.())) return tr('playback:toggle_blocked', { itemId: cur.item?.id ?? null });
-      (cur.status === 'playing' ? pb.pause : pb.play)();
+      (cur.status === PLAYBACK_STATUS.PLAYING ? pb.pause : pb.play)();
     } else if (cmd === 'seek-back' || cmd === 'seek-forward') pb.seek(cur.positionSec + (cmd === 'seek-forward' ? 10 : -10));
     else if (cmd === 'seek' && typeof d.positionSec === 'number') pb.seek(d.positionSec);
     else if (cmd === 'set-subtitle' && d.subtitleTrack) await switchTrack('subtitle', d.subtitleTrack);
@@ -99,7 +105,7 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
   on<{ action?: string; id?: string; item?: { id?: string } }>('sbc-endslate-action', async (d) => {
     if ((d.action === 'play-next' || d.action === 'replay') && d.item?.id) await app.playItem(d.item.id);
     else if (d.action === 'select-similar' && d.id) await app.openItemDetails(d.id);
-    else if (d.action === 'back') nav('/');
+    else if (d.action === NAV_ACTION.BACK) nav('/');
   }, true);
   on<Partial<SubtitleStyleOptions>>('sbc-subtitle-style-change', (d) => { app.playback.setSubtitleStyle(d); tr('settings:subtitle_style_change', d); }, true);
   on<{ query?: string }>('sbc-search', (d) => { void app.searchCatalog(d.query ?? ''); });

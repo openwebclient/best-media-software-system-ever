@@ -7,7 +7,7 @@ import {
   type BootErrorCode,
 } from '../../shared/state/jellyfinConnectionStore.ts';
 import { parseSsrTargetConfig } from '../../shared/state/ssrStateParsers.ts';
-import type { ComposedBackendAdapter, TargetConfig } from '#types';
+import { BACKEND_FLAVOR, type ComposedBackendAdapter, type TargetConfig } from '#types';
 import { ensureComposerComponentsForView } from '../lazyComponentGroups.ts';
 import { createHydratedJellyfinBackend } from './hydrateJellyfinAdapter.ts';
 
@@ -65,7 +65,7 @@ export const createSelectedBackend = (mode: RuntimeMode, serverUrl: string | nul
   }
   return mode === RUNTIME_MODE.OTT_LIVE
     ? createStreamingOttBackendAdapter({ baseUrl: serverUrl || 'https://api.ott.example.com' })
-    : createInMemoryBackendAdapter({ flavor: mode === RUNTIME_MODE.OTT ? 'ott' : 'jellyfin' });
+    : createInMemoryBackendAdapter({ flavor: mode === RUNTIME_MODE.OTT ? BACKEND_FLAVOR.OTT : BACKEND_FLAVOR.JELLYFIN });
 };
 
 const bootFail = (isAuthFailure: boolean, message: string, routePath: string): BootReachabilityFailure => ({

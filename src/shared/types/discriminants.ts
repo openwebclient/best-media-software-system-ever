@@ -69,3 +69,65 @@ const DISPLAY_FORM_FACTOR_SET: ReadonlySet<string> = new Set(Object.values(DISPL
 /** Runtime type guard for `DisplayFormFactor`. */
 export const isDisplayFormFactor = (value: unknown): value is DisplayFormFactor =>
   typeof value === 'string' && DISPLAY_FORM_FACTOR_SET.has(value);
+
+/** Canonical catalog filter scope discriminants used in browse and library filtering. */
+export const CATALOG_FILTER_SCOPE = Object.freeze({
+  ALL: 'all',
+} as const);
+
+/** Derived union of canonical catalog filter scopes. */
+export type CatalogFilterScope = (typeof CATALOG_FILTER_SCOPE)[keyof typeof CATALOG_FILTER_SCOPE];
+
+const CATALOG_FILTER_SCOPE_SET: ReadonlySet<string> = new Set(Object.values(CATALOG_FILTER_SCOPE));
+
+/** Runtime type guard for `CatalogFilterScope`. */
+export const isCatalogFilterScope = (value: unknown): value is CatalogFilterScope =>
+  typeof value === 'string' && CATALOG_FILTER_SCOPE_SET.has(value);
+
+/** Canonical media playback lifecycle status discriminants. */
+export const PLAYBACK_STATUS = Object.freeze({
+  IDLE: 'idle',
+  LOADING: 'loading',
+  PLAYING: 'playing',
+  PAUSED: 'paused',
+  ENDED: 'ended',
+  ERROR: 'error',
+} as const);
+
+/** Derived union of canonical media playback statuses. */
+export type PlaybackStatus = (typeof PLAYBACK_STATUS)[keyof typeof PLAYBACK_STATUS];
+
+const PLAYBACK_STATUS_SET: ReadonlySet<string> = new Set(Object.values(PLAYBACK_STATUS));
+
+/** Runtime type guard for `PlaybackStatus`. */
+export const isPlaybackStatus = (value: unknown): value is PlaybackStatus =>
+  typeof value === 'string' && PLAYBACK_STATUS_SET.has(value);
+
+/** Canonical view and overlay navigation action discriminants. */
+export const NAV_ACTION = Object.freeze({
+  BACK: 'back',
+} as const);
+
+/** Derived union of canonical view navigation actions. */
+export type NavAction = (typeof NAV_ACTION)[keyof typeof NAV_ACTION];
+
+const NAV_ACTION_SET: ReadonlySet<string> = new Set(Object.values(NAV_ACTION));
+
+/** Runtime type guard for `NavAction`. */
+export const isNavAction = (value: unknown): value is NavAction =>
+  typeof value === 'string' && NAV_ACTION_SET.has(value);
+
+/** Canonical backend adapter flavor discriminants (`jellyfin` vs `ott`). */
+export const BACKEND_FLAVOR = Object.freeze({
+  JELLYFIN: 'jellyfin',
+  OTT: 'ott',
+} as const);
+
+/** Derived union of canonical backend adapter flavors. */
+export type BackendFlavor = (typeof BACKEND_FLAVOR)[keyof typeof BACKEND_FLAVOR];
+
+const BACKEND_FLAVOR_SET: ReadonlySet<string> = new Set(Object.values(BACKEND_FLAVOR));
+
+/** Runtime type guard for `BackendFlavor`. */
+export const isBackendFlavor = (value: unknown): value is BackendFlavor =>
+  typeof value === 'string' && BACKEND_FLAVOR_SET.has(value);
