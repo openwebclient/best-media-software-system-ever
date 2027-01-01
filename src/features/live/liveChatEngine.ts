@@ -1,4 +1,5 @@
 import { buildChatSocketUrl, openChatSocketSession, parseLiveChatServerFrame, toNonNegInt } from './liveChatProtocol.ts';
+import { LIVE_CHAT_DEFAULTS } from './liveChatDefaults.ts';
 import {
   LIVE_CHAT_FRAME_TYPE,
   type LiveChatEngine, type LiveChatEngineOptions, type LiveChatMessage,
@@ -6,9 +7,8 @@ import {
 } from './types.ts';
 
 /** Default hard cap on retained live chat messages to bound Smart TV heap usage. */
-export const DEFAULT_MAX_CHAT_MESSAGES = 150;
+export const DEFAULT_MAX_CHAT_MESSAGES = LIVE_CHAT_DEFAULTS.MAX_CHAT_MESSAGES;
 
-const DEFAULT_PRESENCE_INTERVAL_MS = 5_000;
 
 /** Creates a zero-framework real-time live chat, moderation, and viewer-presence engine. */
 export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEngine => {
@@ -16,9 +16,11 @@ export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEn
   if (!channelId) throw new Error('channelId required');
 
   const cap = Math.max(1, Math.floor(options.maxMessages ?? DEFAULT_MAX_CHAT_MESSAGES));
-  const presenceMs = toNonNegInt(options.presenceIntervalMs ?? DEFAULT_PRESENCE_INTERVAL_MS);
-  const userId = options.userId?.trim() || 'viewer-local', username = options.username?.trim() || userId;
-  const role = options.role ?? 'viewer', now = options.now ?? (() => Date.now());
+  const presenceMs = toNonNegInt(options.presenceIntervalMs ?? LIVE_CHAT_DEFAULTS.PRESENCE_INTERVAL_MS);
+  const userId = options.userId?.trim() || LIVE_CHAT_DEFAULTS.USER_ID;
+  const username = options.username?.trim() || userId;
+  const role = options.role ?? LIVE_CHAT_DEFAULTS.CHAT_ROLE;
+  const now = options.now ?? (() => Date.now());
 
   const messages: LiveChatMessage[] = [], timeouts = new Map<string, number>(), listeners = new Set<(state: LiveChatState) => void>();
   let session: ReturnType<typeof openChatSocketSession> | null = null, destroyed = false, droppedCount = 0, viewerCount = 0;

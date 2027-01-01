@@ -1,21 +1,22 @@
 import type { MediaItem } from '@openwebclient/data-types';
 import type { SeoMetadataInput } from '@openwebclient/core';
 import { APP_ROUTES } from '../../src/app/routes.ts';
+import { DEFAULT_SSR_LABELS, SSR_LABEL_KEY, resolveSsrLabel } from './ssrCopy.ts';
 
 /** Human-readable section titles mapped to static SSR route paths for SEO and shell headings. */
 export const STATIC_ROUTE_TITLES: Readonly<Record<string, string>> = Object.freeze({
-  '/': 'Home',
-  '/browse': 'Browse Catalog',
-  '/libraries': 'Libraries',
-  '/calendar': 'Release Calendar',
-  '/plans': 'Membership Plans',
-  '/comics': 'Comics & Manga',
-  '/search': 'Search',
-  '/watchlist': 'Watchlist',
-  '/live-tv': 'Live TV',
-  '/music': 'Music',
-  '/photos': 'Photos',
-  '/settings': 'Settings',
+  '/': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_HOME],
+  '/browse': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_BROWSE],
+  '/libraries': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_LIBRARIES],
+  '/calendar': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_CALENDAR],
+  '/plans': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_PLANS],
+  '/comics': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_COMICS],
+  '/search': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_SEARCH],
+  '/watchlist': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_WATCHLIST],
+  '/live-tv': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_LIVE_TV],
+  '/music': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_MUSIC],
+  '/photos': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_PHOTOS],
+  '/settings': DEFAULT_SSR_LABELS[SSR_LABEL_KEY.ROUTE_SETTINGS],
 });
 
 export const escapeSsrText = (raw: string): string => {
@@ -69,8 +70,8 @@ export const buildItemSeoAndBody = (
       `  <h1>${escapeSsrText(heading)}</h1>`,
       item.synopsis ? `  <p>${escapeSsrText(item.synopsis)}</p>` : '',
       genres,
-      `  <a href="./details/${encodeURIComponent(item.id)}">Details</a>`,
-      `  <a href="./player/${encodeURIComponent(item.id)}">Play</a>`,
+      `  <a href="./details/${encodeURIComponent(item.id)}">${escapeSsrText(resolveSsrLabel(SSR_LABEL_KEY.ACTION_DETAILS))}</a>`,
+      `  <a href="./player/${encodeURIComponent(item.id)}">${escapeSsrText(resolveSsrLabel(SSR_LABEL_KEY.ACTION_PLAY))}</a>`,
       '</main>',
     ].filter(Boolean).join('\n'),
   };
@@ -84,10 +85,11 @@ export const buildLibrarySsrSeoAndBody = (
   canonicalUrl: string,
 ): { status: number; seo: SeoMetadataInput; bodyHtml: string } => {
   if (!matchedName) {
+    const notFoundLabel = resolveSsrLabel(SSR_LABEL_KEY.NOT_FOUND);
     return {
       status: 404,
-      seo: { title: `Not Found · ${siteName}`, description: `Library ${libId} was not found.`, canonicalUrl, ogType: 'website' },
-      bodyHtml: `<main class="bmsse-ssr-shell"><h1>Not Found</h1><p>Library ${escapeSsrText(libId)} was not found.</p></main>`,
+      seo: { title: `${notFoundLabel} · ${siteName}`, description: `Library ${libId} was not found.`, canonicalUrl, ogType: 'website' },
+      bodyHtml: `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(notFoundLabel)}</h1><p>Library ${escapeSsrText(libId)} was not found.</p></main>`,
     };
   }
   return {

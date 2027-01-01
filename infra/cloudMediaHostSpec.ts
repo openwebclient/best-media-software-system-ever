@@ -1,3 +1,5 @@
+import { INFRA_DEFAULTS } from './config/infraDefaults.ts';
+
 /** Supported cloud providers for hosting a self-hosted media origin (e.g. Jellyfin) behind TLS. */
 export type MediaHostProvider =
   | 'aws'
@@ -74,10 +76,10 @@ export const resolveMediaHostPolicy = (spec: MediaOriginHostSpec): ResolvedMedia
     stage: spec.stage,
     provider: spec.provider ?? 'aws',
     isProduction,
-    basePath: spec.basePath ?? '/jellyfin',
-    volumeSizeGb: spec.volumeSizeGb ?? 30,
+    basePath: spec.basePath ?? INFRA_DEFAULTS.JELLYFIN_BASE_PATH,
+    volumeSizeGb: spec.volumeSizeGb ?? INFRA_DEFAULTS.HOST_VOLUME_SIZE_GB,
     enableAutoStopSchedule: spec.enableAutoStopSchedule ?? !isProduction,
-    bootstrapRetentionDays: spec.bootstrapRetentionDays ?? (isProduction ? 30 : 7),
+    bootstrapRetentionDays: spec.bootstrapRetentionDays ?? (isProduction ? INFRA_DEFAULTS.PROD_BOOTSTRAP_RETENTION_DAYS : INFRA_DEFAULTS.NON_PROD_BOOTSTRAP_RETENTION_DAYS),
     retainStatefulVolumes: isProduction,
     zeroNatGateway: true,
   });

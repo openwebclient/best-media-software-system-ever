@@ -5,6 +5,7 @@ import { selectPlaybackState } from '#selectors';
 import { BACKEND_FLAVOR, type ComposerApp, type DisplayMatrixController } from '#types';
 import { readOptString } from '#utils';
 import { createEventBinder } from '../controllers/eventBinder.ts';
+import { SHELL_LABEL_KEY, resolveShellLabel } from './shellCopy.ts';
 
 /** Callbacks injected into `mountDevToolsAndAutomation` for Theme, Target, Source, Display Matrix, and focus-trap wiring. */
 export interface ComposerDevToolsOptions {
@@ -24,7 +25,10 @@ export interface ComposerDevToolsOptions {
   onSelectLayoutScale?: ((scale01: number) => void) | null;
 }
 
-const BACKEND_OPTIONS = [{ id: BACKEND_FLAVOR.JELLYFIN, label: 'Jellyfin Server' }, { id: BACKEND_FLAVOR.OTT, label: 'Streaming OTT' }];
+const BACKEND_OPTIONS = [
+  { id: BACKEND_FLAVOR.JELLYFIN, label: resolveShellLabel(SHELL_LABEL_KEY.BACKEND_JELLYFIN) },
+  { id: BACKEND_FLAVOR.OTT, label: resolveShellLabel(SHELL_LABEL_KEY.BACKEND_OTT) },
+];
 
 /**
  * Mounts the production-blended `sbc-devtools-overlay` (Theme, Target, Source, Flags, Telemetry)
@@ -46,7 +50,7 @@ export const mountDevToolsAndAutomation = (
 
   const sync = (): void => {
     const route = app.router.getCurrent();
-    app.seo.apply({ title: route.matched?.view ? route.matched.view.toUpperCase() : 'Home', description: `${app.targetConfig.displayName} (${app.backend.id})` });
+    app.seo.apply({ title: route.matched?.view ? route.matched.view.toUpperCase() : resolveShellLabel(SHELL_LABEL_KEY.HOME_TITLE), description: `${app.targetConfig.displayName} (${app.backend.id})` });
     if (!overlay) return;
 
     const cap = opts.getCapabilitySummary?.(), lc = opts.getLayoutControl?.();

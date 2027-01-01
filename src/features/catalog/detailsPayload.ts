@@ -2,17 +2,18 @@ import { buildCatalogItemDetails, formatCatalogDurationLabel } from '@openwebcli
 import type { ContentDetailsItem } from '@openwebclient/ui-catalog';
 import { WELL_KNOWN_LIBRARY_ID } from '#types';
 import { toCatalogCard } from './catalogHelpers.ts';
+import { CATALOG_LABEL_KEY, DEFAULT_CATALOG_LABELS, resolveCatalogLabel } from './catalogCopy.ts';
 
 type ContentDetailsKind = NonNullable<ContentDetailsItem['contentKind']>;
 
 /** Fallback human-readable library names keyed by built-in library ID. */
 export const LIB_FALLBACK_NAMES: Readonly<Record<string, string>> = {
-  [WELL_KNOWN_LIBRARY_ID.MOVIES]: 'Movies',
-  [WELL_KNOWN_LIBRARY_ID.SHOWS]: 'TV Shows',
-  [WELL_KNOWN_LIBRARY_ID.MUSIC]: 'Music',
-  [WELL_KNOWN_LIBRARY_ID.LIVE_TV]: 'Live TV',
-  'live-tv': 'Live TV',
-  [WELL_KNOWN_LIBRARY_ID.ALL]: 'Featured & Simulcasts',
+  [WELL_KNOWN_LIBRARY_ID.MOVIES]: DEFAULT_CATALOG_LABELS[CATALOG_LABEL_KEY.LIB_MOVIES],
+  [WELL_KNOWN_LIBRARY_ID.SHOWS]: DEFAULT_CATALOG_LABELS[CATALOG_LABEL_KEY.LIB_SHOWS],
+  [WELL_KNOWN_LIBRARY_ID.MUSIC]: DEFAULT_CATALOG_LABELS[CATALOG_LABEL_KEY.LIB_MUSIC],
+  [WELL_KNOWN_LIBRARY_ID.LIVE_TV]: DEFAULT_CATALOG_LABELS[CATALOG_LABEL_KEY.LIB_LIVE_TV],
+  'live-tv': DEFAULT_CATALOG_LABELS[CATALOG_LABEL_KEY.LIB_LIVE_TV],
+  [WELL_KNOWN_LIBRARY_ID.ALL]: DEFAULT_CATALOG_LABELS[CATALOG_LABEL_KEY.LIB_FEATURED],
 };
 
 const inferKind = (raw: ContentDetailsItem): ContentDetailsKind => {
@@ -46,7 +47,11 @@ export const buildLibraryCollectionDetails = (
     id: library.id, title: library.name, contentKind: 'collection',
     synopsis: `Browse all ${collectionItems.length} titles in ${library.name}.`,
     ...img(collectionItems[0]?.posterUrl), genres: [library.name],
-    breadcrumbs: [{ label: 'Home', path: '/' }, { label: 'Libraries', path: '/libraries' }, { label: library.name }],
+    breadcrumbs: [
+      { label: resolveCatalogLabel(CATALOG_LABEL_KEY.BREADCRUMB_HOME), path: '/' },
+      { label: resolveCatalogLabel(CATALOG_LABEL_KEY.BREADCRUMB_LIBRARIES), path: '/libraries' },
+      { label: library.name },
+    ],
     collectionItems,
   };
 };
@@ -56,18 +61,27 @@ export const buildLibraryCollectionDetails = (
  * navigation breadcrumbs, watchlist state, artwork, and structured series/live fallbacks.
  */
 export const buildComposerDetailsItem = (raw: ContentDetailsItem, inWatchlist: boolean, resolvedArt?: string): ContentDetailsItem => {
-  const id = String(raw.id ?? 'item'), title = String(raw.title ?? 'Details'), contentKind = inferKind(raw);
+  const id = String(raw.id ?? 'item');
+  const title = String(raw.title ?? resolveCatalogLabel(CATALOG_LABEL_KEY.DETAILS_FALLBACK_TITLE));
+  const contentKind = inferKind(raw);
   const libId = typeof raw['libraryId'] === 'string' ? raw['libraryId'] : '';
 
   const mapped = buildCatalogItemDetails(
     { ...raw, id, title, kind: contentKind === 'series' ? 'SERIES' : contentKind === 'live' ? 'LIVE' : 'MOVIE', category: contentKind === 'live' ? 'live-tv' : (libId || 'browse') },
     inWatchlist,
-    { categoryLabels: LIB_FALLBACK_NAMES, defaultCategoryLabel: 'Browse', libraryPathPrefix: contentKind === 'live' ? '/' : '/library/' },
+    { categoryLabels: LIB_FALLBACK_NAMES, defaultCategoryLabel: resolveCatalogLabel(CATALOG_LABEL_KEY.BREADCRUMB_BROWSE), libraryPathPrefix: contentKind === 'live' ? '/' : '/library/' },
   );
 
   return {
     ...raw, ...mapped, contentKind, ...img(resolvedArt),
     ...(raw.breadcrumbs?.length ? { breadcrumbs: raw.breadcrumbs } : {}),
-    ...(contentKind === 'live' ? { liveSchedule: raw.liveSchedule?.length ? raw.liveSchedule : [{ timeLabel: 'LIVE NOW', title }, { timeLabel: 'UP NEXT', title: `${title} — Replay` }] } : {}),
+    ...(contentKind === 'live' ? {
+      liveSchedule: raw.liveSchedule?.length
+        ? raw.liveSchedule
+        : [
+            { timeLabel: resolveCatalogLabel(CATALOG_LABEL_KEY.LIVE_NOW), title },
+            { timeLabel: resolveCatalogLabel(CATALOG_LABEL_KEY.LIVE_UP_NEXT), title: `${title} — Replay` },
+          ],
+    } : {}),
   };
 };

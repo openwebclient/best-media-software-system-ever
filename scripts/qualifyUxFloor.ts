@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isRecord, safeJsonParse } from '#utils';
 import { findChromeBinary, findPageWsUrl, parseCdpMessage, recordCdpEvent, type CdpMessage, type SmokeReport } from './chromeCdpHelpers.ts';
+import { SCRIPT_DEFAULTS } from './config/scriptDefaults.ts';
 import {
   buildUxFloorProbeExpression, evaluateUxFloorSnapshot, QUALIFY_ROUTES, QUALIFY_VIEWPORTS,
   type UxFloorDomSnapshot, type UxFloorRouteResult,
@@ -58,7 +59,7 @@ export const runUxFloorQualification = async (distDir: string): Promise<{ ok: bo
   try {
     const port = await new Promise<number>((resolve, reject) => {
       let buf = '';
-      const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools port')), 30_000);
+      const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools port')), SCRIPT_DEFAULTS.SMOKE_TIMEOUT_MS);
       child.stderr.on('data', (c: Buffer) => {
         buf += c.toString();
         const m = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(buf);
@@ -103,7 +104,7 @@ export const runUxFloorQualification = async (distDir: string): Promise<{ ok: bo
         loadFired = false;
         await send('Page.navigate', { url: `${baseUrl}${route}` });
 
-        const deadline = Date.now() + 20_000;
+        const deadline = Date.now() + SCRIPT_DEFAULTS.NAV_TIMEOUT_MS;
         while (!loadFired && Date.now() < deadline) await sleep(100);
         await sleep(250);
 
