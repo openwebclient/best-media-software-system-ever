@@ -2,7 +2,7 @@ import {
   createStandardShellEventBinder,
   mountOpenClientShell,
 } from '@openwebclient/app-kit/app';
-import { isAppViewId, type AppViewId } from '@openwebclient/app-kit/routing';
+import { APP_VIEW_ID, isAppViewId, type AppViewId } from '@openwebclient/app-kit/routing';
 import { createAppOpsSignalsClient } from '@openwebclient/app-kit/shell/ops';
 import { getDefaultViewportReclaimer } from '@openwebclient/core';
 import { bindInputModalityDom, createSpatialDomNavigator } from '@openwebclient/platform';
@@ -107,7 +107,7 @@ export const mountMediaViews = (
     getMountedCount: () => getMem().mountedCount,
     getReclaimedCount: () => getMem().reclaimedCount,
     onLeaveView: (previousView) => {
-      if (previousView === 'player' && playerContext.el) teardownPlayerContext(playerContext, app);
+      if (previousView === APP_VIEW_ID.PLAYER && playerContext.el) teardownPlayerContext(playerContext, app);
       teardownHostVideos(viewHost);
       viewHost.innerHTML = '';
     },
@@ -124,7 +124,7 @@ export const mountMediaViews = (
     const rawView = route.matched?.view || 'home';
     const view: AppViewId = isAppViewId(rawView) ? rawView : 'error';
 
-    if (fromTick && route.path === lastRoutePath && view === 'player' && playerContext.el && viewHost.contains(playerContext.el) && isPlayheadOnlyTick(lastRenderedState, state)) {
+    if (fromTick && route.path === lastRoutePath && view === APP_VIEW_ID.PLAYER && playerContext.el && viewHost.contains(playerContext.el) && isPlayheadOnlyTick(lastRenderedState, state)) {
       lastRenderedState = state; if (devTools.isOpen()) devTools.sync(); return;
     }
 
@@ -141,11 +141,11 @@ export const mountMediaViews = (
       view,
       route: route.path,
       isLivePlayback: selectPlaybackState(app.playback).isLive,
-      ctx: { app, view, route, state, viewHost, ...(view === 'player' ? { playerContext } : {}) },
+      ctx: { app, view, route, state, viewHost, ...(view === APP_VIEW_ID.PLAYER ? { playerContext } : {}) },
     });
     void routeRender.then(() => {
-      if (view === 'player' ? prevView !== 'player' && (app.deviceContext.supportsTouch || app.deviceContext.targetId === 'mobile-web') : prevView === 'player') {
-        void lockPlaybackOrientation(view === 'player' ? 'landscape' : 'unlock');
+      if (view === APP_VIEW_ID.PLAYER ? prevView !== APP_VIEW_ID.PLAYER && (app.deviceContext.supportsTouch || app.deviceContext.targetId === 'mobile-web') : prevView === APP_VIEW_ID.PLAYER) {
+        void lockPlaybackOrientation(view === APP_VIEW_ID.PLAYER ? 'landscape' : 'unlock');
       }
       repositionHomeTourSlot(view, viewHost, tourSlot);
       if (mediaGlossaryDict && prevView !== view) bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true });

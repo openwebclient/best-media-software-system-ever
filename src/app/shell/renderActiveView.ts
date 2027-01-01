@@ -1,4 +1,5 @@
 import type { RouteDefinition } from '@build-once-spa/client-router';
+import { APP_VIEW_ID } from '@openwebclient/app-kit/routing';
 import { teardownHostVideos, teardownPlayerContext } from '../../features/playback/index.ts';
 import type { ViewRendererContext } from '../../components/index.ts';
 import { renderErrorView } from '../../routes/error/index.ts';
@@ -26,7 +27,7 @@ const nextHostSequence = (viewHost: HTMLElement): number => {
 
 /** Renders the active composer route view into viewHost; loads uncached lazy route chunks without stale mounts. */
 export const renderActiveView = ({ app, view, route, state, viewHost, playerContext }: RenderActiveViewArgs): boolean => {
-  if (view !== 'player') {
+  if (view !== APP_VIEW_ID.PLAYER) {
     if (playerContext.el) teardownPlayerContext(playerContext, app);
     const reusableTag = REUSABLE_VIEWS[view] ?? null;
     const mountedEl = reusableTag && viewHost.getAttribute?.('data-mounted-view') === view ? viewHost.querySelector?.(reusableTag) : null;
@@ -48,7 +49,7 @@ export const renderActiveView = ({ app, view, route, state, viewHost, playerCont
 
   const componentsReady = areComposerComponentsLoadedForView(view);
   const mountView = (fn: (ctx: ViewRendererContext) => void): void => {
-    fn({ app, view, route, state, viewHost, ...(view === 'player' ? { playerContext } : {}) });
+    fn({ app, view, route, state, viewHost, ...(view === APP_VIEW_ID.PLAYER ? { playerContext } : {}) });
   };
   viewHost.setAttribute?.('data-mounted-view', view);
   if (directRenderer && componentsReady) { mountView(directRenderer); return true; }

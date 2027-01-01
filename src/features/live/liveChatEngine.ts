@@ -1,7 +1,8 @@
 import { buildChatSocketUrl, openChatSocketSession, parseLiveChatServerFrame, toNonNegInt } from './liveChatProtocol.ts';
-import type {
-  LiveChatEngine, LiveChatEngineOptions, LiveChatMessage,
-  LiveChatServerFrame, LiveChatSendResult, LiveChatState, LivePresenceSnapshot,
+import {
+  LIVE_CHAT_FRAME_TYPE,
+  type LiveChatEngine, type LiveChatEngineOptions, type LiveChatMessage,
+  type LiveChatServerFrame, type LiveChatSendResult, type LiveChatState, type LivePresenceSnapshot,
 } from './types.ts';
 
 /** Default hard cap on retained live chat messages to bound Smart TV heap usage. */
@@ -61,10 +62,10 @@ export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEn
     if (destroyed) return;
     const p = parseLiveChatServerFrame(frame);
     if (!p) return;
-    if (p.type === 'chat') { pushMsg(p.message); emit(); }
-    else if (p.type === 'delete') { if (removeMsg(p.messageId)) emit(); }
-    else if (p.type === 'timeout') { purgeUser(p.userId, p.expiresAtMs ?? now() + Math.max(1, p.durationSec) * 1000); emit(); }
-    else if (p.type === 'presence') updatePresence(p.viewerCount, p.updatedAtMs);
+    if (p.type === LIVE_CHAT_FRAME_TYPE.CHAT) { pushMsg(p.message); emit(); }
+    else if (p.type === LIVE_CHAT_FRAME_TYPE.DELETE) { if (removeMsg(p.messageId)) emit(); }
+    else if (p.type === LIVE_CHAT_FRAME_TYPE.TIMEOUT) { purgeUser(p.userId, p.expiresAtMs ?? now() + Math.max(1, p.durationSec) * 1000); emit(); }
+    else if (p.type === LIVE_CHAT_FRAME_TYPE.PRESENCE) updatePresence(p.viewerCount, p.updatedAtMs);
   };
   const reject = (reason: NonNullable<LiveChatSendResult['reason']>, retryAfterMs?: number): LiveChatSendResult =>
     ({ accepted: false, reason, ...(retryAfterMs !== undefined ? { retryAfterMs } : {}) });
@@ -88,7 +89,7 @@ export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEn
     const message: LiveChatMessage = { id: `${channelId}-${t}-${seq}`, userId, username, text: trimmed, role, timestampMs: t };
 
     pushMsg(message);
-    session?.send({ type: 'chat', channelId, message });
+    session?.send({ type: LIVE_CHAT_FRAME_TYPE.CHAT, channelId, message });
     emit();
     return { accepted: true, message };
   };
@@ -112,7 +113,7 @@ export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEn
     receiveFrame,
     deleteMessage: (id: string) => {
       if (destroyed || !removeMsg(id)) return false;
-      session?.send({ type: 'delete', channelId, messageId: id });
+      session?.send({ type: LIVE_CHAT_FRAME_TYPE.DELETE, channelId, messageId: id });
       emit();
       return true;
     },
@@ -122,7 +123,7 @@ export const createLiveChatEngine = (options: LiveChatEngineOptions): LiveChatEn
       if (destroyed) return exp;
 
       purgeUser(uid, exp);
-      session?.send({ type: 'timeout', channelId, userId: uid, durationSec: sec, expiresAtMs: exp });
+      session?.send({ type: LIVE_CHAT_FRAME_TYPE.TIMEOUT, channelId, userId: uid, durationSec: sec, expiresAtMs: exp });
       emit();
       return exp;
     },

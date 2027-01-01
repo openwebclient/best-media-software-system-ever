@@ -1,4 +1,4 @@
-import type { LiveChatRole, LiveChatServerFrame, LiveChatSocketLike } from './types.ts';
+import { LIVE_CHAT_FRAME_TYPE, type LiveChatRole, type LiveChatServerFrame, type LiveChatSocketLike } from './types.ts';
 import { isRecord, readOptNumber, readOptString, safeJsonParse } from '#utils';
 
 const ROLES: readonly LiveChatRole[] = ['broadcaster', 'mod', 'sub', 'viewer'];
@@ -22,29 +22,29 @@ export const parseLiveChatServerFrame = (input: LiveChatServerFrame | string): L
   if (!isRecord(raw) || typeof raw['type'] !== 'string') return null;
   const t = raw['type'];
 
-  if (t === 'chat' && isRecord(raw['message'])) {
+  if (t === LIVE_CHAT_FRAME_TYPE.CHAT && isRecord(raw['message'])) {
     const m = raw['message'], id = readOptString(m, 'id'), userId = readOptString(m, 'userId'), text = readOptString(m, 'text');
     if (id === undefined || userId === undefined || text === undefined) return null;
     const role: LiveChatRole = ROLES.find((r) => r === m['role']) ?? 'viewer';
-    return { type: 'chat', message: { id, userId, username: readOptString(m, 'username')?.trim() || userId, text, role, timestampMs: readOptNumber(m, 'timestampMs') ?? Date.now() } };
+    return { type: LIVE_CHAT_FRAME_TYPE.CHAT, message: { id, userId, username: readOptString(m, 'username')?.trim() || userId, text, role, timestampMs: readOptNumber(m, 'timestampMs') ?? Date.now() } };
   }
   const messageId = readOptString(raw, 'messageId');
-  if (t === 'delete' && messageId !== undefined) return { type: 'delete', messageId };
+  if (t === LIVE_CHAT_FRAME_TYPE.DELETE && messageId !== undefined) return { type: LIVE_CHAT_FRAME_TYPE.DELETE, messageId };
 
   const userId = readOptString(raw, 'userId'), durationSec = readOptNumber(raw, 'durationSec');
-  if (t === 'timeout' && userId !== undefined && durationSec !== undefined) {
+  if (t === LIVE_CHAT_FRAME_TYPE.TIMEOUT && userId !== undefined && durationSec !== undefined) {
     const expiresAtMs = readOptNumber(raw, 'expiresAtMs');
-    return { type: 'timeout', userId, durationSec, ...(expiresAtMs !== undefined ? { expiresAtMs } : {}) };
+    return { type: LIVE_CHAT_FRAME_TYPE.TIMEOUT, userId, durationSec, ...(expiresAtMs !== undefined ? { expiresAtMs } : {}) };
   }
 
   const viewerCount = readOptNumber(raw, 'viewerCount');
-  if (t === 'presence' && viewerCount !== undefined) {
+  if (t === LIVE_CHAT_FRAME_TYPE.PRESENCE && viewerCount !== undefined) {
     const updatedAtMs = readOptNumber(raw, 'updatedAtMs');
-    return { type: 'presence', viewerCount: toNonNegInt(viewerCount), ...(updatedAtMs !== undefined ? { updatedAtMs } : {}) };
+    return { type: LIVE_CHAT_FRAME_TYPE.PRESENCE, viewerCount: toNonNegInt(viewerCount), ...(updatedAtMs !== undefined ? { updatedAtMs } : {}) };
   }
 
   const code = readOptString(raw, 'code'), message = readOptString(raw, 'message');
-  return t === 'error' && code !== undefined && message !== undefined ? { type: 'error', code, message } : null;
+  return t === LIVE_CHAT_FRAME_TYPE.ERROR && code !== undefined && message !== undefined ? { type: LIVE_CHAT_FRAME_TYPE.ERROR, code, message } : null;
 };
 
 /** Opens a leak-free WebSocket + heartbeat session with deterministic teardown. */

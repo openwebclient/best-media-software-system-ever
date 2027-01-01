@@ -1,6 +1,7 @@
 import { DEFAULT_LIVE_CHANNELS } from '@openwebclient/backend-mock';
 import type { CarouselCardItem } from '@openwebclient/ui-catalog';
 import { selectLibraries, selectLiveTvState } from '#selectors';
+import { isLiveTvLibrary, WELL_KNOWN_LIBRARY_ID } from '#types';
 import { collectSeedCatalog } from '../../features/catalog/index.ts';
 import { mountEl, renderPanelHeader, resolveCatalogArtworkUrl, type ViewRendererContext } from '../../components/index.ts';
 
@@ -15,8 +16,8 @@ export const renderLibrariesView = ({ state, viewHost }: ViewRendererContext): v
   const liveCount = selectLiveTvState(state).channels.length || DEFAULT_LIVE_CHANNELS.length;
 
   const cards: CarouselCardItem[] = libs.map((l) => {
-    const isLive = l.id === 'lib-livetv' || l.kind === 'livetv';
-    const matches = isLive ? [] : seed.filter((it) => l.id === 'all' || it['libraryId'] === l.id);
+    const isLive = isLiveTvLibrary(l);
+    const matches = isLive ? [] : seed.filter((it) => l.id === WELL_KNOWN_LIBRARY_ID.ALL || it['libraryId'] === l.id);
     const lead = matches[0];
 
     const art = resolveCatalogArtworkUrl(

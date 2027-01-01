@@ -1,4 +1,5 @@
 import { createUniversalTrackCoordinator, type TrackCoordinatorEngineLike } from '@openwebclient/app-kit/player';
+import { APP_VIEW_ID } from '@openwebclient/app-kit/routing';
 import type { MediaEpisode } from '@openwebclient/data-types';
 import type { SubtitleStyleOptions } from '@openwebclient/media-core';
 import { selectLibrariesFromStore, selectPlaybackState } from '#selectors';
@@ -117,7 +118,7 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
   on<{ action?: string }>('sbc-error-recovery', (d) => {
     tr('error:recovery', d); app.errorManager.clear();
     if (d.action === 'retry') {
-      const r = app.router.getCurrent(), id = r.matched?.view === 'player' ? r.params['id'] : undefined;
+      const r = app.router.getCurrent(), id = r.matched?.view === APP_VIEW_ID.PLAYER ? r.params['id'] : undefined;
       if (typeof id === 'string' && id) { void app.hydratePlayerRoute(id); return; }
     }
     nav(d.action === 'reauth' ? '/auth' : '/');

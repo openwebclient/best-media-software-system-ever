@@ -2,12 +2,13 @@ import {
   renderRuntimeConfigScript as renderEnvConfigScript,
   resolveRuntimeBootConfig as resolveEnvBootConfig,
 } from '@openwebclient/client-env-config/boot-config';
+import { isUiMode, UI_MODE, type UiMode } from '#types';
 
 /** Runtime drop-in configuration injected via `window.__OPENCLIENT_CONFIG__` without rebuilding `dist/`. */
 export interface OpenClientRuntimeConfig {
   readonly backendMode?: string;
   readonly serverUrl?: string;
-  readonly uiMode?: 'web' | 'tv';
+  readonly uiMode?: UiMode;
   /** Optional toast auto-dismiss timeout in ms; defaults to the shared composer constant. */
   readonly notificationAutoDismissMs?: number;
 }
@@ -16,7 +17,7 @@ export interface OpenClientRuntimeConfig {
 export interface ResolvedRuntimeBootConfig {
   readonly mode: string;
   readonly serverUrl: string | null;
-  readonly uiMode: 'web' | 'tv';
+  readonly uiMode: UiMode;
 }
 
 /** Inputs used to resolve initial backend mode and server URL with deterministic precedence. */
@@ -36,11 +37,11 @@ export const resolveRuntimeBootConfig = (
 ): ResolvedRuntimeBootConfig => {
   const r: unknown = resolveEnvBootConfig(input);
   const g = (k: string): unknown => (typeof r === 'object' && r !== null ? Reflect.get(r, k) : undefined);
-  const rawMode = g('mode'), rawServer = g('serverUrl');
+  const rawMode = g('mode'), rawServer = g('serverUrl'), rawUiMode = g('uiMode');
   return {
     mode: typeof rawMode === 'string' && rawMode ? rawMode : 'jellyfin',
     serverUrl: typeof rawServer === 'string' ? rawServer : null,
-    uiMode: g('uiMode') === 'tv' ? 'tv' : 'web',
+    uiMode: isUiMode(rawUiMode) ? rawUiMode : UI_MODE.WEB,
   };
 };
 

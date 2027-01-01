@@ -18,13 +18,31 @@ export interface LivePresenceSnapshot {
   readonly updatedAtMs: number;
 }
 
+/** Canonical live chat wire frame type discriminants. */
+export const LIVE_CHAT_FRAME_TYPE = Object.freeze({
+  CHAT: 'chat',
+  DELETE: 'delete',
+  TIMEOUT: 'timeout',
+  PRESENCE: 'presence',
+  ERROR: 'error',
+} as const);
+
+/** Derived union of live chat wire frame type discriminants. */
+export type LiveChatFrameType = (typeof LIVE_CHAT_FRAME_TYPE)[keyof typeof LIVE_CHAT_FRAME_TYPE];
+
+const LIVE_CHAT_FRAME_TYPE_SET: ReadonlySet<string> = new Set(Object.values(LIVE_CHAT_FRAME_TYPE));
+
+/** Runtime type guard for `LiveChatFrameType`. */
+export const isLiveChatFrameType = (value: unknown): value is LiveChatFrameType =>
+  typeof value === 'string' && LIVE_CHAT_FRAME_TYPE_SET.has(value);
+
 /** Discriminated wire frame received from a live chat WebSocket server or injected in tests. */
 export type LiveChatServerFrame =
-  | { readonly type: 'chat'; readonly message: LiveChatMessage }
-  | { readonly type: 'delete'; readonly messageId: string }
-  | { readonly type: 'timeout'; readonly userId: string; readonly durationSec: number; readonly expiresAtMs?: number }
-  | { readonly type: 'presence'; readonly viewerCount: number; readonly updatedAtMs?: number }
-  | { readonly type: 'error'; readonly code: string; readonly message: string };
+  | { readonly type: typeof LIVE_CHAT_FRAME_TYPE.CHAT; readonly message: LiveChatMessage }
+  | { readonly type: typeof LIVE_CHAT_FRAME_TYPE.DELETE; readonly messageId: string }
+  | { readonly type: typeof LIVE_CHAT_FRAME_TYPE.TIMEOUT; readonly userId: string; readonly durationSec: number; readonly expiresAtMs?: number }
+  | { readonly type: typeof LIVE_CHAT_FRAME_TYPE.PRESENCE; readonly viewerCount: number; readonly updatedAtMs?: number }
+  | { readonly type: typeof LIVE_CHAT_FRAME_TYPE.ERROR; readonly code: string; readonly message: string };
 
 /** Minimal WebSocket-compatible transport handle for browser, Node, and test double injection. */
 export interface LiveChatSocketLike {

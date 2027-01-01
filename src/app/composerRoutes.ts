@@ -83,7 +83,7 @@ export const composerViewRegistry: TieredViewRegistry<ViewRendererContext> = cre
 /** Compiled route table with bound lazy view loaders for 1-hop `matched.loadView()` resolution. */
 type ViewEntry = { mount(host: HTMLElement, ctx: ViewRendererContext): void | Promise<void> };
 const wrapEntry = (v: ComposerViewId, entry: ViewEntry): ViewEntry =>
-  v === 'player'
+  v === APP_VIEW_ID.PLAYER
     ? entry
     : {
         mount: (host, ctx) => {

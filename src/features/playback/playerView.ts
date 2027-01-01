@@ -1,4 +1,5 @@
 import { readRawEpisodes, readRawSeasons } from '@openwebclient/app-kit/catalog';
+import { APP_VIEW_ID } from '@openwebclient/app-kit/routing';
 import { mergePlayerViewState, syncPlayerEpisodeDrawer } from '@openwebclient/app-kit/player';
 import { teardownAmbientVideo } from '@openwebclient/ui-kit';
 import type { LoadPlayerMediaOptions, PlayerViewState } from '@openwebclient/ui-player';
@@ -53,7 +54,7 @@ export const renderPlayerView = (app: ComposerApp, state: ComposerState, viewHos
   }
 
   if (!playerContext.el || !viewHost.contains(playerContext.el)) {
-    reset('player');
+    reset(APP_VIEW_ID.PLAYER);
     mountedNew = true;
 
     const hdr = renderPanelHeader(
