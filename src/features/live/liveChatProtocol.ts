@@ -1,5 +1,6 @@
 import { LIVE_CHAT_FRAME_TYPE, type LiveChatRole, type LiveChatServerFrame, type LiveChatSocketLike } from './types.ts';
 import { isRecord, readOptNumber, readOptString, safeJsonParse } from '#utils';
+import { LIVE_CHAT_DEFAULTS } from './liveChatDefaults.ts';
 
 const ROLES: readonly LiveChatRole[] = ['broadcaster', 'mod', 'sub', 'viewer'];
 
@@ -25,7 +26,7 @@ export const parseLiveChatServerFrame = (input: LiveChatServerFrame | string): L
   if (t === LIVE_CHAT_FRAME_TYPE.CHAT && isRecord(raw['message'])) {
     const m = raw['message'], id = readOptString(m, 'id'), userId = readOptString(m, 'userId'), text = readOptString(m, 'text');
     if (id === undefined || userId === undefined || text === undefined) return null;
-    const role: LiveChatRole = ROLES.find((r) => r === m['role']) ?? 'viewer';
+    const role: LiveChatRole = ROLES.find((r) => r === m['role']) ?? LIVE_CHAT_DEFAULTS.CHAT_ROLE;
     return { type: LIVE_CHAT_FRAME_TYPE.CHAT, message: { id, userId, username: readOptString(m, 'username')?.trim() || userId, text, role, timestampMs: readOptNumber(m, 'timestampMs') ?? Date.now() } };
   }
   const messageId = readOptString(raw, 'messageId');

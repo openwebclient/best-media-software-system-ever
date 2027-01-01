@@ -16,6 +16,7 @@ import {
   isKnownStaticSsrRoute,
   normalizeSsrPath,
 } from './ssrHtmlHelpers.ts';
+import { SSR_LABEL_KEY, resolveSsrLabel } from './ssrCopy.ts';
 
 /** Inputs controlling server-side HTML rendering, SEO metadata, theming, and import-map injection. */
 export interface RenderSsrRouteOptions {
@@ -58,7 +59,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
   } = options;
 
   const routePath = normalizeSsrPath(urlPath, basePath);
-  const siteName = targetConfig.displayName || 'OpenClient Media';
+  const siteName = targetConfig.displayName || resolveSsrLabel(SSR_LABEL_KEY.DEFAULT_SITE_NAME);
   const normalizedOrigin = origin.replace(/\/+$/, '');
   const canonicalUrl = `${normalizedOrigin}${routePath}`;
   const themeCss = createThemeManager({ themeId }).renderThemeStyleBlock();
@@ -81,9 +82,10 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
     const itemId = decodeURIComponent(itemMatch[2] || '');
     selectedItem = await backend.catalog.getItemDetails(itemId).catch(() => null);
     if (!selectedItem) {
+      const notFoundLabel = resolveSsrLabel(SSR_LABEL_KEY.NOT_FOUND);
       status = 404;
-      seo = { title: `Not Found · ${siteName}`, description: `Item ${itemId} was not found.`, canonicalUrl, ogType: 'website' };
-      bodyHtml = `<main class="bmsse-ssr-shell"><h1>Not Found</h1><p>Item ${escapeSsrText(itemId)} was not found.</p></main>`;
+      seo = { title: `${notFoundLabel} · ${siteName}`, description: `Item ${itemId} was not found.`, canonicalUrl, ogType: 'website' };
+      bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(notFoundLabel)}</h1><p>Item ${escapeSsrText(itemId)} was not found.</p></main>`;
     } else {
       ({ seo, bodyHtml } = buildItemSeoAndBody(selectedItem, mode, siteName, canonicalUrl, normalizedOrigin));
     }
@@ -102,7 +104,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
     rails = homeFeed.rails ?? [];
     selectedItem = hero;
 
-    const sectionTitle = STATIC_ROUTE_TITLES[routePath] || 'Catalog';
+    const sectionTitle = STATIC_ROUTE_TITLES[routePath] || resolveSsrLabel(SSR_LABEL_KEY.CATALOG_FALLBACK);
     seo = {
       title: routePath === '/' ? siteName : `${sectionTitle} · ${siteName}`,
       description: hero?.synopsis || `${sectionTitle} on ${siteName}`,
@@ -115,9 +117,10 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
       .join('');
     bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(sectionTitle)}</h1>${hero ? `<p>${escapeSsrText(hero.title)}</p>` : ''}<ul>${links}</ul></main>`;
   } else {
+    const pageNotFoundLabel = resolveSsrLabel(SSR_LABEL_KEY.PAGE_NOT_FOUND);
     status = 404;
-    seo = { title: `Page Not Found · ${siteName}`, description: `No route matched ${routePath}.`, canonicalUrl, ogType: 'website' };
-    bodyHtml = `<main class="bmsse-ssr-shell"><h1>Page Not Found</h1><p>${escapeSsrText(routePath)}</p></main>`;
+    seo = { title: `${pageNotFoundLabel} · ${siteName}`, description: `No route matched ${routePath}.`, canonicalUrl, ogType: 'website' };
+    bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(pageNotFoundLabel)}</h1><p>${escapeSsrText(routePath)}</p></main>`;
   }
 
   const initialState: SsrInitialStatePayload = { routePath, backendMode, targetConfig, libraries, catalog: { hero, rails, selectedItem } };

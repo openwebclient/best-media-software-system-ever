@@ -6,6 +6,7 @@ import * as s3 from 'aws-cdk-lib/aws-s3';
 import type * as scheduler from 'aws-cdk-lib/aws-scheduler';
 import type { Construct } from 'constructs';
 import { resolveMediaHostPolicy } from './cloudMediaHostSpec.ts';
+import { INFRA_DEFAULTS } from './config/infraDefaults.ts';
 import { attachNightlyAutoStopSchedule } from './jellyfinAutoStop.ts';
 import { createJellyfinPrivateNetwork } from './jellyfinNetwork.ts';
 import { buildJellyfinBootstrapUserData } from './jellyfinUserData.ts';
@@ -88,7 +89,7 @@ export class JellyfinHostStack extends cdk.Stack {
       requireImdsv2: true,
       blockDevices: [{
         deviceName: '/dev/xvda',
-        volume: ec2.BlockDeviceVolume.ebs(props.volumeSizeGb ?? 20, {
+        volume: ec2.BlockDeviceVolume.ebs(props.volumeSizeGb ?? INFRA_DEFAULTS.EC2_VOLUME_SIZE_GB, {
           volumeType: ec2.EbsDeviceVolumeType.GP3,
           encrypted: true,
           deleteOnTermination: !isProd,
@@ -96,8 +97,8 @@ export class JellyfinHostStack extends cdk.Stack {
       }],
       userData: buildJellyfinBootstrapUserData({
         bootstrapBucketName: this.bootstrapBucket.bucketName,
-        imageTarballKey: props.imageTarballKey ?? 'images/jellyfin-arm64.tar.gz',
-        basePath: props.basePath ?? '/jellyfin',
+        imageTarballKey: props.imageTarballKey ?? INFRA_DEFAULTS.IMAGE_TARBALL_KEY,
+        basePath: props.basePath ?? INFRA_DEFAULTS.JELLYFIN_BASE_PATH,
         containerPort: JELLYFIN_PORT,
       }),
     });
@@ -117,7 +118,7 @@ export class JellyfinHostStack extends cdk.Stack {
       this.autoStopSchedule = attachNightlyAutoStopSchedule(this, {
         prefix,
         instanceId: this.instance.instanceId,
-        scheduleExpression: props.autoStopScheduleExpression ?? 'cron(0 2 * * ? *)',
+        scheduleExpression: props.autoStopScheduleExpression ?? INFRA_DEFAULTS.AUTO_STOP_SCHEDULE_EXPRESSION,
       });
     }
 
