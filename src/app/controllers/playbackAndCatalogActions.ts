@@ -31,6 +31,7 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
   const { notify, patch, track } = createControllerHelpers(backend, store, telemetry);
   let lastPlaybackInfo: PlaybackInfoResult | null = null;
   const patchCatalog = (p: Record<string, unknown>): void => patch({ catalog: { ...selectCatalogFromStore(store), ...p } });
+  const recHistory = (item: { id: string; title: string }): void => { store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title }); };
 
   const openItemDetails = async (itemId: string) => {
     const item = await backend.catalog.getItemDetails(itemId);
@@ -75,7 +76,7 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
       const q = audioQueue.enqueue({ ...item }, { playNow: true });
       track('audio:play', { itemId: item.id });
       announcer.announce(`Audio: ${item.title}`);
-      store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
+      recHistory(item);
       notify(`Audio: ${item.title}`);
       return q;
     }
@@ -91,7 +92,7 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
 
     const state = playback.load(item, { playbackInfo: info, upNextItem });
     await backend.playback.reportProgress({ itemId: item.id, positionSec: state.positionSec, state: state.status, ...playbackSessionTokens(info) });
-    store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title });
+    recHistory(item);
     store.dispatch('ERROR/SET', null);
 
     track('playback:start', { itemId: item.id, playMethod: state.playMethod, maxBitrateKbps: state.hardwareConfig.maxBitrateKbps });

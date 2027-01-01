@@ -10,7 +10,7 @@ describe('errorView', () => {
     await runWithDocument(() => {
       renderErrorView({ app, view: 'error', route: { path: '/missing', params: {}, query: {}, matched: null }, state: { ...app.store.getState(), activeError: null }, viewHost });
       const fallback = created[0]?.['errorInfo'];
-      assert.equal(isRecord(fallback) ? fallback['code'] : undefined, 'ERR_NOT_FOUND');
+      assert.equal(isRecord(fallback) ? fallback['code'] : undefined, 'ERR-ROUTE-404');
 
       created.length = 0;
       const errState = { ...app.store.getState(), activeError: { code: 'ERR_NET', category: 'network', message: 'Offline', retryable: true } };

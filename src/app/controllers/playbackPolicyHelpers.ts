@@ -17,21 +17,17 @@ export const createControllerHelpers = (
   backend: Pick<ComposedBackendAdapter, 'id'>,
   store: ReactiveStore<ComposerState>,
   telemetry?: TelemetryPipeline | null,
-) => {
-  return {
-    notify: (message: string): void => { store.dispatch('NOTIFICATION/PUSH', { message }); },
-    patch: (data: Record<string, unknown>): void => { store.dispatch('STATE/PATCH', data); },
-    track: (event: string, data: Record<string, unknown> = {}): void => { telemetry?.track(event, { ...data, backendId: backend.id }); },
-  };
-};
+) => ({
+  notify: (message: string): void => { store.dispatch('NOTIFICATION/PUSH', { message }); },
+  patch: (data: Record<string, unknown>): void => { store.dispatch('STATE/PATCH', data); },
+  track: (event: string, data: Record<string, unknown> = {}): void => { telemetry?.track(event, { ...data, backendId: backend.id }); },
+});
 
 /** Extracts optional `sessionToken` and `playSessionId` fields from resolved playback info. */
-export const playbackSessionTokens = (info: PlaybackInfoResult | null | undefined): { sessionToken?: string; playSessionId?: string | null } => {
-  return {
-    ...(info?.sessionToken !== undefined ? { sessionToken: info.sessionToken } : {}),
-    ...(info?.playSessionId !== undefined ? { playSessionId: info.playSessionId } : {}),
-  };
-};
+export const playbackSessionTokens = (info: PlaybackInfoResult | null | undefined): { sessionToken?: string; playSessionId?: string | null } => ({
+  ...(info?.sessionToken !== undefined ? { sessionToken: info.sessionToken } : {}),
+  ...(info?.playSessionId !== undefined ? { playSessionId: info.playSessionId } : {}),
+});
 
 /** Result returned by `app.playNetworkUrl()` for VLC network streams and YouTube URLs. */
 export interface PlayNetworkUrlResult { resolved: ParsedNetworkStream; blocked: boolean; reason?: string; }
@@ -44,9 +40,8 @@ export interface NetworkPlaybackDeps {
 
 const MATURE_RATINGS = new Set(['TV-MA', 'R', 'NC-17', '18+']);
 
-export const isMatureRatingBlocked = (isKidsProfile: boolean | undefined, rating: unknown, maturityUnlocked: boolean | undefined): boolean => {
-  return Boolean(isKidsProfile) && MATURE_RATINGS.has(String(rating || '').toUpperCase()) && !maturityUnlocked;
-};
+export const isMatureRatingBlocked = (isKidsProfile: boolean | undefined, rating: unknown, maturityUnlocked: boolean | undefined): boolean =>
+  Boolean(isKidsProfile) && MATURE_RATINGS.has(String(rating || '').toUpperCase()) && !maturityUnlocked;
 
 export const startInitialAdPod = (
   playbackInfo: PlaybackInfoResult | null | undefined,

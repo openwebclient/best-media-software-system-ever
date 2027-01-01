@@ -177,4 +177,41 @@ describe('playerViewHelpers cold route, error, and phantom-state guards', () => 
       restore();
     }
   });
+
+  it('forwards Jellyfin subtitle URLs, fallback URLs, burn-in flag, and subtitleTracks on initial loadMedia', async () => {
+    const app = createMediaApp({
+      targetConfig: createTargetConfigFixture(),
+      backend: createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+      runtimeGlobal: { location: { protocol: 'https:', pathname: '/player/ep-201' } },
+    });
+    await app.boot();
+    const baseInfo = app.getLastPlaybackInfo();
+    assert.ok(baseInfo);
+    const testApp = {
+      ...app,
+      getLastPlaybackInfo: () => ({
+        ...baseInfo,
+        subtitlesUrl: 'https://jf.example/sub/en.vtt',
+        subtitleFallbackUrls: ['https://jf.example/sub/en.srt'],
+        subtitleRequiresServerBurnIn: true,
+        subtitleTrackDescriptors: [{ id: 'en', index: 2, language: 'en', deliveryUrl: 'https://jf.example/sub/en.vtt' }],
+      }),
+    };
+
+    const requests: Array<Record<string, unknown>> = [];
+    const created: Array<Record<string, unknown>> = [];
+    const viewHostUnknown: unknown = createViewHost([]);
+    assert.ok(isHtmlElement(viewHostUnknown));
+    const restore = mountDocument(requests, created);
+    try {
+      renderPlayerView(testApp, testApp.store.getState(), viewHostUnknown, { el: null, loadedStreamUrl: null });
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0]?.['subtitlesUrl'], 'https://jf.example/sub/en.vtt');
+      assert.deepEqual(requests[0]?.['subtitleFallbackUrls'], ['https://jf.example/sub/en.srt']);
+      assert.equal(requests[0]?.['subtitleRequiresServerBurnIn'], true);
+      assert.deepEqual(requests[0]?.['subtitleTracks'], [{ id: 'en', index: 2, language: 'en', deliveryUrl: 'https://jf.example/sub/en.vtt' }]);
+    } finally {
+      restore();
+    }
+  });
 });

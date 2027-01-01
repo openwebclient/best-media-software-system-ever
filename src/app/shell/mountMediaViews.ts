@@ -3,44 +3,34 @@ import {
   mountOpenClientShell,
 } from '@openwebclient/app-kit/app';
 import { isAppViewId, type AppViewId } from '@openwebclient/app-kit/routing';
+import { createAppOpsSignalsClient } from '@openwebclient/app-kit/shell/ops';
 import { getDefaultViewportReclaimer } from '@openwebclient/core';
 import { bindInputModalityDom, createSpatialDomNavigator } from '@openwebclient/platform';
-import type { SbcSearchView } from '@openwebclient/ui-catalog';
 import { bindGlossaryTooltips, createNotificationAutoDismiss } from '@openwebclient/ui-chrome';
 import { renderAppShellMarkup } from '@openwebclient/ui-chrome/shell';
 import { getComponentMemoryStats } from '@openwebclient/ui-kit';
 import * as tok from '@openwebclient/ui-tokens';
 import { SBC_EVENTS } from '@openwebclient/ui-tokens/events';
-import { SBC_TAGS } from '@openwebclient/ui-tokens/tags';
 import type { ViewRendererContext } from '../../components/index.ts';
-import { assertNavItemsCoveredByRoutes, buildNavItems } from '../navItems.ts';
-import {
-  areComposerComponentsLoadedForView,
-  ensureComposerComponentsForView,
-} from '../lazyComponentGroups.ts';
-import { APP_ROUTE_METADATA, getCachedViewRenderer, loadViewRenderer } from '../composerRoutes.ts';
-import { selectActiveProfile, selectStoreState } from '#selectors';
+import { buildNavItems } from '../navItems.ts';
+import { COMPOSER_ROUTES } from '../composerRoutes.ts';
+import { selectActiveProfile, selectPlaybackState, selectStoreState } from '#selectors';
 import type { ComposerApp, ComposerState, MountMediaViewsOptions, PlayerMountContext } from '#types';
-import { readOptString } from '#utils';
 import { bindViewEvents } from '../controllers/bindViewEvents.ts';
 import { bindMobileTouchGestures, lockPlaybackOrientation } from '../controllers/mobileTouchGestures.ts';
 import { bindContainerDisplayMatrix } from '../theme/displayMatrix.ts';
-import { createShellKeyHandler, pushNotification } from '../controllers/eventBinder.ts';
+import { pushNotification } from '../controllers/eventBinder.ts';
 import { mountDevToolsAndAutomation } from './mountDevToolsAndAutomation.ts';
-import { createComposerOpsSignals, ensureMediaShellStyles, mountMediaSurfaceChrome, queryComposerShellRefs, syncAudioMiniPlayerBar } from './mountShellHelpers.ts';
+import { ensureMediaShellStyles, mountMediaSurfaceChrome, queryComposerShellRefs, syncAudioMiniPlayerBar } from './mountShellHelpers.ts';
 import { teardownHostVideos, teardownPlayerContext } from './renderActiveView.ts';
 import {
   applyComposerDisplayTheme, buildComposerLayoutControl, COMPOSER_LAYOUT_MODES, handleNavUtilityAction,
-  isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, resolveComposerNavActivePath, syncShellDisplayLayout, syncThemeFavicon,
+  isPlayheadOnlyTick, readThemeMode, repositionHomeTourSlot, syncShellDisplayLayout, syncThemeFavicon,
 } from './shellChromeHelpers.ts';
 
 export type { MountMediaViewsOptions } from '#types';
 
 const APP_ID = 'best-media-software-system-ever';
-
-const wrapView = (view: string, fn: (ctx: ViewRendererContext) => void) => ({
-  mount: (host: HTMLElement, ctx: ViewRendererContext) => { if (view !== 'player') host.innerHTML = ''; fn(ctx); },
-});
 
 /** Mounts the zero-framework OpenClient Media shell, Display Matrix, shared Lab/Inspector chrome, and route render loop. */
 export const mountMediaViews = (
@@ -59,7 +49,6 @@ export const mountMediaViews = (
   });
 
   const { docEl, shellEl, navEl, mainEl, viewHost, layoutInspectorEl, tourSlot, tourEl, notifsEl, audioBar, diagEl, personaEl, overlayEl } = queryComposerShellRefs(rootContainer);
-  shellEl.style?.setProperty?.('--sbc-safe-area-inset', `${pres.safeAreaInsetPx}px`);
 
   const strictFlag = app.featureFlags.getAll()['displayMatrix.strictBinding'];
   const displayMatrix = bindContainerDisplayMatrix(shellEl, app.deviceContext, (l) => syncShellDisplayLayout(shellEl, navEl, l), {
@@ -70,8 +59,6 @@ export const mountMediaViews = (
   layoutInspectorEl?.attachController?.(displayMatrix.rawController, shellEl);
   applyComposerDisplayTheme(docEl, readThemeMode(docEl));
   const navItems = buildNavItems(app.backend.capabilities, app.i18n);
-  assertNavItemsCoveredByRoutes(navItems, APP_ROUTE_METADATA);
-  if (navEl) navEl.items = navItems;
 
   const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };
   const spatialNav = createSpatialDomNavigator({ rootContainer, eventBus: app.eventBus });
@@ -81,9 +68,8 @@ export const mountMediaViews = (
   const setLayout = (fn: () => void): void => { fn(); rerender(); };
 
   const getMem = () => ({ ...getComponentMemoryStats(), ...getDefaultViewportReclaimer().getStats() });
-  const opsSignals = createComposerOpsSignals(APP_ID, app, rootContainer);
+  const { opsSignals } = createAppOpsSignalsClient({ app: APP_ID, targetId: app.deviceContext.targetId });
   const getUtility = () => ({ themeMode: readThemeMode(docEl), inspectorOpen: Boolean(layoutInspectorEl?.open), devToolsOpen: devTools.isOpen() });
-  const profileName = (s: ComposerState): string => String(selectActiveProfile(s)?.['name'] || 'Guest');
   const syncUtilityState = (): void => { if (navEl) navEl.utilityState = { enabled: true, ...getUtility() }; };
 
   const devTools = mountDevToolsAndAutomation(app, rootContainer, {
@@ -114,13 +100,10 @@ export const mountMediaViews = (
     shellEl,
     navEl,
     navItems,
-    routes: APP_ROUTE_METADATA,
-    viewRegistry: {
-      getCached: (view) => { const fn = getCachedViewRenderer(view); return fn ? wrapView(view, fn) : null; },
-      load: async (view) => wrapView(view, await loadViewRenderer(view)),
-    },
-    ensureComponentsForView: ensureComposerComponentsForView,
-    areComponentsLoadedForView: areComposerComponentsLoadedForView,
+    routes: COMPOSER_ROUTES,
+    opsSignals,
+    getMountedCount: () => getMem().mountedCount,
+    getReclaimedCount: () => getMem().reclaimedCount,
     onLeaveView: (previousView) => {
       if (previousView === 'player' && playerContext.el) teardownPlayerContext(playerContext, app);
       teardownHostVideos(viewHost);
@@ -128,11 +111,11 @@ export const mountMediaViews = (
     },
     onUtilityState: () => ({
       ...getUtility(),
-      profileName: profileName(selectStoreState(app.store)),
+      profileName: String(selectActiveProfile(selectStoreState(app.store))?.['name'] || 'Guest'),
     }),
   });
 
-  let lastSectionPath = '/', lastRenderedState: ComposerState | null = null, lastRoutePath = '', lastRecordedRoute = '';
+  let lastRenderedState: ComposerState | null = null, lastRoutePath = '';
   const renderView = (fromTick = false): void => {
     const route = app.router.getCurrent(), state = selectStoreState(app.store);
     const rawView = route.matched?.view || 'home';
@@ -142,19 +125,8 @@ export const mountMediaViews = (
       lastRenderedState = state; if (devTools.isOpen()) devTools.sync(); return;
     }
 
-    lastRenderedState = state; lastRoutePath = route.path;
+    lastRenderedState = state;
     if (docEl) { docEl.dir = state.settings?.textDirection || 'ltr'; docEl.lang = state.settings?.appLanguage || 'en-US'; }
-
-    const navCtx = navEl ? resolveComposerNavActivePath(route, app, lastSectionPath) : null;
-    if (navEl && navCtx) {
-      syncShellDisplayLayout(shellEl, navEl, displayMatrix.getCurrent());
-      lastSectionPath = navCtx.nextSectionPath;
-      navEl.activePath = navCtx.activePath;
-
-      const label = profileName(state);
-      navEl.profile = { label, initials: label.slice(0, 2).toUpperCase(), path: '/profiles' };
-      syncUtilityState();
-    }
 
     if (notifsEl) notifsEl.notifications = state.notifications;
     notificationAutoDismiss.sync(state.notifications);
@@ -165,20 +137,19 @@ export const mountMediaViews = (
     const routeRender = appShell.renderRoute({
       view,
       route: route.path,
+      isLivePlayback: selectPlaybackState(app.playback).isLive,
       ctx: { app, view, route, state, viewHost, ...(view === 'player' ? { playerContext } : {}) },
     });
     void routeRender.then(() => {
-      if (navEl && navCtx) navEl.activePath = navCtx.activePath;
-      if (view === 'player' ? prevView !== 'player' && (app.deviceContext.supportsTouch || app.deviceContext.targetId === 'mobile-web') : lastRecordedRoute.startsWith('/player/')) {
+      if (view === 'player' ? prevView !== 'player' && (app.deviceContext.supportsTouch || app.deviceContext.targetId === 'mobile-web') : prevView === 'player') {
         void lockPlaybackOrientation(view === 'player' ? 'landscape' : 'unlock');
       }
       repositionHomeTourSlot(view, viewHost, tourSlot);
       if (mediaGlossaryDict && prevView !== view) bindGlossaryTooltips(viewHost, mediaGlossaryDict, { autoAnnotate: true });
     });
 
-    if (route.path !== lastRecordedRoute) {
-      lastRecordedRoute = route.path; opsSignals.recordRouteView(route.path);
-      const mem = getMem(); opsSignals.recordMemorySnapshot({ mountedComponents: mem.mountedCount, reclaimedRegions: mem.reclaimedCount });
+    if (route.path !== lastRoutePath) {
+      lastRoutePath = route.path;
       const rs = doc?.querySelector?.('#rs');
       if (rs) rs.textContent = route.path;
     }
@@ -190,21 +161,23 @@ export const mountMediaViews = (
     rootContainer,
     router: app.router,
     windowTarget: windowRef && typeof (windowRef as EventTarget).dispatchEvent === 'function' ? windowRef as EventTarget : null,
+    keyHandlerDeps: {
+      getInputManager: () => app.inputManager, spatialNav, router: app.router, devTools,
+      getLayoutInspectorEl: () => layoutInspectorEl, getNavEl: () => navEl,
+      getSearchViewEl: () => viewHost.querySelector?.('sbc-search-view') ?? null,
+    },
     onPageHide: () => teardownPlayerContext(playerContext, app),
     renderView: rerender,
   });
 
-  const listeners: ReadonlyArray<readonly [Pick<EventTarget, 'addEventListener' | 'removeEventListener'> | null, string, EventListener]> = [
-    [windowRef, 'keydown', createShellKeyHandler({ app, navEl, devTools, spatialNav, layoutInspectorEl, onSearchShortcut: () => queueMicrotask(() => viewHost.querySelector?.<SbcSearchView>(SBC_TAGS.SEARCH_VIEW)?.focusInput?.()) })],
-    [windowRef, 'pageshow', () => { app.router.resolveCurrent(); }],
-    [rootContainer, SBC_EVENTS.NAV_UTILITY, (ev) => handleNavUtilityAction(readOptString(Reflect.get(ev, 'detail'), 'action'), { docEl, layoutInspectorEl, devTools, tourEl, renderView })],
-    [rootContainer, SBC_EVENTS.LAYOUT_INSPECTOR_CHANGE, () => { syncShellDisplayLayout(shellEl, navEl, displayMatrix.refresh()); tourEl?.completeStep?.('inspector'); syncUtilityState(); devTools.sync(); }],
-    [rootContainer, 'sbc-layout-inspector-toggle', syncUtilityState],
-    [rootContainer, 'jellyfin-connect-complete', () => { void onConnectJellyfin?.(); }],
-    [rootContainer, 'jellyfin-connect-disconnect', () => { void onDisconnectJellyfin?.(); }],
-  ];
-  const bindListeners = (add: boolean): void => { for (const [el, ev, fn] of listeners) el?.[add ? 'addEventListener' : 'removeEventListener']?.(ev, fn); };
-  bindListeners(true);
+  const onPageShow = () => { app.router.resolveCurrent(); };
+  windowRef?.addEventListener?.('pageshow', onPageShow);
+  shellBinder.binder.on<{ action?: string }>(SBC_EVENTS.NAV_UTILITY, (d) => handleNavUtilityAction(d?.action, { docEl, layoutInspectorEl, devTools, tourEl, renderView }));
+  shellBinder.binder.on(SBC_EVENTS.LAYOUT_INSPECTOR_CHANGE, () => { syncShellDisplayLayout(shellEl, navEl, displayMatrix.refresh()); tourEl?.completeStep?.('inspector'); syncUtilityState(); devTools.sync(); });
+  shellBinder.binder.on('sbc-layout-inspector-toggle', syncUtilityState);
+
+  shellBinder.binder.on('jellyfin-connect-complete', () => { void onConnectJellyfin?.(); });
+  shellBinder.binder.on('jellyfin-connect-disconnect', () => { void onDisconnectJellyfin?.(); });
 
   const unbindTouchGestures = bindMobileTouchGestures(
     shellEl,
@@ -219,7 +192,7 @@ export const mountMediaViews = (
 
   return () => {
     notificationAutoDismiss.destroy();
-    bindListeners(false);
+    windowRef?.removeEventListener?.('pageshow', onPageShow);
     shellBinder.unbind();
     appShell.unmount();
     teardownPlayerContext(playerContext, app);

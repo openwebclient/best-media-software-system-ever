@@ -31,7 +31,7 @@ export const createMediaActionsController = (deps: MediaActionsControllerDeps) =
       await backend.userData.toggleWatchlist(item.id, !saved);
       const updated = await backend.userData.getWatchlist();
 
-      store.dispatch('STATE/PATCH', { watchlist: updated });
+      patch({ watchlist: updated });
       track(saved ? 'watchlist:remove' : 'watchlist:add', { itemId: item.id });
       notify(`${saved ? 'Removed from' : 'Added to'} watchlist.`);
       return updated;
@@ -52,7 +52,7 @@ export const createMediaActionsController = (deps: MediaActionsControllerDeps) =
     },
     async triggerLibraryScan() {
       const res = await backend.admin.triggerLibraryRefresh();
-      store.dispatch('STATE/PATCH', { adminInfo: await backend.admin.getServerInfo() });
+      patch({ adminInfo: await backend.admin.getServerInfo() });
       track('admin:library_scan');
       notify('Library scan started.');
       return res;

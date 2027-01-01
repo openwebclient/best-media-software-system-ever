@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { createAppOpsSignalsClient } from '@openwebclient/app-kit/shell/ops';
 import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createMediaApp } from '#app/createMediaApp';
 import { createTargetConfigFixture, isRecord } from '#test-fixtures';
-import { createComposerOpsSignals, queryComposerShellRefs } from '../mountShellHelpers.ts';
+import { queryComposerShellRefs } from '../mountShellHelpers.ts';
 
 function isHtmlElement(v: unknown): v is HTMLElement {
   return isRecord(v) && typeof v['tagName'] === 'string';
@@ -26,7 +27,10 @@ describe('mountShellHelpers unit tests', () => {
     assert.equal(refs.viewHost, root);
     assert.equal(refs.navEl, null);
 
-    const ops = createComposerOpsSignals('best-media-software-system-ever', app, root);
+    const { opsSignals: ops } = createAppOpsSignalsClient({
+      app: 'best-media-software-system-ever',
+      targetId: app.deviceContext.targetId,
+    });
     assert.equal(typeof ops.getSnapshot, 'function');
     ops.destroy();
   });

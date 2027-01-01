@@ -199,4 +199,53 @@ describe('bindViewEvents', () => {
     unbind();
   });
 
+  it('wires set-subtitle deliveryUrl loading, PGS burn-in renegotiation, and set-audio renegotiation', async () => {
+    const loadCalls: Array<Record<string, unknown>> = [];
+    const renegotiateCalls: Array<Record<string, unknown>> = [];
+    const baseRoot = createMockEventTarget();
+    const root = {
+      ...baseRoot,
+      querySelector: (sel: string) => (sel === 'sbc-video-player' ? { loadMedia: async (opts: Record<string, unknown>) => { loadCalls.push(opts); } } : null),
+    };
+    const heroId = requireHeroId(selectCatalogState(selectStoreState(app.store)).hero);
+    const pbInfo = {
+      itemId: heroId, mediaSourceId: 'ms-1', streamUrl: 'https://jf.example/stream.mp4', format: 'direct', playMethod: 'DirectPlay',
+      audioTracks: ['en', 'ja'], subtitleTracks: ['off', 'en', 'pgs'], skipSegments: [], trickplayCues: [], adBreaks: [],
+      subtitleTrackDescriptors: [
+        { id: 'en', index: 2, language: 'en', deliveryUrl: 'https://jf.example/sub/en.vtt', fallbackUrls: ['https://jf.example/sub/en.srt'] },
+        { id: 'pgs', index: 3, language: 'en', codec: 'pgssub', requiresServerBurnIn: true },
+      ],
+    };
+    const testApp: ComposerApp = {
+      ...app,
+      getLastPlaybackInfo: () => pbInfo,
+      backend: {
+        ...app.backend,
+        playback: {
+          ...app.backend.playback,
+          resolvePlaybackInfo: async (_id, opts) => {
+            renegotiateCalls.push(opts ?? {});
+            return { ...pbInfo, streamUrl: 'https://jf.example/transcode.m3u8', format: 'hls', subtitleRequiresServerBurnIn: opts?.subtitleStreamIndex === 3 };
+          },
+        },
+      },
+    };
+    const unbind = bindViewEvents(testApp, root, () => {});
+    testApp.playback.load({ id: heroId, title: 'Hero' }, { playbackInfo: pbInfo });
+
+    await baseRoot.dispatch.call(root, 'sbc-player-action', { command: 'set-subtitle', subtitleTrack: 'en' });
+    assert.equal(app.playback.getState().subtitleTrack, 'en');
+    assert.equal(loadCalls[0]?.['subtitlesUrl'], 'https://jf.example/sub/en.vtt');
+    assert.deepEqual(loadCalls[0]?.['subtitleFallbackUrls'], ['https://jf.example/sub/en.srt']);
+
+    await baseRoot.dispatch.call(root, 'sbc-player-action', { command: 'set-subtitle', subtitleTrack: 'pgs' });
+    assert.equal(renegotiateCalls[0]?.['subtitleStreamIndex'], 3);
+    assert.equal(loadCalls[1]?.['streamUrl'], 'https://jf.example/transcode.m3u8');
+
+    await baseRoot.dispatch.call(root, 'sbc-player-action', { command: 'set-audio', audioTrack: 'ja' });
+    assert.equal(app.playback.getState().audioTrack, 'ja');
+    assert.equal(renegotiateCalls[1]?.['audioStreamIndex'], 1);
+    unbind();
+  });
+
 });

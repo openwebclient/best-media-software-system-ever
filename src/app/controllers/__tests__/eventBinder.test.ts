@@ -42,6 +42,7 @@ describe('eventBinder unit tests', () => {
     const slashEv = new Event('keydown');
     Object.defineProperty(slashEv, 'key', { value: '/' });
     handler(slashEv);
+    await Promise.resolve();
     assert.equal(app.router.getCurrent().path, '/search');
     assert.equal(searchFocused, 1);
 

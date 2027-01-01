@@ -49,7 +49,7 @@ describe('renderActiveView', () => {
       assert.equal(mounted, true);
       assert.equal(created[0]?.['tagName'], 'SBC-ERROR-SCREEN');
       const errInfo = created[0]?.['errorInfo'];
-      assert.equal(isRecord(errInfo) ? errInfo['code'] : undefined, 'ERR_NOT_FOUND');
+      assert.equal(isRecord(errInfo) ? errInfo['code'] : undefined, 'ERR-ROUTE-404');
     } finally {
       Reflect.set(globalThis, 'document', prevDoc);
     }
@@ -73,7 +73,7 @@ describe('renderActiveView', () => {
     assert.ok(isHtmlElement(viewHost));
 
     const prevDoc = globalThis.document;
-    Reflect.set(globalThis, 'document', { createElement: () => searchEl });
+    Reflect.set(globalThis, 'document', { createElement: (tag: string) => (tag === 'sbc-search-view' ? searchEl : { tagName: tag.toUpperCase() }) });
     try {
       const route = { path: '/search', params: {}, query: {}, matched: { path: '/search', view: 'search' } };
       const playerContext: PlayerMountContext = { el: null, loadedStreamUrl: null };

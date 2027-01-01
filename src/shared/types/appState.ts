@@ -68,7 +68,10 @@ export interface ComposedBackendAdapter {
     getWatchlist(): Promise<MediaItem[]>; toggleWatchlist(itemId: string, add?: boolean): Promise<unknown>; clearWatchHistory(): Promise<unknown>;
   };
   playback: {
-    resolvePlaybackInfo(itemId: string, opts?: { lowMemoryMode?: boolean }): Promise<PlaybackInfoResult>;
+    resolvePlaybackInfo(
+      itemId: string,
+      opts?: { lowMemoryMode?: boolean; subtitleStreamIndex?: number; audioStreamIndex?: number; startTimeSec?: number },
+    ): Promise<PlaybackInfoResult>;
     reportProgress(args: { itemId: string; positionSec: number; state?: string; sessionToken?: string; playSessionId?: string | null }): Promise<unknown>;
     stopPlayback?(args: { itemId: string; positionSec: number; sessionToken?: string; playSessionId?: string | null }): Promise<unknown>;
   };

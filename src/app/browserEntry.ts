@@ -1,6 +1,5 @@
 import { createSpaBootPipeline, preloadInitialRoute, resolveTargetDocument } from '@build-once-spa/app-boot';
 import { resolveStaticAssetUrl } from '@build-once-spa/runtime-base-path';
-import { createMediaBootPreset } from '@openwebclient/app-kit/app';
 import { runA11yAudit } from '@openwebclient/core';
 import { resolveNotificationAutoDismissMs } from '@openwebclient/ui-chrome/chrome';
 import { applyDeviceTargetPresentation, applyTheme, DEFAULT_THEME_ID } from '@openwebclient/ui-tokens/theme';
@@ -9,9 +8,8 @@ import {
   showBootError, verifyLiveBootReachability, withTarget, type RuntimeMode,
 } from './bootstrap/bootReachability.ts';
 import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootstrap/runtimeConfig.ts';
-import { APP_ROUTE_METADATA, composerViewRegistry, loadViewRenderer } from './composerRoutes.ts';
+import { APP_ROUTE_METADATA, COMPOSER_ROUTES } from './composerRoutes.ts';
 import { createComposerApp } from './createComposerApp.ts';
-import { ensureComposerComponentsForView } from './lazyComponentGroups.ts';
 import { mountMediaViews } from './shell/mountMediaViews.ts';
 import { jellyfinConnectionStore } from '../shared/state/jellyfinConnectionStore.ts';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
@@ -47,11 +45,6 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
     if (!reachability.ok) { showBootError(root, reachability, serverOverride, startWithMode); return; }
   }
 
-  const preset = createMediaBootPreset({
-    appName: 'bmsse', routes: APP_ROUTE_METADATA, navItems: [], viewRegistry: composerViewRegistry,
-    ensureComponentsForView: ensureComposerComponentsForView, getShellElements: () => ({ viewHostEl: root }),
-  });
-
   const pipeline = createSpaBootPipeline({
     onPhase: (entry) => { activeApp?.eventBus.emit('app:boot-stage', entry); },
     env: async ({ track }) => {
@@ -67,7 +60,6 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
       if (navigateTo) app.router.navigate(navigateTo);
       return { app };
     },
-    prepare: ({ onDispose }) => preset.prepare?.({ env: undefined, onDispose }),
     mount: ({ env, onDispose }) => {
       const switchBackend = (nextMode: string) => { void startWithMode(isRuntimeMode(nextMode) ? nextMode : RUNTIME_MODE.JELLYFIN, null, 'backend'); };
       if (!root) return;
@@ -80,10 +72,10 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
     },
     preloadRoute: async ({ env }) => {
       await preloadInitialRoute({
-        routes: APP_ROUTE_METADATA,
+        routes: COMPOSER_ROUTES,
         router: { resolveCurrent: () => { const { path, matched } = env.app.router.getCurrent(); return { path, matched: matched?.view ? { view: matched.view } : null }; } },
-        resolveFallback: () => APP_ROUTE_METADATA[0],
-        preload: async (r) => { await loadViewRenderer(r.view); }, onPreload: async (r) => { await ensureComposerComponentsForView(r.view); },
+        resolveFallback: () => COMPOSER_ROUTES[0],
+        preload: async (r) => { await r.loadView(); }, onPreload: async (r) => { await r.ensureComponents?.(); },
       });
     },
     start: ({ env }) => {

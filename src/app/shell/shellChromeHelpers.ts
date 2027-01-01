@@ -1,4 +1,3 @@
-import type { RouteState } from '@build-once-spa/client-router';
 import {
   SHELL_LAYOUT_MODE_OPTIONS,
   handleShellNavUtilityAction,
@@ -8,8 +7,7 @@ import {
 import type { SbcSideNav } from '@openwebclient/ui-kit';
 import { SBC_TAGS } from '@openwebclient/ui-tokens/tags';
 import * as uiTokens from '@openwebclient/ui-tokens';
-import { selectPlaybackState, selectSelectedItemFromStore } from '#selectors';
-import type { ComposerApp, ComposerState, DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from '#types';
+import type { ComposerState, DisplayLayoutMode, DisplayMatrixController, ResolvedDisplayLayout } from '#types';
 
 /** Updates the document's radiant sun-crest SVG `<link rel="icon">` stop colors to match the active theme. */
 export const syncThemeFavicon = (
@@ -80,32 +78,7 @@ export const handleNavUtilityAction = (
   });
 };
 
-const PRIMARY_NAV_SECTIONS = new Set(['/', '/browse', '/libraries', '/live-tv', '/comics', '/watchlist', '/open-media', '/search', '/settings']);
 const SHELL_SLICE_KEYS = ['catalog', 'liveTv', 'watchlist', 'watchHistory', 'settings', 'notifications', 'profiles', 'session', 'activeError', 'libraries', 'adminInfo'] as const;
-
-/** Resolves the highlighted top-level nav path, preserving Live TV & Library context during playback/details. */
-export const resolveComposerNavActivePath = (
-  route: RouteState,
-  app: Pick<ComposerApp, 'backend' | 'playback' | 'store'>,
-  lastSectionPath: string,
-): { activePath: string; nextSectionPath: string } => {
-  const path = route.path || '/', nextSectionPath = PRIMARY_NAV_SECTIONS.has(path) ? path : lastSectionPath, caps = app.backend.capabilities;
-  if (path.startsWith('/library/')) return { activePath: caps.multiLibrary ? '/libraries' : '/browse', nextSectionPath: '/libraries' };
-
-  const isWatch = path.startsWith('/player/') || path.startsWith('/watch/');
-  if (isWatch || path.startsWith('/details/')) {
-    const sel = isWatch ? null : selectSelectedItemFromStore(app.store);
-    const isLive = isWatch
-      ? (selectPlaybackState(app.playback).isLive || String(route.params['id'] || '').startsWith('ch-'))
-      : (Boolean(sel?.['isLive']) || String(sel?.['kind'] ?? '').toUpperCase() === 'LIVE');
-    const activePath = (isLive || nextSectionPath === '/live-tv')
-      ? (caps.liveTvEpg ? '/live-tv' : '/browse')
-      : (nextSectionPath === '/libraries' && caps.multiLibrary) ? '/libraries'
-        : (isWatch && (nextSectionPath === '/watchlist' || nextSectionPath === '/open-media')) ? nextSectionPath : '/browse';
-    return { activePath, nextSectionPath };
-  }
-  return { activePath: path, nextSectionPath };
-};
 
 /** Returns true when a reactive store update modified only `playhead` without changing any shell-visible slice. */
 export const isPlayheadOnlyTick = (prev: ComposerState | null, next: ComposerState): boolean => {
