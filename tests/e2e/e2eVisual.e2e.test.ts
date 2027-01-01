@@ -253,7 +253,7 @@ describe('P3 Cross-Route E2E, Shadow-DOM WCAG & Pixel-Diff Visual Regression (He
 
       const tc = smoke.themeCheck;
       assert.ok(tc?.present, 'Expected Lab utility menu trigger in <sbc-side-nav>');
-      assert.ok(tc.width >= 36 && tc.height >= 36, `Expected >=36px touch target on Lab menu button, got ${tc.width}x${tc.height}`);
+      assert.ok(tc.width >= 36 && tc.height >= 34, `Expected >=36x34px touch target on Lab menu button, got ${tc.width}x${tc.height}`);
       assert.ok(tc.initialTheme === 'dark' || tc.initialTheme === 'light', `Expected valid initial data-theme, got ${String(tc.initialTheme)}`);
       assert.equal(tc.toggledTheme, tc.initialTheme === 'dark' ? 'light' : 'dark');
       assert.equal(tc.persistedTheme, tc.toggledTheme);

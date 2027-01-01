@@ -17,13 +17,17 @@ export const renderSettingsView = ({ app, state, viewHost }: ViewRendererContext
   btn.setAttribute?.('data-connection-step', step);
 
   btn.addEventListener?.('click', () => {
-    if (viewHost.querySelector?.('openclient-jellyfin-connect')) return;
-    void import('../../components/openclientJellyfinConnect.ts').then((m) => {
-      const el = document.createElement(m.registerJellyfinConnectElement());
-      el.setAttribute('modal', '');
-      viewHost.appendChild(el);
-    });
+    viewHost.dispatchEvent?.(new CustomEvent('open-jellyfin-step-flow', { bubbles: true }));
   });
+
+  if (s.connected) {
+    const disc = mountEl(viewHost, 'button', { className: 'jf-p', textContent: 'Disconnect' });
+    disc.setAttribute?.('data-action', 'disconnect-jellyfin');
+    disc.addEventListener?.('click', () => {
+      jellyfinConnectionStore.disconnect();
+      viewHost.dispatchEvent?.(new CustomEvent('jellyfin-connect-disconnect', { bubbles: true }));
+    });
+  }
 
   mountEl(viewHost, 'sbc-settings-router', {
     settings: state.settings,
