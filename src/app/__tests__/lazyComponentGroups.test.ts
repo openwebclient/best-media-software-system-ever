@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { VIEW_COMPONENT_GROUPS, isAppViewId, type ComponentGroupId } from '@openwebclient/app-kit/routing';
+import { isAppViewId, type ComponentGroupId } from '@openwebclient/app-kit/routing';
 import {
   areComposerComponentsLoadedForView,
   ensureAudioMiniPlayerRegistered,
@@ -28,17 +28,18 @@ describe('lazyComponentGroups', () => {
       const tags = await registerComponentGroup(group, createMockRegistry());
       assert.ok(tags.length > 0, `Expected component loader for group "${group}" to register tags`);
     }
+    const groupsFor = (view: string) => APP_ROUTE_METADATA.find((s) => s.view === view)?.componentGroups;
     const uniqueViews = new Set(APP_ROUTE_METADATA.map((entry) => entry.view));
     for (const view of uniqueViews) {
-      const groups = isAppViewId(view) ? VIEW_COMPONENT_GROUPS[view] : undefined;
+      const groups = isAppViewId(view) ? groupsFor(view) : undefined;
       assert.ok(groups && groups.includes('shell'), `Expected shell group for ${view}`);
       for (const group of groups) {
         assert.ok(ALL_COMPONENT_GROUPS.includes(group), `Missing loader for ${group}`);
       }
     }
-    assert.deepEqual(VIEW_COMPONENT_GROUPS['calendar'], ['shell', 'discovery']);
-    assert.deepEqual(VIEW_COMPONENT_GROUPS['community'], ['shell', 'discovery']);
-    assert.deepEqual(VIEW_COMPONENT_GROUPS['onboarding'], ['shell', 'account']);
+    assert.deepEqual(groupsFor('calendar'), ['shell', 'discovery']);
+    assert.deepEqual(groupsFor('community'), ['shell', 'discovery']);
+    assert.deepEqual(groupsFor('onboarding'), ['shell', 'account']);
   });
 
   it('registers route-scoped Custom Elements lazily and reports loaded status accurately', async () => {

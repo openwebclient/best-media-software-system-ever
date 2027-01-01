@@ -80,9 +80,14 @@ export const composerViewRegistry: TieredViewRegistry<ViewRendererContext> = cre
 });
 
 /** Compiled route table with bound lazy view loaders for 1-hop `matched.loadView()` resolution. */
+const eagerOr = (v: ComposerViewId) => (eagerOverrides[v] ? { mount: (_h: HTMLElement, ctx: ViewRendererContext) => { eagerOverrides[v]?.(ctx); } } : null);
 export const COMPOSER_ROUTES: ReadonlyArray<BoundRoute<ViewRendererContext, ComposerViewId>> = bindRouteLoaders(
   compileRoutes(COMPOSER_ROUTE_SLICES),
-  composerViewRegistry,
+  {
+    ...composerViewRegistry,
+    getCached: (v) => eagerOr(v) ?? composerViewRegistry.getCached(v),
+    load: async (v) => eagerOr(v) ?? composerViewRegistry.load(v),
+  },
 );
 
 /** Backwards-compatible metadata view of `COMPOSER_ROUTES`. */

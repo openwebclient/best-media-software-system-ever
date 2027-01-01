@@ -113,6 +113,7 @@ function createMockMountHost() {
     removeEventListener(type: string, fn: EventListenerOrEventListenerObject | null) {
       if (fn) winListeners.get(type)?.delete(fn);
     },
+    dispatchEvent() { return true; },
     dispatch(type: string, event: Record<string, unknown> = {}) {
       const synthetic = new Event(type);
       for (const [key, value] of Object.entries(event)) Reflect.set(synthetic, key, value);

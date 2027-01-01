@@ -1,4 +1,3 @@
-import { createOpsSignalsClient } from '@openwebclient/core';
 import { STORAGE_KEYS } from '@openwebclient/primitives/storage-keys';
 import {
   registerGlossaryDictionary,
@@ -104,16 +103,6 @@ export const queryComposerShellRefs = (rootContainer: HTMLElement): ComposerShel
     tourEl: b<SbcGuidedTour>('guided-tour'), personaEl: b<SbcPersonaLens>('persona-lens'),
     overlayEl: b<SbcDevToolsOverlay>('devtools'),
   };
-};
-
-/** Creates the composer Ops Signals client bound to HTTPS `<meta name="ops-signals-url">` when enabled. */
-export const createComposerOpsSignals = (appId: string, app: Pick<ComposerApp, 'deviceContext'>, rootContainer: HTMLElement) => {
-  const sig = rootContainer.ownerDocument?.querySelector?.('meta[name="ops-signals-url"]')?.getAttribute('content')?.trim();
-  const isHttps = typeof window < 'u' && window.location?.protocol === 'https:';
-  return createOpsSignalsClient({
-    app: appId, targetId: app.deviceContext.targetId, endpointUrl: isHttps && sig ? sig : null,
-    batchSize: 5, flushIntervalMs: 8000, attachBrowserListeners: isHttps,
-  });
 };
 
 /** Synchronizes `<sbc-audio-mini-player>` state and lazy-loads its component group once a track is active. */
