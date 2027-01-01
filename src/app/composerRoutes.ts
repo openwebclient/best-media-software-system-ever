@@ -13,6 +13,7 @@ import {
   type TieredViewRegistry,
 } from '@openwebclient/app-kit/routing';
 import type { ViewRendererContext } from '../components/index.ts';
+import { areComposerComponentsLoadedForView, ensureComposerComponentsForView } from './lazyComponentGroups.ts';
 
 export { APP_VIEW_ID, type AppRouteMeta, type AppViewId, type BoundRoute, type CompiledRoute };
 
@@ -80,13 +81,28 @@ export const composerViewRegistry: TieredViewRegistry<ViewRendererContext> = cre
 });
 
 /** Compiled route table with bound lazy view loaders for 1-hop `matched.loadView()` resolution. */
+type ViewEntry = { mount(host: HTMLElement, ctx: ViewRendererContext): void | Promise<void> };
+const wrapEntry = (v: ComposerViewId, entry: ViewEntry): ViewEntry =>
+  v === 'player'
+    ? entry
+    : {
+        mount: (host, ctx) => {
+          host.innerHTML = '';
+          return entry.mount(host, ctx);
+        },
+      };
+const resolveEntry = (v: ComposerViewId, entry: ViewEntry | null): ViewEntry | null => (entry ? wrapEntry(v, entry) : null);
 const eagerOr = (v: ComposerViewId) => (eagerOverrides[v] ? { mount: (_h: HTMLElement, ctx: ViewRendererContext) => { eagerOverrides[v]?.(ctx); } } : null);
 export const COMPOSER_ROUTES: ReadonlyArray<BoundRoute<ViewRendererContext, ComposerViewId>> = bindRouteLoaders(
   compileRoutes(COMPOSER_ROUTE_SLICES),
   {
     ...composerViewRegistry,
-    getCached: (v) => eagerOr(v) ?? composerViewRegistry.getCached(v),
-    load: async (v) => eagerOr(v) ?? composerViewRegistry.load(v),
+    getCached: (v) => resolveEntry(v, eagerOr(v) ?? composerViewRegistry.getCached(v)),
+    load: async (v) => wrapEntry(v, eagerOr(v) ?? (await composerViewRegistry.load(v))),
+  },
+  {
+    ensureComponentsForView: ensureComposerComponentsForView,
+    areComponentsLoadedForView: areComposerComponentsLoadedForView,
   },
 );
 
