@@ -1,7 +1,7 @@
 import type { ReactiveStore } from '@openwebclient/core/types';
 import type { createCastController } from '@openwebclient/media-core';
 import type { createSyncPlayController } from '@openwebclient/media-syncplay/syncPlayController';
-import type { ComposedBackendAdapter, ComposerState } from '#types';
+import { STORE_ACTIONS, type ComposedBackendAdapter, type ComposerState } from '#types';
 
 /** Dependencies required to hydrate initial catalog, Live TV, and session slices from a backend. */
 export interface HydrateFromBackendOptions {
@@ -23,7 +23,7 @@ export const hydrateFromBackend = async ({ backend, store, syncPlay, cast }: Hyd
   if (c.remoteCast) await cast.discoverSessions().catch(() => []);
 
   const sess = backend.auth.getSession();
-  store.dispatch('STATE/PATCH', {
+  store.dispatch(STORE_ACTIONS.STATE_PATCH, {
     session: sess, libraries, watchlist, adminInfo, liveTv: { channels, programs, timers },
     catalog: {
       hero: home.hero, continueWatching: home.continueWatching || [], nextUp: home.nextUp || [],

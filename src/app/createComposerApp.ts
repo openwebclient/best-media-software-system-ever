@@ -13,7 +13,13 @@ import { APP_ROUTE_METADATA, assertRoutesCoveredByRegistry } from './composerRou
 import { createMediaActionsController } from './controllers/mediaActionsController.ts';
 import { initDeviceInfo, initRuntimeBasePath, initStoreAndPlugins } from './initApp/index.ts';
 import { ensureComposerComponentsForView, registerComponentGroup } from './lazyComponentGroups.ts';
-import type { ComposedBackendAdapter, ComposerApp, TargetConfig } from '#types';
+import {
+  APP_EVENTS,
+  BACKEND_FLAVOR,
+  type ComposedBackendAdapter,
+  type ComposerApp,
+  type TargetConfig,
+} from '#types';
 
 /** Composition root options for target profile, routes, injected backend, runtime globals, and telemetry sinks. */
 export interface CreateMediaAppOptions {
@@ -31,7 +37,7 @@ export interface CreateMediaAppOptions {
 export const createComposerApp = ({
   targetConfig,
   routes = APP_ROUTE_METADATA,
-  backend = createInMemoryBackendAdapter({ flavor: 'jellyfin' }),
+  backend = createInMemoryBackendAdapter({ flavor: BACKEND_FLAVOR.JELLYFIN }),
   runtimeGlobal,
   telemetrySinks = [],
   lifecycle = {},
@@ -47,7 +53,7 @@ export const createComposerApp = ({
   const recordStage = (stage: string, detail: Record<string, unknown> = {}): void => {
     const entry = { stage, timestamp: Date.now(), ...detail };
     bootStages.push(entry);
-    eventBus.emit('app:boot-stage', entry);
+    eventBus.emit(APP_EVENTS.APP_BOOT_STAGE, entry);
   };
 
   const rtOpt = runtimeGlobal !== undefined ? { runtimeGlobal } : {};
@@ -86,7 +92,7 @@ export const createComposerApp = ({
         const meta = { targetId: deviceContext.targetId, backendId: activeBackend.id, basePath: router.basePath };
         recordStage('ready', { registeredComponentCount: new Set([...prepared, ...viewTags]).size, initialRoute: mounted.initialRoute.path, backendId: activeBackend.id });
         services.telemetry.track('app:ready', { ...meta, packaged: router.packaged });
-        eventBus.emit('app:ready', { ...meta, bootStages: bootStages.slice() });
+        eventBus.emit(APP_EVENTS.APP_READY, { ...meta, bootStages: bootStages.slice() });
         onDispose(unsubPlayer);
       },
     });

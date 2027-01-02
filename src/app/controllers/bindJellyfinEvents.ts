@@ -1,5 +1,5 @@
 import { selectCatalogFromStore } from '#selectors';
-import type { ComposerApp } from '#types';
+import { BACKEND_FLAVOR, STORE_ACTIONS, type ComposerApp } from '#types';
 import { isRecord, readOptString } from '#utils';
 import { createFeedbackRunner, type FeedbackButtonSpec } from '../../components/actionFeedback.ts';
 import { createBinderActions, runLibraryScanFeedback, type EventBinder } from './eventBinder.ts';
@@ -38,7 +38,7 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     tr('servers:action', d);
     if (d.action === 'add' && d.url) {
       const ping = await app.serverRegistry.pingServer(d.url);
-      app.serverRegistry.upsertServer({ id: d.serverId || `srv-${Date.now()}`, name: ping.serverName || d.name || 'Server', url: d.url, flavor: 'jellyfin', ...(ping.version !== undefined ? { version: ping.version } : {}) });
+      app.serverRegistry.upsertServer({ id: d.serverId || `srv-${Date.now()}`, name: ping.serverName || d.name || 'Server', url: d.url, flavor: BACKEND_FLAVOR.JELLYFIN, ...(ping.version !== undefined ? { version: ping.version } : {}) });
     } else if (d.action === 'connect' && d.serverId) app.serverRegistry.setActiveServer(d.serverId);
     else if (d.action === 'remove' && d.serverId) app.serverRegistry.removeServer(d.serverId);
     notify(`Server: ${d.action || 'connect'}`);
@@ -48,7 +48,7 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     const itemId = String(d.item?.['id'] ?? '');
     if (!itemId || !d.seasonId) return;
     const episodes = (await app.backend.catalog.getEpisodes?.(itemId, d.seasonId)) ?? [];
-    app.store.dispatch('STATE/PATCH', { catalog: { ...selectCatalogFromStore(app.store), selectedItem: { ...(d.item || {}), activeSeasonId: d.seasonId, episodes } } });
+    app.store.dispatch(STORE_ACTIONS.STATE_PATCH, { catalog: { ...selectCatalogFromStore(app.store), selectedItem: { ...(d.item || {}), activeSeasonId: d.seasonId, episodes } } });
     renderView();
   });
 

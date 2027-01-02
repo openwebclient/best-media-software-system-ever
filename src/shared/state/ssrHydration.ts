@@ -1,6 +1,6 @@
 import type { HomeFeedResult, MediaItem } from '@openwebclient/data-types';
 import type { ReactiveStore } from '@openwebclient/core';
-import type { ComposerState, LibraryRecord, TargetConfig } from '#types';
+import { BACKEND_FLAVOR, STORE_ACTIONS, type ComposerState, type LibraryRecord, type TargetConfig } from '#types';
 import { isRecord } from '#utils';
 import { parseSsrLibraries, parseSsrRails, parseSsrTargetConfig, toSsrMediaItem } from './ssrStateParsers.ts';
 
@@ -46,7 +46,7 @@ export const readSsrInitialState = (
   const targetConfig = parseSsrTargetConfig(raw['targetConfig']), libraries = parseSsrLibraries(raw['libraries']), catalog = parseCatalog(raw['catalog']);
   return {
     routePath: raw['routePath'],
-    backendMode: typeof raw['backendMode'] === 'string' ? raw['backendMode'] : 'jellyfin',
+    backendMode: typeof raw['backendMode'] === 'string' ? raw['backendMode'] : BACKEND_FLAVOR.JELLYFIN,
     ...(targetConfig !== undefined ? { targetConfig } : {}),
     ...(libraries !== undefined ? { libraries } : {}),
     ...(catalog !== undefined ? { catalog } : {}),
@@ -76,6 +76,6 @@ export const applySsrInitialState = (
   }
 
   if (Object.keys(patch).length === 0) return false;
-  store.dispatch('STATE/PATCH', patch);
+  store.dispatch(STORE_ACTIONS.STATE_PATCH, patch);
   return true;
 };

@@ -2,7 +2,7 @@ import {
   renderRuntimeConfigScript as renderEnvConfigScript,
   resolveRuntimeBootConfig as resolveEnvBootConfig,
 } from '@openwebclient/client-env-config/boot-config';
-import { isUiMode, UI_MODE, type UiMode } from '#types';
+import { BACKEND_FLAVOR, isUiMode, UI_MODE, type UiMode } from '#types';
 
 /** Runtime drop-in configuration injected via `window.__OPENCLIENT_CONFIG__` without rebuilding `dist/`. */
 export interface OpenClientRuntimeConfig {
@@ -39,7 +39,7 @@ export const resolveRuntimeBootConfig = (
   const g = (k: string): unknown => (typeof r === 'object' && r !== null ? Reflect.get(r, k) : undefined);
   const rawMode = g('mode'), rawServer = g('serverUrl'), rawUiMode = g('uiMode');
   return {
-    mode: typeof rawMode === 'string' && rawMode ? rawMode : 'jellyfin',
+    mode: typeof rawMode === 'string' && rawMode ? rawMode : BACKEND_FLAVOR.JELLYFIN,
     serverUrl: typeof rawServer === 'string' ? rawServer : null,
     uiMode: isUiMode(rawUiMode) ? rawUiMode : UI_MODE.WEB,
   };
