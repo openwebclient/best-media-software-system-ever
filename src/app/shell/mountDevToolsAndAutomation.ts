@@ -59,7 +59,7 @@ export const mountDevToolsAndAutomation = (
       ...(opts.onSelectTarget ? { targetOptions: tok.DEVICE_TARGET_OPTIONS } : {}),
       themeId: tok.getActiveTheme().id,
       ...(opts.onSelectTheme ? { themeOptions: tok.listThemePresets().map(({ id, label }) => ({ id, label })) } : {}),
-      backendId: app.backend.id, backendFlavor: app.backend.flavor ?? 'jellyfin',
+      backendId: app.backend.id, backendFlavor: app.backend.flavor ?? BACKEND_FLAVOR.JELLYFIN,
       ...(opts.onSelectBackend ? { backendOptions: BACKEND_OPTIONS } : {}),
       ...(cap !== undefined ? { capabilitySummary: cap } : {}),
       ...(lc !== undefined ? { layoutControl: lc } : {}),

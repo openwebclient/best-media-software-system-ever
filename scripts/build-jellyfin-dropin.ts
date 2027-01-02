@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { renderOpenClientConfigScript } from '#bootstrap/runtimeConfig';
 import { composeTargetRelease } from '#release/composeRelease';
+import { INFRA_DEFAULTS } from '../infra/config/index.ts';
 import { resolveScriptEnvDefaults } from './config/index.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -43,7 +44,7 @@ export const parseDropinArgs = (
   const zipArg = readFlag(args, '--zip');
   const serverUrl = sameOrigin
     ? 'same-origin'
-    : (readFlag(args, '--server') || envDefaults.jellyfinServerUrl || '/jellyfin');
+    : (readFlag(args, '--server') || envDefaults.jellyfinServerUrl || INFRA_DEFAULTS.JELLYFIN_BASE_PATH);
   return { targetId, outDir, uiMode, zipArg, sameOrigin, serverUrl };
 };
 

@@ -2,7 +2,7 @@ import type { ClientRouter } from '@build-once-spa/client-router';
 import type { ProfileRecord } from '@openwebclient/data-types';
 import type { ReactiveStore, TelemetryPipeline } from '@openwebclient/core';
 import { selectCatalogFromStore, selectProfilesFromStore } from '#selectors';
-import type { ComposedBackendAdapter, ComposerState } from '#types';
+import { STORE_ACTIONS, TELEMETRY_EVENTS, type ComposedBackendAdapter, type ComposerState } from '#types';
 import { createControllerHelpers } from './playbackPolicyHelpers.ts';
 
 /** Dependencies required for profile management, maturity PIN verification, authentication, and privacy actions. */
@@ -18,11 +18,11 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
 
   const selectProfile = async (profileId: string): Promise<string> => {
     await backend.profiles.select(profileId);
-    store.dispatch('PROFILE/SELECT', profileId);
+    store.dispatch(STORE_ACTIONS.PROFILE_SELECT, profileId);
     patch({ maturityUnlocked: false });
     telemetry?.setContext?.({ activeProfileId: profileId });
 
-    track('profile:select', { profileId });
+    track(TELEMETRY_EVENTS.PROFILE_SELECT, { profileId });
     router.navigate('/');
     return profileId;
   };
@@ -36,7 +36,7 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
   const upsertProfile = async (profile: ProfileRecord): Promise<ProfileRecord> => {
     const created = await backend.profiles.upsert(profile);
     await syncProfiles();
-    track('profile:upsert', { profileId: created.id, isKids: Boolean(created['isKids']) });
+    track(TELEMETRY_EVENTS.PROFILE_UPSERT, { profileId: created.id, isKids: Boolean(created['isKids']) });
     notify('Saved.');
     return created;
   };
@@ -44,20 +44,20 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
   const removeProfile = async (profileId: string): Promise<ProfileRecord[]> => {
     await backend.profiles.remove(profileId);
     const items = await syncProfiles();
-    track('profile:remove', { profileId });
+    track(TELEMETRY_EVENTS.PROFILE_REMOVE, { profileId });
     return items;
   };
 
   const verifyMaturityPin = (pin: string): { verified: boolean } => {
     const clean = String(pin || '').trim(), verified = /^\d{4}$/.test(clean) && clean !== '0000';
     patch({ maturityUnlocked: verified });
-    track('profile:pin_verify', { verified });
+    track(TELEMETRY_EVENTS.PROFILE_PIN_VERIFY, { verified });
     notify(verified ? 'PIN ok' : 'Bad PIN');
     return { verified };
   };
 
   const submitAuth = async ({ mode = 'email', email = '', password = '', code = '' }: { mode?: string; email?: string; password?: string; code?: string } = {}) => {
-    track('auth:login_attempt', { mode });
+    track(TELEMETRY_EVENTS.AUTH_LOGIN_ATTEMPT, { mode });
     try {
       const id = email || code || 'demo@example.com';
       const session = mode === 'quick-connect' && backend.auth.initiateQuickConnect
@@ -66,12 +66,12 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
           : { authenticated: true, user: { name: 'QuickConnect User' }, accessToken: null })
         : await backend.auth.signInWithPassword({ username: id, email: id, password });
 
-      store.dispatch('AUTH/SET_SESSION', { status: 'authenticated', user: session?.user || { name: email || 'Member' }, token: session?.accessToken || 'session-ok' });
-      track('auth:login_success', { mode }); notify('Signed in'); router.navigate('/');
+      store.dispatch(STORE_ACTIONS.AUTH_SET_SESSION, { status: 'authenticated', user: session?.user || { name: email || 'Member' }, token: session?.accessToken || 'session-ok' });
+      track(TELEMETRY_EVENTS.AUTH_LOGIN_SUCCESS, { mode }); notify('Signed in'); router.navigate('/');
       return { ok: true, session };
     } catch (error: unknown) {
       const reason = error instanceof Error ? error.message : String(error);
-      track('auth:login_failure', { mode, reason: reason || 'auth-failed' });
+      track(TELEMETRY_EVENTS.AUTH_LOGIN_FAILURE, { mode, reason: reason || 'auth-failed' });
       notify(`Auth failed: ${reason || 'error'}`);
       return { ok: false, error };
     }
@@ -79,9 +79,9 @@ export const createAccountAndPrivacyActions = ({ backend, store, router, telemet
 
   return {
     selectProfile, upsertProfile, removeProfile, verifyMaturityPin, submitAuth,
-    selectPlan(planId: string) { patch({ selectedPlanId: planId }); track('paywall:plan_select', { planId }); notify('Selected.'); return { planId }; },
-    async clearWatchHistory() { const r = await backend.userData.clearWatchHistory(); store.dispatch('HISTORY/CLEAR'); track('privacy:clear_watch_history'); notify('Cleared.'); return r; },
-    clearSearchHistory() { patch({ catalog: { ...selectCatalogFromStore(store), query: '', searchResults: [] } }); track('privacy:clear_search_history'); notify('Cleared.'); return { cleared: true }; },
-    setDoNotSell(enabled = true) { const v = Boolean(enabled); patch({ privacy: { doNotSell: v } }); track('privacy:do_not_sell', { enabled: v }); notify(`Do Not Sell ${v ? 'enabled' : 'disabled'}.`); return { doNotSell: v }; },
+    selectPlan(planId: string) { patch({ selectedPlanId: planId }); track(TELEMETRY_EVENTS.PAYWALL_PLAN_SELECT, { planId }); notify('Selected.'); return { planId }; },
+    async clearWatchHistory() { const r = await backend.userData.clearWatchHistory(); store.dispatch(STORE_ACTIONS.HISTORY_CLEAR); track(TELEMETRY_EVENTS.PRIVACY_CLEAR_WATCH_HISTORY); notify('Cleared.'); return r; },
+    clearSearchHistory() { patch({ catalog: { ...selectCatalogFromStore(store), query: '', searchResults: [] } }); track(TELEMETRY_EVENTS.PRIVACY_CLEAR_SEARCH_HISTORY); notify('Cleared.'); return { cleared: true }; },
+    setDoNotSell(enabled = true) { const v = Boolean(enabled); patch({ privacy: { doNotSell: v } }); track(TELEMETRY_EVENTS.PRIVACY_DO_NOT_SELL, { enabled: v }); notify(`Do Not Sell ${v ? 'enabled' : 'disabled'}.`); return { doNotSell: v }; },
   };
 };

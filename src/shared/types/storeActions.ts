@@ -2,6 +2,9 @@
 export const STORE_ACTIONS = Object.freeze({
   NOTIFICATION_PUSH: 'NOTIFICATION/PUSH',
   STATE_PATCH: 'STATE/PATCH',
+  PROFILE_SELECT: 'PROFILE/SELECT',
+  AUTH_SET_SESSION: 'AUTH/SET_SESSION',
+  HISTORY_CLEAR: 'HISTORY/CLEAR',
 } as const);
 
 /** Derived union of canonical composer reactive store action names. */

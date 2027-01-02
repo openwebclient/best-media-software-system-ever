@@ -1,6 +1,6 @@
 import { isLiveChatRole, LIVE_CHAT_FRAME_TYPE, type LiveChatRole, type LiveChatServerFrame, type LiveChatSocketLike } from './types.ts';
 import { isRecord, readOptNumber, readOptString, safeJsonParse } from '#utils';
-import { LIVE_CHAT_DEFAULTS } from './liveChatDefaults.ts';
+import { LIVE_CHAT_DEFAULTS, LIVE_CHAT_ERROR_FRAME_FIELD, LIVE_CHAT_SOCKET_EVENT } from './liveChatDefaults.ts';
 
 /** Clamps a finite numeric value to a non-negative integer (`0` when non-finite/negative). */
 export const toNonNegInt = (n: unknown): number =>
@@ -42,7 +42,7 @@ export const parseLiveChatServerFrame = (input: LiveChatServerFrame | string): L
     return { type: LIVE_CHAT_FRAME_TYPE.PRESENCE, viewerCount: toNonNegInt(viewerCount), ...(updatedAtMs !== undefined ? { updatedAtMs } : {}) };
   }
 
-  const code = readOptString(raw, 'code'), message = readOptString(raw, 'message');
+  const code = readOptString(raw, LIVE_CHAT_ERROR_FRAME_FIELD.CODE), message = readOptString(raw, LIVE_CHAT_ERROR_FRAME_FIELD.MESSAGE);
   return t === LIVE_CHAT_FRAME_TYPE.ERROR && code !== undefined && message !== undefined ? { type: LIVE_CHAT_FRAME_TYPE.ERROR, code, message } : null;
 };
 
@@ -68,8 +68,8 @@ export const openChatSocketSession = (opts: {
 
   const onClose = (): void => { open = false; stop(); opts.onClose(); };
   const evs: ReadonlyArray<readonly [string, (e: { readonly data?: unknown }) => void]> = [
-    ['open', onOpen], ['message', (e) => { if (typeof e.data === 'string') opts.onMessage(e.data); }],
-    ['close', onClose], ['error', () => { if (sock.readyState !== 1) onClose(); }],
+    [LIVE_CHAT_SOCKET_EVENT.OPEN, onOpen], [LIVE_CHAT_SOCKET_EVENT.MESSAGE, (e) => { if (typeof e.data === 'string') opts.onMessage(e.data); }],
+    [LIVE_CHAT_SOCKET_EVENT.CLOSE, onClose], [LIVE_CHAT_SOCKET_EVENT.ERROR, () => { if (sock.readyState !== 1) onClose(); }],
   ];
 
   for (const [ev, fn] of evs) sock.addEventListener(ev, fn);

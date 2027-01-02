@@ -26,6 +26,14 @@ export {
   type WellKnownLibraryId,
 } from './discriminants.ts';
 export {
+  APP_EVENTS,
+  TELEMETRY_EVENTS,
+  isAppEvent,
+  isTelemetryEvent,
+  type AppEvent,
+  type TelemetryEvent,
+} from './eventChannels.ts';
+export {
   STORE_ACTIONS,
   isStoreAction,
   type StoreAction,

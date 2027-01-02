@@ -12,7 +12,7 @@ import { APP_ROUTE_METADATA, COMPOSER_ROUTES } from './composerRoutes.ts';
 import { createComposerApp } from './createComposerApp.ts';
 import { mountMediaViews } from './shell/mountMediaViews.ts';
 import { jellyfinConnectionStore } from '../shared/state/jellyfinConnectionStore.ts';
-import { STORE_ACTIONS, UI_MODE } from '#types';
+import { APP_EVENTS, STORE_ACTIONS, UI_MODE } from '#types';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
 import type { ComposerApp, TargetConfig } from '#types';
 
@@ -47,7 +47,7 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
   }
 
   const pipeline = createSpaBootPipeline({
-    onPhase: (entry) => { activeApp?.eventBus.emit('app:boot-stage', entry); },
+    onPhase: (entry) => { activeApp?.eventBus.emit(APP_EVENTS.APP_BOOT_STAGE, entry); },
     env: async ({ track }) => {
       const app = createComposerApp({
         targetConfig, routes: APP_ROUTE_METADATA, backend: createSelectedBackend(mode, serverOverride),
