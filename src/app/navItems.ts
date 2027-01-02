@@ -20,7 +20,7 @@ export const buildNavItems = (
 ): AppNavItem[] => buildAppNavItems({
   capabilities: caps,
   includeLibraries: true,
-  includeServers: true,
+  includeServers: false,
   includeAuth: true,
   includeAdminOrPlans: true,
   labels: Object.fromEntries(['home', 'browse', 'libraries', 'liveTv', 'watchlist', 'search', 'settings', 'plans', 'admin'].map((k) => [k, i18n.t(`nav.${k}`)])),

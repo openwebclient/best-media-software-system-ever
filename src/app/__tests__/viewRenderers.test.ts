@@ -43,6 +43,8 @@ describe('renderers index (VIEW_RENDERERS)', () => {
         tagName: tag.toUpperCase(),
         innerHTML: '',
         setAttribute() {},
+        removeAttribute() {},
+        querySelector() { return null; },
         querySelectorAll() { return []; },
         addEventListener() {},
         appendChild(c: unknown) { return c; },
@@ -57,12 +59,15 @@ describe('renderers index (VIEW_RENDERERS)', () => {
           innerHTML: '',
           contains: () => false,
           setAttribute() {},
+          removeAttribute() {},
+          querySelector() { return null; },
           querySelectorAll() { return []; },
           appendChild: (el: { tagName: string }) => { children.push(el); return el; },
         };
         assert.ok(isHtmlElement(viewHost));
 
         renderer({ app, view: viewName, route: { path: `/${viewName}`, params: { id: heroId }, query: {}, matched: null }, state, viewHost, playerContext: { el: null, loadedStreamUrl: null } });
+        if (viewName === 'servers') { assert.equal(app.router.getCurrent().path, '/settings'); continue; }
         assert.ok(children.length >= 1, `Expected renderer "${viewName}" to append at least one custom element`);
         assert.ok(children.some((c) => c.tagName.startsWith('SBC-')), `Expected renderer "${viewName}" to mount an sbc-* element`);
       }

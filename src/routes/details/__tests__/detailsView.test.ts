@@ -28,4 +28,15 @@ describe('detailsView', () => {
       assert.equal(isRecord(live) ? live['contentKind'] : undefined, 'live');
     });
   });
+
+  it('triggers openItemDetails on direct /details/:id load when selectedItem differs', async () => {
+    const { app, viewHost, runWithDocument } = await createRouteTestHarness();
+    const opened: string[] = [];
+    const testApp = { ...app, openItemDetails: async (id: string) => { opened.push(id); return true; } };
+    await runWithDocument(() => {
+      renderDetailsView({ app: testApp, view: 'details', route: { path: '/details/ep-555', params: { id: 'ep-555' }, query: {}, matched: null }, state: app.store.getState(), viewHost });
+      renderDetailsView({ app: testApp, view: 'details', route: { path: '/details/ep-555', params: { id: 'ep-555' }, query: {}, matched: null }, state: app.store.getState(), viewHost });
+    });
+    assert.deepEqual(opened, ['ep-555']);
+  });
 });

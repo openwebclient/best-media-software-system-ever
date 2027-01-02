@@ -4,11 +4,18 @@ import { findLiveChannelAsDetails, toContentDetailsItem } from '../../features/c
 import { buildComposerDetailsItem } from '../../features/catalog/index.ts';
 import { mountEl, resolveCatalogArtworkUrl, type ViewRendererContext } from '../../components/index.ts';
 
+const requestedDetailsByApp = new WeakMap<object, string>();
+
 /** Renders the `/details/:id` item details view inside `<sbc-content-details>`. */
-export const renderDetailsView = ({ route, state, viewHost }: ViewRendererContext): void => {
+export const renderDetailsView = ({ app, route, state, viewHost }: ViewRendererContext): void => {
   const cat = selectCatalogState(state);
   const sel = toContentDetailsItem(selectSelectedItem(state));
   const rid = route?.params?.['id'];
+
+  if (rid && sel?.id !== rid && requestedDetailsByApp.get(app) !== rid) {
+    requestedDetailsByApp.set(app, rid);
+    void app.openItemDetails(rid);
+  }
 
   const byId = rid && sel?.id !== rid
     ? (cat.rails.flatMap((r) => toRecordArray(r['items'])).map(toContentDetailsItem).find((x) => x?.id === rid) ?? findLiveChannelAsDetails(state, rid))

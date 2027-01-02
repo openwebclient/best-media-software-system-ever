@@ -37,6 +37,7 @@ export async function createRouteTestHarness(flavor: 'jellyfin' | 'ott' = 'jelly
     appendChild: (el: MockDomNode) => { created.push(el); return el; },
     setAttribute() {},
     getAttribute: () => null,
+    querySelector: () => null,
     querySelectorAll: () => [],
   };
   assert.ok(isHtmlHost(hostUnknown));
@@ -51,7 +52,9 @@ export async function createRouteTestHarness(flavor: 'jellyfin' | 'ott' = 'jelly
           attrs,
           innerHTML: '',
           setAttribute(k: string, v: string) { attrs.set(k, v); },
+          removeAttribute(k: string) { attrs.delete(k); },
           getAttribute(k: string) { return attrs.get(k) ?? null; },
+          querySelector() { return null; },
           querySelectorAll() { return []; },
           addEventListener(ev: string, listener: EventListener) {
             if (ev === 'click') clickHandlers.set(node, listener);

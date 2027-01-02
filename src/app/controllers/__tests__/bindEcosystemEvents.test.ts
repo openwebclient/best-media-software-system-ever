@@ -91,7 +91,9 @@ describe('bindEcosystemEvents', () => {
     assert.equal(app.router.getCurrent().path, '/player/item-1');
     assert.equal(app.router.getCurrent().query['t'], '45');
     await root.dispatch('sbc-compliance-action', { kind: 'session-expired', action: 'reauthenticate' });
-    assert.equal(app.router.getCurrent().path, '/auth');
+    assert.equal(app.router.getCurrent().path, '/settings');
+    assert.equal(app.router.getCurrent().query['tab'], 'servers');
+    assert.equal(app.router.getCurrent().query['reauth'], '1');
     await root.dispatch('sbc-compliance-action', { kind: 'force-update', action: 'exit-app' });
     assert.equal(exitCalled, true);
 

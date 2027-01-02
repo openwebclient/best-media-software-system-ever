@@ -150,4 +150,22 @@ describe('playbackAndCatalogActions', () => {
     assert.equal(searchState.catalog.query, 'Star');
     assert.deepEqual(searchState.catalog.searchResults, results);
   });
+
+  it('uses seriesId and seasonId for Episode Details and reuses loadedDetailsItem in playItem', async () => {
+    const seasonCalls: string[] = [];
+    const episodeCalls: Array<[string, string | undefined]> = [];
+    let detailCalls = 0;
+    const epItem = Object.assign(normalizeMediaItem({ id: 'ep-99', title: 'Ep 99', kind: 'EPISODE' }), { seriesId: 'ser-5', seasonId: 'sea-2' });
+    app.backend.catalog.getItemDetails = async () => { detailCalls += 1; return epItem; };
+    app.backend.catalog.getSeasons = async (id) => { seasonCalls.push(id); return [{ id: 'sea-1', title: 'S1' }, { id: 'sea-2', title: 'S2' }]; };
+    app.backend.catalog.getEpisodes = async (id, sid) => { episodeCalls.push([id, sid]); return [{ id: 'ep-99', title: 'Ep 99', kind: 'EPISODE' }]; };
+
+    await app.openItemDetails('ep-99');
+    assert.deepEqual(seasonCalls, ['ser-5']);
+    assert.deepEqual(episodeCalls, [['ser-5', 'sea-2']]);
+    assert.equal(detailCalls, 1);
+
+    await app.playItem('ep-99');
+    assert.equal(detailCalls, 1);
+  });
 });

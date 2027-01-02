@@ -35,9 +35,10 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
     const entry = await app.downloads.queueDownload({ id: item.id, title: item.title || item.id });
     postSw('CACHE_OFFLINE_MEDIA', entry.downloadUrl); tr('downloads:queue', { itemId: item.id }); notify('Saved.');
   };
-  on<{ action?: string; item?: { id: string; title: string; episodes?: MediaEpisode[]; collectionItems?: Array<{ id: string }> } }>(SBC_EVENT.DETAILS_ACTION, async ({ action, item }) => {
+  on<{ action?: string; item?: MediaEpisode & { id: string; title: string; type?: string; seriesId?: string; episodes?: MediaEpisode[]; collectionItems?: Array<{ id: string }> } }>(SBC_EVENT.DETAILS_ACTION, async ({ action, item }) => {
     if (!item) return;
-    if (action === 'play') await (item.episodes?.[0] ? app.playEpisode(item, item.episodes[0]) : app.playItem(item.collectionItems?.[0]?.id || item.id));
+    const isEp = item['kind'] === 'EPISODE' || item.type === 'Episode' || Boolean(item.seriesId);
+    if (action === 'play') await (isEp ? app.playEpisode(item, item) : item.episodes?.[0] ? app.playEpisode(item, item.episodes[0]) : app.playItem(item.collectionItems?.[0]?.id || item.id));
     else if (action === 'watchlist') await app.toggleWatchlist(item);
     else if (action === 'download') { await queueOffline(item); renderView(); }
   });
@@ -57,7 +58,7 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
     else if (cmd === 'download' && cur.item) await queueOffline(cur.item);
     else if (cmd === 'skip') pb.skipActiveSegment();
     else if (cmd === 'play-next' && typeof cur.upNextItem?.['id'] === 'string') await app.playItem(cur.upNextItem['id']);
-  }, true);
+  });
 
   on<{ positionSec?: number }>(SBC_EVENT.PLAYER_TIMEUPDATE, (d) => { if (typeof d?.positionSec === 'number') app.playback.seek(d.positionSec); });
   on<{ url?: string; streamGatewayUrl?: string }>(SBC_EVENT.PLAYER_OPEN_URL, async (d) => {
@@ -102,7 +103,7 @@ export const bindViewEvents = (app: ComposerApp, rootContainer: EventTarget, ren
       const r = app.router.getCurrent(), id = r.matched?.view === APP_VIEW_ID.PLAYER ? r.params['id'] : undefined;
       if (typeof id === 'string' && id) { void app.hydratePlayerRoute(id); return; }
     }
-    nav(d.action === 'reauth' ? '/auth' : '/');
+    nav(d.action === 'reauth' ? '/settings?tab=servers&reauth=1' : '/');
   });
   on<{ id?: string }>(SBC_EVENT.DISMISS_NOTIFICATION, (d) => { app.store.dispatch('NOTIFICATION/DISMISS', d.id); });
   bindEcosystemEvents(app, rootContainer, on, renderView); return unbind;
