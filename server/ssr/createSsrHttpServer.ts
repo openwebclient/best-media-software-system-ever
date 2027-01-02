@@ -5,6 +5,7 @@ import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import type { BuiltInThemeId } from '@openwebclient/core';
 import { BACKEND_FLAVOR, type ComposedBackendAdapter, type TargetConfig } from '../../src/shared/types/index.ts';
 import { renderSsrRoute } from './renderSsrRoute.ts';
+import { HTTP_STATUS } from './httpStatus.ts';
 import { BUILTIN_THEMES, MIME_BY_EXT, resolveSafeDistFile } from './ssrServerHelpers.ts';
 
 /** Configuration for the Node HTTP and Web-Standard Fetch SSR servers serving composed routes and static assets. */
@@ -75,18 +76,18 @@ export const createSsrHttpServer = (options: SsrServerOptions) => {
     const rawUrl = req.url || '/';
     const url = new URL(rawUrl, `http://${host}`);
 
-    if (url.pathname.includes('..') || rawUrl.includes('..')) return sendText(res, 403, 'Forbidden');
+    if (url.pathname.includes('..') || rawUrl.includes('..')) return sendText(res, HTTP_STATUS.FORBIDDEN, 'Forbidden');
 
     if (options.distDir && isStaticAssetPath(url.pathname)) {
       const filePath = resolveSafeDistFile(options.distDir, url.pathname);
-      if (!filePath) return sendText(res, 403, 'Forbidden');
+      if (!filePath) return sendText(res, HTTP_STATUS.FORBIDDEN, 'Forbidden');
       try {
         const body = await fs.readFile(filePath);
         const contentType = MIME_BY_EXT[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
-        res.writeHead(200, { 'content-type': contentType });
+        res.writeHead(HTTP_STATUS.OK, { 'content-type': contentType });
         res.end(body);
       } catch {
-        sendText(res, 404, 'Not Found');
+        sendText(res, HTTP_STATUS.NOT_FOUND, 'Not Found');
       }
       return;
     }
@@ -99,7 +100,7 @@ export const createSsrHttpServer = (options: SsrServerOptions) => {
 
   const server = http.createServer((req, res) => {
     void handleRequest(req, res).catch((err: unknown) => {
-      sendText(res, 500, err instanceof Error ? err.message : String(err));
+      sendText(res, HTTP_STATUS.INTERNAL_SERVER_ERROR, err instanceof Error ? err.message : String(err));
     });
   });
 

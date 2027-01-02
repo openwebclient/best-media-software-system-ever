@@ -19,6 +19,7 @@ import {
   normalizeSsrPath,
 } from './ssrHtmlHelpers.ts';
 import { SSR_LABEL_KEY, resolveSsrLabel } from './ssrCopy.ts';
+import { HTTP_STATUS, type HttpStatus } from './httpStatus.ts';
 
 /** Inputs controlling server-side HTML rendering, SEO metadata, theming, and import-map injection. */
 export interface RenderSsrRouteOptions {
@@ -67,7 +68,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
   const themeCss = createThemeManager({ themeId }).renderThemeStyleBlock();
   const backendMode = backend.flavor === BACKEND_FLAVOR.OTT ? BACKEND_FLAVOR.OTT : BACKEND_FLAVOR.JELLYFIN;
 
-  let status = 200;
+  let status: HttpStatus = HTTP_STATUS.OK;
   let seo: SeoMetadataInput = { title: siteName, description: `${siteName} catalog`, canonicalUrl, ogType: 'website' };
   let bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(siteName)}</h1></main>`;
 
@@ -85,7 +86,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
     selectedItem = await backend.catalog.getItemDetails(itemId).catch(() => null);
     if (!selectedItem) {
       const notFoundLabel = resolveSsrLabel(SSR_LABEL_KEY.NOT_FOUND);
-      status = 404;
+      status = HTTP_STATUS.NOT_FOUND;
       seo = { title: `${notFoundLabel} · ${siteName}`, description: `Item ${itemId} was not found.`, canonicalUrl, ogType: 'website' };
       bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(notFoundLabel)}</h1><p>Item ${escapeSsrText(itemId)} was not found.</p></main>`;
     } else {
@@ -120,7 +121,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
     bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(sectionTitle)}</h1>${hero ? `<p>${escapeSsrText(hero.title)}</p>` : ''}<ul>${links}</ul></main>`;
   } else {
     const pageNotFoundLabel = resolveSsrLabel(SSR_LABEL_KEY.PAGE_NOT_FOUND);
-    status = 404;
+    status = HTTP_STATUS.NOT_FOUND;
     seo = { title: `${pageNotFoundLabel} · ${siteName}`, description: `No route matched ${routePath}.`, canonicalUrl, ogType: 'website' };
     bodyHtml = `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(pageNotFoundLabel)}</h1><p>${escapeSsrText(routePath)}</p></main>`;
   }
@@ -133,7 +134,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
     status,
     headers: Object.freeze({
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': status === 200 ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store',
+      'cache-control': status === HTTP_STATUS.OK ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store',
       'x-openclient-ssr': '1',
     }),
     html,

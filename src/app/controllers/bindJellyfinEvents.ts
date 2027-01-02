@@ -3,20 +3,22 @@ import { BACKEND_FLAVOR, STORE_ACTIONS, type ComposerApp } from '#types';
 import { isRecord, readOptString } from '#utils';
 import { createFeedbackRunner, type FeedbackButtonSpec } from '../../components/actionFeedback.ts';
 import { createBinderActions, runLibraryScanFeedback, type EventBinder } from './eventBinder.ts';
+import { CONTROLLER_DOM_SELECTOR, CONTROLLER_DOM_TAG } from './domSelectorRegistry.ts';
+import { SBC_EVENT } from './sbcEventRegistry.ts';
 
 export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget, on: EventBinder['on'], renderView: () => void): void => {
   const { tr, nav, notify } = createBinderActions(app);
   const runFb = createFeedbackRunner(new Set(), rootContainer, renderView);
 
-  on<{ action?: string }>('sbc-music-action', (d) => { tr('music:action', d); if (d.action === 'instant-mix') notify('Started Instant Mix radio.'); }, true);
-  on('sbc-reader-progress', (d) => tr('reader:progress', d));
-  on('sbc-reader-close', () => nav('/libraries'), true);
-  on('sbc-photo-action', (d) => tr('photos:action', d));
+  on<{ action?: string }>(SBC_EVENT.MUSIC_ACTION, (d) => { tr('music:action', d); if (d.action === 'instant-mix') notify('Started Instant Mix radio.'); }, true);
+  on(SBC_EVENT.READER_PROGRESS, (d) => tr('reader:progress', d));
+  on(SBC_EVENT.READER_CLOSE, () => nav('/libraries'), true);
+  on(SBC_EVENT.PHOTO_ACTION, (d) => tr('photos:action', d));
 
-  on<{ action?: string; id?: string; value?: string }>('sbc-admin-console-action', async (d) => {
+  on<{ action?: string; id?: string; value?: string }>(SBC_EVENT.ADMIN_CONSOLE_ACTION, async (d) => {
     tr('admin:console_action', d);
     const ext = app.backend.adminExtended, a = d.action;
-    if (a === 'refresh-library') return runLibraryScanFeedback(app, runFb, tr, notify, 'sbc-server-admin-console', 'button[data-op="refresh-library"]');
+    if (a === 'refresh-library') return runLibraryScanFeedback(app, runFb, tr, notify, CONTROLLER_DOM_TAG.SERVER_ADMIN_CONSOLE, CONTROLLER_DOM_SELECTOR.BUTTON_OP_REFRESH_LIBRARY);
     if (ext && a === 'run-task' && d.id) await ext.runScheduledTask(d.id);
     else if (ext && a === 'create-api-key' && d.value) await ext.createApiKey(d.value);
     else if (ext && a === 'revoke-api-key' && d.id) await ext.revokeApiKey(d.id);
@@ -24,7 +26,7 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     renderView();
   }, false);
 
-  on<Record<string, unknown>>('sbc-wizard-complete', async (d) => {
+  on<Record<string, unknown>>(SBC_EVENT.WIZARD_COMPLETE, async (d) => {
     tr('wizard:complete', d);
     if (app.backend.wizard) {
       if (d['locale']) await app.backend.wizard.updateStartupConfiguration({ UICulture: d['locale'] });
@@ -34,7 +36,7 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     nav('/');
   }, true);
 
-  on<{ action?: string; serverId?: string; name?: string; url?: string }>('sbc-server-action', async (d) => {
+  on<{ action?: string; serverId?: string; name?: string; url?: string }>(SBC_EVENT.SERVER_ACTION, async (d) => {
     tr('servers:action', d);
     if (d.action === 'add' && d.url) {
       const ping = await app.serverRegistry.pingServer(d.url);
@@ -44,7 +46,7 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     notify(`Server: ${d.action || 'connect'}`);
   }, true);
 
-  on<{ item?: Record<string, unknown>; seasonId?: string }>('sbc-select-season', async (d) => {
+  on<{ item?: Record<string, unknown>; seasonId?: string }>(SBC_EVENT.SELECT_SEASON, async (d) => {
     const itemId = String(d.item?.['id'] ?? '');
     if (!itemId || !d.seasonId) return;
     const episodes = (await app.backend.catalog.getEpisodes?.(itemId, d.seasonId)) ?? [];
@@ -52,14 +54,14 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     renderView();
   });
 
-  on<{ mode?: string; username?: string; password?: string; secret?: string }>('sbc-server-auth', async (d) => {
+  on<{ mode?: string; username?: string; password?: string; secret?: string }>(SBC_EVENT.SERVER_AUTH, async (d) => {
     if (d.mode === 'password' && d.username) {
       await app.submitAuth({ mode: 'password', email: d.username, password: d.password || '' });
       notify(`Signed in: ${d.username}`);
     } else if (d.mode === 'quick-connect-start' && app.backend.auth.initiateQuickConnect) {
       const qc = await app.backend.auth.initiateQuickConnect();
       const qFn: unknown = Reflect.get(rootContainer, 'querySelector');
-      const sw: unknown = typeof qFn === 'function' ? Reflect.apply(qFn, rootContainer, ['sbc-server-switcher']) : null;
+      const sw: unknown = typeof qFn === 'function' ? Reflect.apply(qFn, rootContainer, [CONTROLLER_DOM_TAG.SERVER_SWITCHER]) : null;
       if (isRecord(sw)) { sw['quickConnectState'] = { code: qc.code, secret: qc.secret }; sw['statusMessage'] = `QuickConnect ${qc.code}`; }
       notify(`QC: ${qc.code}`);
     } else if (d.mode === 'quick-connect-poll' && d.secret && app.backend.auth.pollQuickConnect) {
@@ -67,11 +69,16 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
     }
   }, true);
 
-  on<{ action?: string; id?: string; title?: string; overview?: string; collectionName?: string; item?: unknown }>('sbc-metadata-action', async (d) => {
+  on<{ action?: string; id?: string; title?: string; overview?: string; collectionName?: string; item?: unknown }>(SBC_EVENT.METADATA_ACTION, async (d) => {
     tr('metadata:action', d);
     const action = d.action || 'save', pick = (k: string) => readOptString(d.item, k) ?? readOptString(d, k);
     const itemId = pick('id'), title = pick('title'), overview = pick('overview'), collectionName = pick('collectionName');
-    const target: FeedbackButtonSpec = { tag: 'sbc-metadata-editor', selector: action === 'identify' || action === 'refresh-images' ? `button[data-action="${action}"]` : 'button[type="submit"]' };
+    const selector = action === 'identify'
+      ? CONTROLLER_DOM_SELECTOR.BUTTON_ACTION_IDENTIFY
+      : action === 'refresh-images'
+        ? CONTROLLER_DOM_SELECTOR.BUTTON_ACTION_REFRESH_IMAGES
+        : CONTROLLER_DOM_SELECTOR.BUTTON_SUBMIT;
+    const target: FeedbackButtonSpec = { tag: CONTROLLER_DOM_TAG.METADATA_EDITOR, selector };
     const busy = ({ save: 'Saving…', identify: 'Identifying…', 'refresh-images': 'Refreshing…' })[action] ?? 'Working…';
 
     await runFb(`metadata:${action}:${itemId ?? ''}`, target, busy, async () => {
