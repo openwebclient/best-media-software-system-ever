@@ -1,5 +1,6 @@
 import type { MediaItem } from '@openwebclient/data-types';
 import type { SeoMetadataInput } from '@openwebclient/core';
+import { trimTrailingSlashes } from '#utils';
 import { APP_ROUTES } from '../../src/app/routes.ts';
 import { DEFAULT_SSR_LABELS, SSR_LABEL_KEY, resolveSsrLabel } from './ssrCopy.ts';
 
@@ -28,8 +29,8 @@ export const escapeSsrText = (raw: string): string => {
 };
 
 export const normalizeSsrPath = (rawUrlPath: string, basePath: string): string => {
-  const clean = (rawUrlPath.split('?')[0] || '/').replace(/\/+$/, '') || '/';
-  const base = basePath.replace(/\/+$/, '');
+  const clean = trimTrailingSlashes(rawUrlPath.split('?')[0] || '/') || '/';
+  const base = trimTrailingSlashes(basePath);
   if (base && base !== '/' && clean.startsWith(base)) {
     return clean.slice(base.length) || '/';
   }

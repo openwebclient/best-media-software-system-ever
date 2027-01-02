@@ -5,6 +5,7 @@ import path from 'node:path';
 import { isRecord, safeJsonParse } from '#utils';
 import { BOX_CONTAINMENT_EVAL_EXPRESSION, LAYOUT_INSPECTOR_EVAL_EXPRESSION, THEME_RESTORE_EVAL_EXPRESSION, THEME_TOGGLE_EVAL_EXPRESSION, type LayoutInspectorCheck, type ThemeToggleCheck } from './boxContainmentProbe.ts';
 import { findChromeBinary, findPageWsUrl, parseCdpMessage, recordCdpEvent, type CdpMessage, type SmokeReport } from './chromeCdpHelpers.ts';
+import { extractDevToolsPort } from './chromeCdpPatterns.ts';
 import { SCRIPT_DEFAULTS } from './config/scriptDefaults.ts';
 
 export { recordCdpEvent, type BoxContainmentViolation, type CdpMessage, type LayoutInspectorCheck, type SmokeReport, type ThemeToggleCheck, type ViewportContainmentCheck } from './chromeCdpHelpers.ts';
@@ -27,8 +28,8 @@ export const runChromeCdpSmoke = async (url: string, settleMs: number): Promise<
       const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools port')), SCRIPT_DEFAULTS.SMOKE_TIMEOUT_MS);
       child.stderr.on('data', (chunk: Buffer) => {
         buf += chunk.toString();
-        const m = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(buf);
-        if (m?.[1]) { clearTimeout(timer); resolve(Number(m[1])); }
+        const portNum = extractDevToolsPort(buf);
+        if (portNum !== null) { clearTimeout(timer); resolve(portNum); }
       });
       child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Chrome exited early (${String(code)}): ${buf}`)); });
     });

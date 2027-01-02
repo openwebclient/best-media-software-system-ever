@@ -1,5 +1,5 @@
 import type { SeriesPlaybackPreference, SeriesPreferencesStore, SeriesPreferencesStoreOptions } from './types.ts';
-import { isRecord, pickStrings, readOptNumber, readOptString, safeJsonParse } from '#utils';
+import { isRecord, pickStrings, readOptNumber, readOptString, safeJsonParse, trimTrailingSlashes } from '#utils';
 
 export type {
   JellyfinPreferenceSyncOptions, PreferenceFetchLike, PreferenceStorageLike,
@@ -44,7 +44,7 @@ export const createSeriesPreferencesStore = (options: SeriesPreferencesStoreOpti
   const reqJf = async (method: 'GET' | 'POST', body?: unknown) => {
     const fetchFn = sync?.fetchImpl ?? (typeof fetch < 'u' ? fetch : null);
     if (!sync || !fetchFn) return null;
-    const u = `${sync.serverUrl.replace(/\/+$/, '')}/DisplayPreferences/${encodeURIComponent(prefId)}?userId=${encodeURIComponent(sync.userId)}&client=${encodeURIComponent(clientName)}`;
+    const u = `${trimTrailingSlashes(sync.serverUrl)}/DisplayPreferences/${encodeURIComponent(prefId)}?userId=${encodeURIComponent(sync.userId)}&client=${encodeURIComponent(clientName)}`;
     return fetchFn(u, { method, headers: { 'content-type': 'application/json', authorization: `MediaBrowser Token="${sync.accessToken}"` }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
   };
 

@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
+import { trimLeadingSlashes } from '#utils';
 
 const CONTENT_TYPES: Readonly<Record<string, string>> = Object.freeze({
   '.html': 'text/html; charset=utf-8',
@@ -88,7 +89,7 @@ export function createLocalEdgeServer(options: LocalEdgeServerOptions = {}): htt
         return;
       }
 
-      const rawRel = isSubpath ? pathname.slice(mountPrefix.length) : pathname.replace(/^\/+/, '');
+      const rawRel = isSubpath ? pathname.slice(mountPrefix.length) : trimLeadingSlashes(pathname);
       const hasExt = path.extname(rawRel).length > 0;
       const relPath = !rawRel || !hasExt ? 'index.html' : rawRel;
       const baseDir = isPreview ? previewRoot : stableRoot;

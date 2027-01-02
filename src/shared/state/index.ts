@@ -1,7 +1,9 @@
 export {
-  BOOT_ERROR_CODE, CONNECTION_STEP, isBootErrorCode, isConnectionStep,
+  BOOT_ERROR_CATEGORY, BOOT_ERROR_CODE, BOOT_ERROR_REGISTRY, CONNECTION_STEP,
+  isBootErrorCategory, isBootErrorCode, isConnectionStep,
   jellyfinConnectionStore, normalizeJellyfinServerUrl,
   probeJellyfinServer, resolveJellyfinConnectionStep, sanitizeJellyfinDiagnostic,
-  type BootErrorCode, type JellyfinConnectionRecord, type JellyfinConnectionStep, type JellyfinConnectionStore,
+  type BootErrorCategory, type BootErrorCode, type BootErrorDescriptor,
+  type JellyfinConnectionRecord, type JellyfinConnectionStep, type JellyfinConnectionStore,
   type JellyfinInlineErrorCode, type JellyfinServerProbeResult,
 } from './jellyfinConnectionStore.ts';

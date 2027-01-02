@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   BOOT_ERROR_CATEGORY,
   BOOT_ERROR_CODE,
+  BOOT_ERROR_REGISTRY,
   FAST_FAIL_BOOT_TIMEOUT_MS,
   FAST_FAIL_MAX_RETRIES,
   RUNTIME_MODE,
@@ -109,5 +110,18 @@ describe('bootReachability fast-fail gate', () => {
     assert.equal(isRuntimeMode(RUNTIME_MODE.JELLYFIN_LIVE), true);
     assert.equal(isRuntimeMode(RUNTIME_MODE.OTT), true);
     assert.equal(isRuntimeMode('invalid-mode'), false);
+  });
+
+  it('couples every BOOT_ERROR_CODE to a frozen BOOT_ERROR_REGISTRY descriptor', () => {
+    assert.equal(Object.isFrozen(BOOT_ERROR_REGISTRY), true);
+    for (const code of Object.values(BOOT_ERROR_CODE)) {
+      const descriptor = BOOT_ERROR_REGISTRY[code];
+      assert.equal(Object.isFrozen(descriptor), true);
+      assert.equal(descriptor.code, code);
+      assert.equal(isBootErrorCategory(descriptor.category), true);
+      assert.ok(descriptor.title.length > 0);
+      assert.ok(descriptor.defaultMessage.length > 0);
+      assert.equal(descriptor.retryable, true);
+    }
   });
 });

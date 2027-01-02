@@ -1,4 +1,5 @@
 import * as ec2 from 'aws-cdk-lib/aws-ec2';
+import { trimEdgeSlashes } from '#utils';
 
 /**
  * Bootstrap options for seeding a private ARM64 Jellyfin container via S3 Gateway Endpoint.
@@ -17,7 +18,7 @@ export interface JellyfinBootstrapOptions {
  */
 export const buildJellyfinBootstrapUserData = (options: JellyfinBootstrapOptions): ec2.UserData => {
   const userData = ec2.UserData.forLinux();
-  const normalizedBase = options.basePath.replace(/^\/+|\/+$/g, '');
+  const normalizedBase = trimEdgeSlashes(options.basePath);
 
   userData.addCommands(
     'set -euo pipefail',

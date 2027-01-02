@@ -1,4 +1,7 @@
 import { probeServerHealth } from '@openwebclient/app-kit/servers';
+import { trimTrailingSlashes } from '../utils/pathSlashes.ts';
+
+const NON_LOCAL_HTTP_URL_PATTERN = /^http:\/\/(?!(localhost|127\.0\.0\.1|\[::1\])(:|\/|$))/i;
 
 /** Persisted Jellyfin bridge connection metadata and session token stored in browser storage. */
 export interface JellyfinConnectionRecord {
@@ -39,7 +42,7 @@ const OPENCLIENT_JELLYFIN_STORAGE_KEY = 'openclient:jellyfin-connection';
 export const normalizeJellyfinServerUrl = (raw: string): string => {
   const u = new URL(raw.trim());
   if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new TypeError('Use http(s)://');
-  return `${u.origin}${u.pathname.replace(/\/+$/, '')}`;
+  return `${u.origin}${trimTrailingSlashes(u.pathname)}`;
 };
 
 /** Redacts tokens, auth headers, and `api_key` query parameters from diagnostic messages. */
@@ -97,7 +100,7 @@ export const probeJellyfinServer = async (
   options: { readonly fetchImpl?: typeof fetch | null; readonly pageProtocol?: string | undefined; readonly timeoutMs?: number } = {},
 ): Promise<JellyfinServerProbeResult> => {
   const p = options.pageProtocol ?? globalThis.location?.protocol, f = options.fetchImpl;
-  if (p === 'https:' && /^http:\/\/(?!(localhost|127\.0\.0\.1|\[::1\])(:|\/|$))/i.test(rawUrl.trim())) {
+  if (p === 'https:' && NON_LOCAL_HTTP_URL_PATTERN.test(rawUrl.trim())) {
     return { ok: false, serverUrl: rawUrl.trim(), latencyMs: 0, errorCode: 'MIXED_CONTENT', message: 'Mixed Content: npx @openwebclient/middleware' };
   }
 
@@ -115,16 +118,17 @@ export const probeJellyfinServer = async (
 /** Shared default browser `jellyfinConnectionStore` singleton. */
 export const jellyfinConnectionStore: JellyfinConnectionStore = createJellyfinConnectionStore();
 
-/** Closed-world inline and boot error codes surfaced in connection and boot recovery flows. */
-export const BOOT_ERROR_CODE = Object.freeze({
-  NETWORK: 'ERR-NET-001',
-  AUTH: 'ERR-AUTH-001',
-} as const);
-export type BootErrorCode = (typeof BOOT_ERROR_CODE)[keyof typeof BOOT_ERROR_CODE];
-export type JellyfinInlineErrorCode = BootErrorCode;
-const BOOT_ERROR_CODE_SET = new Set<string>(Object.values(BOOT_ERROR_CODE));
-export const isBootErrorCode = (value: unknown): value is BootErrorCode =>
-  typeof value === 'string' && BOOT_ERROR_CODE_SET.has(value);
+export {
+  BOOT_ERROR_CATEGORY,
+  BOOT_ERROR_CODE,
+  BOOT_ERROR_REGISTRY,
+  isBootErrorCategory,
+  isBootErrorCode,
+  type BootErrorCategory,
+  type BootErrorCode,
+  type BootErrorDescriptor,
+  type JellyfinInlineErrorCode,
+} from './bootErrorRegistry.ts';
 
 /** Ordered stepped connection & authentication lifecycle states for `/settings` and `/servers`. */
 export const CONNECTION_STEP = Object.freeze({

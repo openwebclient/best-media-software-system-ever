@@ -5,7 +5,9 @@ import {
   type SeoMetadataInput,
 } from '@openwebclient/core';
 import { renderSsrDocument } from '@openwebclient/core/ssr';
+import { trimTrailingSlashes } from '#utils';
 import { BACKEND_FLAVOR, type ComposedBackendAdapter, type LibraryRecord, type TargetConfig } from '../../src/shared/types/index.ts';
+import { SSR_ITEM_ROUTE_PATTERN, SSR_LIBRARY_ROUTE_PATTERN } from './ssrRoutePatterns.ts';
 import type { SsrInitialStatePayload } from '../../src/shared/state/ssrHydration.ts';
 import {
   STATIC_ROUTE_TITLES,
@@ -60,7 +62,7 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
 
   const routePath = normalizeSsrPath(urlPath, basePath);
   const siteName = targetConfig.displayName || resolveSsrLabel(SSR_LABEL_KEY.DEFAULT_SITE_NAME);
-  const normalizedOrigin = origin.replace(/\/+$/, '');
+  const normalizedOrigin = trimTrailingSlashes(origin);
   const canonicalUrl = `${normalizedOrigin}${routePath}`;
   const themeCss = createThemeManager({ themeId }).renderThemeStyleBlock();
   const backendMode = backend.flavor === BACKEND_FLAVOR.OTT ? BACKEND_FLAVOR.OTT : BACKEND_FLAVOR.JELLYFIN;
@@ -74,8 +76,8 @@ export const renderSsrRoute = async (options: RenderSsrRouteOptions): Promise<Ss
   let hero: MediaItem | null = null;
   let rails: HomeFeedResult['rails'] = [];
 
-  const itemMatch = /^\/(details|player)\/([^/]+)$/.exec(routePath);
-  const libMatch = /^\/library\/([^/]+)$/.exec(routePath);
+  const itemMatch = SSR_ITEM_ROUTE_PATTERN.exec(routePath);
+  const libMatch = SSR_LIBRARY_ROUTE_PATTERN.exec(routePath);
 
   if (itemMatch) {
     const mode = itemMatch[1] === 'player' ? 'watch' : 'details';

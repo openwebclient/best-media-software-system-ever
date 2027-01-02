@@ -1,29 +1,26 @@
 import { createInMemoryBackendAdapter } from '@openwebclient/backend-mock';
 import { createStreamingOttBackendAdapter } from '@openwebclient/backend-ott';
 import {
+  BOOT_ERROR_CATEGORY,
   BOOT_ERROR_CODE,
+  BOOT_ERROR_REGISTRY,
+  isBootErrorCategory,
   jellyfinConnectionStore,
   probeJellyfinServer,
+  type BootErrorCategory,
   type BootErrorCode,
 } from '../../shared/state/jellyfinConnectionStore.ts';
 import { parseSsrTargetConfig } from '../../shared/state/ssrStateParsers.ts';
 import { BACKEND_FLAVOR, type ComposedBackendAdapter, type TargetConfig } from '#types';
 import { ensureComposerComponentsForView } from '../lazyComponentGroups.ts';
+import { BOOT_AUTH_ERROR_PATTERN } from './bootPatterns.ts';
 import { createHydratedJellyfinBackend } from './hydrateJellyfinAdapter.ts';
 
 export const FAST_FAIL_BOOT_TIMEOUT_MS = 1500;
 export const FAST_FAIL_MAX_RETRIES = 0;
 const TV_TARGETS = new Set(['tizen', 'webos', 'vidaa', 'playstation', 'xbox']);
 
-/** Closed-world boot failure categories surfaced by fast-fail reachability and boot guards. */
-export const BOOT_ERROR_CATEGORY = Object.freeze({
-  NETWORK: 'network',
-  AUTH: 'auth',
-} as const);
-export type BootErrorCategory = (typeof BOOT_ERROR_CATEGORY)[keyof typeof BOOT_ERROR_CATEGORY];
-const BOOT_ERROR_CATEGORY_SET = new Set<string>(Object.values(BOOT_ERROR_CATEGORY));
-export const isBootErrorCategory = (value: unknown): value is BootErrorCategory =>
-  typeof value === 'string' && BOOT_ERROR_CATEGORY_SET.has(value);
+export { BOOT_ERROR_CATEGORY, isBootErrorCategory, type BootErrorCategory };
 
 /** Closed-world runtime backend modes supported by browser bootstrap. */
 export const RUNTIME_MODE = Object.freeze({
@@ -68,18 +65,21 @@ export const createSelectedBackend = (mode: RuntimeMode, serverUrl: string | nul
     : createInMemoryBackendAdapter({ flavor: mode === RUNTIME_MODE.OTT ? BACKEND_FLAVOR.OTT : BACKEND_FLAVOR.JELLYFIN });
 };
 
-const bootFail = (isAuthFailure: boolean, message: string, routePath: string): BootReachabilityFailure => ({
-  ok: false,
-  code: isAuthFailure ? BOOT_ERROR_CODE.AUTH : BOOT_ERROR_CODE.NETWORK,
-  category: isAuthFailure ? BOOT_ERROR_CATEGORY.AUTH : BOOT_ERROR_CATEGORY.NETWORK,
-  message,
-  retryable: true,
-  preservedRoutePath: routePath || '/',
-});
+const bootFail = (isAuthFailure: boolean, message: string, routePath: string): BootReachabilityFailure => {
+  const descriptor = BOOT_ERROR_REGISTRY[isAuthFailure ? BOOT_ERROR_CODE.AUTH : BOOT_ERROR_CODE.NETWORK];
+  return {
+    ok: false,
+    code: descriptor.code,
+    category: descriptor.category,
+    message: message || descriptor.defaultMessage,
+    retryable: true,
+    preservedRoutePath: routePath || '/',
+  };
+};
 
 /** Classifies an unexpected live-boot exception into `ERR-AUTH-001` or `ERR-NET-001`. */
 export const classifyBootFailure = (error: unknown, routePath: string): BootReachabilityFailure =>
-  bootFail(/\b(401|403|unauth|token|auth)\b/i.test(String(error)), error instanceof Error ? error.message : String(error), routePath);
+  bootFail(BOOT_AUTH_ERROR_PATTERN.test(String(error)), error instanceof Error ? error.message : String(error), routePath);
 
 /** Probes live server reachability with a 1500ms timeout and `maxRetries: 0` before full boot. */
 export const verifyLiveBootReachability = async (options: {
