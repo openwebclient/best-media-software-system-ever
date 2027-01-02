@@ -112,6 +112,29 @@ describe('bootReachability fast-fail gate', () => {
     assert.equal(isRuntimeMode('invalid-mode'), false);
   });
 
+  it('validates /Users/Me when accessToken is provided and fails with ERR-AUTH-001 on 401', async () => {
+    const mockFetch = (status: number, meBody: unknown): typeof fetch => async (input) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('/System/Info/Public')) return Response.json({ ServerName: 'HomeJF', Version: '10.9.11' });
+      return new Response(JSON.stringify(meBody), { status, headers: { 'content-type': 'application/json' } });
+    };
+
+    const expired = await verifyLiveBootReachability({
+      mode: 'jellyfin-live', serverUrl: 'http://live-jellyfin.local:8096', routePath: '/player/1',
+      hasSavedToken: true, accessToken: 'stale-tok', userId: 'u-1', pageProtocol: 'http:',
+      fetchImpl: mockFetch(401, {}),
+    });
+    assert.equal(expired.ok, false);
+    if (!expired.ok) assert.equal(expired.code, 'ERR-AUTH-001');
+
+    const ok = await verifyLiveBootReachability({
+      mode: 'jellyfin-live', serverUrl: 'http://live-jellyfin.local:8096', routePath: '/player/1',
+      hasSavedToken: true, accessToken: 'valid-tok', userId: null, pageProtocol: 'http:',
+      fetchImpl: mockFetch(200, { Id: 'u-99', Name: 'brad' }),
+    });
+    assert.deepEqual(ok, { ok: true });
+  });
+
   it('couples every BOOT_ERROR_CODE to a frozen BOOT_ERROR_REGISTRY descriptor', () => {
     assert.equal(Object.isFrozen(BOOT_ERROR_REGISTRY), true);
     for (const code of Object.values(BOOT_ERROR_CODE)) {

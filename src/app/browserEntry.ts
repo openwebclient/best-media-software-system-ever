@@ -11,7 +11,7 @@ import { resolveRuntimeBootConfig, type OpenClientRuntimeConfig } from './bootst
 import { APP_ROUTE_METADATA, COMPOSER_ROUTES } from './composerRoutes.ts';
 import { createComposerApp } from './createComposerApp.ts';
 import { mountMediaViews } from './shell/mountMediaViews.ts';
-import { jellyfinConnectionStore } from '../shared/state/jellyfinConnectionStore.ts';
+import { jellyfinConnectionStore, BOOT_ERROR_CODE } from '../shared/state/jellyfinConnectionStore.ts';
 import { APP_EVENTS, STORE_ACTIONS, UI_MODE } from '#types';
 import { applySsrInitialState, readSsrInitialState, type SsrInitialStatePayload } from '../shared/state/ssrHydration.ts';
 import type { ComposerApp, TargetConfig } from '#types';
@@ -31,6 +31,8 @@ declare global { interface Window { __OPENCLIENT_CONFIG__?: OpenClientRuntimeCon
 const getDoc = (): Document | null => resolveTargetDocument(undefined, undefined);
 const byId = (id: string): HTMLElement | null => getDoc()?.getElementById(id) ?? null;
 const searchParams = (): URLSearchParams => new URLSearchParams(window.location.search);
+const clearStaleToken = (): void => { const c = jellyfinConnectionStore.getConnection(); if (c?.accessToken) jellyfinConnectionStore.setConnection({ ...c, accessToken: null }); };
+const postLoginPath = (fallback: string | undefined): string | undefined => { const n = searchParams().get('next'); return n && n.startsWith('/') && !n.startsWith('//') ? n : fallback; };
 let disposeBoot: (() => Promise<void>) | null = null;
 let cachedTargetConfig: TargetConfig | null = null, pendingSsrState: SsrInitialStatePayload | null = null;
 let activeMode: RuntimeMode = RUNTIME_MODE.JELLYFIN, activeServerOverride: string | null = null;
@@ -45,20 +47,19 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
   const root = byId('app'), preservedPath = navigateTo || `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
   if (mode === RUNTIME_MODE.JELLYFIN_LIVE) {
-    const reachability = await verifyLiveBootReachability({ mode, serverUrl: serverOverride, routePath: preservedPath, hasSavedToken: Boolean(jellyfinConnectionStore.getConnection()?.accessToken) });
-    if (!reachability.ok) { showBootError(root, reachability, serverOverride, startWithMode); return; }
+    const conn = jellyfinConnectionStore.getConnection();
+    const reachability = await verifyLiveBootReachability({ mode, serverUrl: serverOverride, routePath: preservedPath, hasSavedToken: Boolean(conn?.accessToken), accessToken: conn?.accessToken ?? null, userId: conn?.userId ?? null });
+    if (!reachability.ok) { if (reachability.code === BOOT_ERROR_CODE.AUTH) clearStaleToken(); showBootError(root, reachability, serverOverride, startWithMode); return; }
   }
 
   const pipeline = createSpaBootPipeline({
     onPhase: (entry) => { activeApp?.eventBus.emit(APP_EVENTS.APP_BOOT_STAGE, entry); },
     env: async ({ track }) => {
-      const app = createComposerApp({
-        targetConfig, routes: APP_ROUTE_METADATA, backend: createSelectedBackend(mode, serverOverride),
-        notificationAutoDismissMs: resolveNotificationAutoDismissMs(window.__OPENCLIENT_CONFIG__?.notificationAutoDismissMs),
-      });
+      const app = createComposerApp({ targetConfig, routes: APP_ROUTE_METADATA, backend: createSelectedBackend(mode, serverOverride), notificationAutoDismissMs: resolveNotificationAutoDismissMs(window.__OPENCLIENT_CONFIG__?.notificationAutoDismissMs) });
       activeApp = app;
+
       try { track(await app.boot()); } catch (err: unknown) {
-        if (mode === RUNTIME_MODE.JELLYFIN_LIVE) showBootError(root, classifyBootFailure(err, preservedPath), serverOverride, startWithMode);
+        if (mode === RUNTIME_MODE.JELLYFIN_LIVE) { const f = classifyBootFailure(err, preservedPath); if (f.code === BOOT_ERROR_CODE.AUTH) clearStaleToken(); showBootError(root, f, serverOverride, startWithMode); }
         throw err;
       }
       if (navigateTo) app.router.navigate(navigateTo);
@@ -70,7 +71,10 @@ const startWithMode = async (mode: RuntimeMode, serverOverride: string | null = 
       onDispose(mountMediaViews(env.app, root, {
         onSwitchBackend: switchBackend,
         onSwitchTarget: (t) => { if (cachedTargetConfig) { cachedTargetConfig = withTarget(cachedTargetConfig, t); void startWithMode(activeMode, activeServerOverride, 'target'); } },
-        onConnectJellyfin: () => { const c = jellyfinConnectionStore.getConnection(); if (c) void startWithMode(RUNTIME_MODE.JELLYFIN_LIVE, c.serverUrl, 'backend', env.app.router.getCurrent().path !== '/' ? '/' : undefined); },
+        onConnectJellyfin: () => {
+          const c = jellyfinConnectionStore.getConnection();
+          if (c) void startWithMode(RUNTIME_MODE.JELLYFIN_LIVE, c.serverUrl, 'backend', postLoginPath(env.app.router.getCurrent().path !== '/' ? '/' : undefined));
+        },
         onDisconnectJellyfin: () => switchBackend(RUNTIME_MODE.JELLYFIN),
       }));
     },

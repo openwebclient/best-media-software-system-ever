@@ -209,7 +209,7 @@ describe('playerViewHelpers cold route, error, and phantom-state guards', () => 
       assert.equal(requests[0]?.['subtitlesUrl'], 'https://jf.example/sub/en.vtt');
       assert.deepEqual(requests[0]?.['subtitleFallbackUrls'], ['https://jf.example/sub/en.srt']);
       assert.equal(requests[0]?.['subtitleRequiresServerBurnIn'], true);
-      assert.deepEqual(requests[0]?.['subtitleTracks'], [{ id: 'en', index: 2, language: 'en', deliveryUrl: 'https://jf.example/sub/en.vtt' }]);
+      assert.deepEqual(requests[0]?.['subtitleTracks'], ['off', 'en-US']);
     } finally {
       restore();
     }

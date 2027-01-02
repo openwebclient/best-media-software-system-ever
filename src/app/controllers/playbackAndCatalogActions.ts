@@ -1,14 +1,17 @@
 import type { ClientRouter } from '@build-once-spa/client-router';
+import { APP_VIEW_ID } from '@openwebclient/app-kit/routing';
 import type { AccessibilityAnnouncer, ReactiveStore, TelemetryPipeline } from '@openwebclient/core/types';
-import type { MediaEpisode, PlaybackInfoResult } from '@openwebclient/data-types';
+import type { MediaEpisode, MediaItem } from '@openwebclient/data-types';
 import type { createAdBreakManager } from '@openwebclient/media-ads/adBreakManager';
 import type { PlaybackEngine, createAudioQueue } from '@openwebclient/media-core';
 import type { DeviceContext } from '@openwebclient/platform/types';
 import {
   selectActiveProfile, selectCatalogFromStore, selectLibraries, selectPlaybackState, selectStoreState,
 } from '#selectors';
-import type { ComposedBackendAdapter, ComposerState } from '#types';
-import { toRecordArray } from '#utils';
+import type { ComposedBackendAdapter, ComposerState, PlaybackInfoWithSubtitles } from '#types';
+import { isRecord, toRecordArray } from '#utils';
+import { loadViewRenderer } from '../composerRoutes.ts';
+import { ensureComposerComponentsForView } from '../lazyComponentGroups.ts';
 import { createControllerHelpers, createPlayNetworkUrlAction, isMatureRatingBlocked, normalizeSeasonList, playbackSessionTokens, resolveLibraryCollectionItems, startInitialAdPod } from './playbackPolicyHelpers.ts';
 import { hydratePlayerRouteItem } from './playerRouteHydration.ts';
 
@@ -29,28 +32,35 @@ export interface PlaybackAndCatalogDeps {
 export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
   const { backend, deviceContext, store, router, telemetry, announcer, playback, audioQueue, drm, adBreakManager } = d;
   const { notify, patch, track } = createControllerHelpers(backend, store, telemetry);
-  let lastPlaybackInfo: PlaybackInfoResult | null = null;
+  let lastPlaybackInfo: PlaybackInfoWithSubtitles | null = null;
+  let loadedDetailsItem: MediaItem | null = null;
   const patchCatalog = (p: Record<string, unknown>): void => patch({ catalog: { ...selectCatalogFromStore(store), ...p } });
   const recHistory = (item: { id: string; title: string }): void => { store.dispatch('HISTORY/RECORD', { id: item.id, title: item.title }); };
 
   const openItemDetails = async (itemId: string) => {
     const item = await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
+    loadedDetailsItem = item;
 
-    let seasons = normalizeSeasonList(item.seasons), episodes = toRecordArray(item.episodes), activeSeasonId: string | null = seasons[0]?.id ?? null;
+    const rec = isRecord(item) ? item : null;
+    const seriesId = (rec && typeof rec['seriesId'] === 'string' && rec['seriesId']) || item.id;
+    const itemSeasonId = rec && typeof rec['seasonId'] === 'string' && rec['seasonId'] ? rec['seasonId'] : null;
+    let seasons = normalizeSeasonList(item.seasons), episodes = toRecordArray(item.episodes), activeSeasonId: string | null = itemSeasonId ?? seasons[0]?.id ?? null;
+
     try {
-      const fetched = await backend.catalog.getSeasons?.(item.id);
+      const fetched = await backend.catalog.getSeasons?.(seriesId);
       if (Array.isArray(fetched) && fetched.length > 0) {
         seasons = normalizeSeasonList(fetched);
-        activeSeasonId = seasons[0]?.id ?? null;
-        const eps = toRecordArray(await backend.catalog.getEpisodes?.(item.id, activeSeasonId ?? undefined));
+        activeSeasonId = (itemSeasonId && seasons.some((s) => s.id === itemSeasonId) ? itemSeasonId : seasons[0]?.id) ?? null;
+        const eps = toRecordArray(await backend.catalog.getEpisodes?.(seriesId, activeSeasonId ?? undefined));
         if (eps.length > 0) episodes = eps;
       }
     } catch (err: unknown) { track('catalog:seasons_fallback', { itemId: item.id, reason: err instanceof Error ? err.message : String(err) }); }
 
     patchCatalog({ selectedItem: { ...item, seasons, activeSeasonId, episodes } });
     track('catalog:view_details', { itemId: item.id });
-    return router.navigate(`/details/${item.id}`);
+    const targetPath = `/details/${item.id}`;
+    return router.getCurrent().path === targetPath ? router.getCurrent() : router.navigate(targetPath);
   };
 
   const openLibraryDetails = async (libraryId: string) => {
@@ -62,7 +72,10 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
   };
 
   const playItem = async (itemId: string, { upNextItem = null }: { upNextItem?: Record<string, unknown> | null } = {}) => {
-    const item = await backend.catalog.getItemDetails(itemId);
+    const cached = selectCatalogFromStore(store).selectedItem;
+    const item = loadedDetailsItem?.id === itemId && isRecord(cached) && cached['id'] === itemId
+      ? loadedDetailsItem
+      : await backend.catalog.getItemDetails(itemId);
     if (!item) return null;
 
     const st = selectStoreState(store), prof = selectActiveProfile(st);
@@ -81,17 +94,20 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
       return q;
     }
 
+    void ensureComposerComponentsForView(APP_VIEW_ID.PLAYER).catch(() => []);
+    void loadViewRenderer(APP_VIEW_ID.PLAYER).catch(() => null);
     const info = await backend.playback.resolvePlaybackInfo(item.id, { lowMemoryMode: deviceContext.playbackProfile.lowMemoryMode });
     if (!info || typeof info.streamUrl !== 'string' || !info.streamUrl.trim()) {
       lastPlaybackInfo = null; track('playback:unavailable', { itemId: item.id, reason: 'stream-unavailable' });
       return { blocked: true, reason: 'stream-unavailable', item };
     }
+
     lastPlaybackInfo = info;
     if (info.drm && drm?.probeSupportedKeySystem) await drm.probeSupportedKeySystem().catch(() => null);
     startInitialAdPod(info, adBreakManager);
 
     const state = playback.load(item, { playbackInfo: info, upNextItem });
-    await backend.playback.reportProgress({ itemId: item.id, positionSec: state.positionSec, state: state.status, ...playbackSessionTokens(info) });
+    void Promise.resolve(backend.playback.reportProgress({ itemId: item.id, positionSec: state.positionSec, state: state.status, ...playbackSessionTokens(info) })).catch(() => undefined);
     recHistory(item);
     store.dispatch('ERROR/SET', null);
 
@@ -103,6 +119,7 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
 
   return {
     getLastPlaybackInfo: () => lastPlaybackInfo,
+    setLastPlaybackInfo: (info: PlaybackInfoWithSubtitles | null) => { lastPlaybackInfo = info; },
     openItemDetails,
     openLibraryDetails,
     playItem,

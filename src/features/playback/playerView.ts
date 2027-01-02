@@ -4,12 +4,16 @@ import { mergePlayerViewState, syncPlayerEpisodeDrawer } from '@openwebclient/ap
 import { teardownAmbientVideo } from '@openwebclient/ui-kit';
 import type { LoadPlayerMediaOptions, PlayerViewState } from '@openwebclient/ui-player';
 import { selectPlaybackState } from '#selectors';
-import { PLAYBACK_STATUS, type ComposerApp, type ComposerState, type PlaybackSubtitleTrackDescriptor, type PlayerMountContext } from '#types';
+import { PLAYBACK_STATUS, type ComposerApp, type ComposerState, type PlaybackAudioTrackDescriptor, type PlaybackSubtitleTrackDescriptor, type PlayerMountContext } from '#types';
+
+type TrackInput = string | PlaybackAudioTrackDescriptor | PlaybackSubtitleTrackDescriptor;
+const toTrackLabel = (t: TrackInput): string => (typeof t === 'string' ? t : t.displayTitle ?? t.label ?? t.language ?? t.id ?? '');
 
 type ComposerLoadMediaOptions = LoadPlayerMediaOptions & {
   subtitleFallbackUrls?: ReadonlyArray<string>;
   subtitleRequiresServerBurnIn?: boolean;
-  subtitleTracks?: ReadonlyArray<string | PlaybackSubtitleTrackDescriptor>;
+  subtitleTracks?: ReadonlyArray<string>;
+  audioTracks?: ReadonlyArray<string>;
 };
 import { hasPlayableSource } from '#utils';
 import { mountEl, renderPanelHeader, toErrorScreenInfo } from '../../components/index.ts';
@@ -69,14 +73,23 @@ export const renderPlayerView = (app: ComposerApp, state: ComposerState, viewHos
     playerContext.loadedStreamUrl = null;
   }
 
+  const renegotiatedUrl: unknown = Reflect.get(playerContext.el, '__loadedStreamUrl');
+  if (typeof renegotiatedUrl === 'string' && renegotiatedUrl === pbInfo?.streamUrl) {
+    playerContext.loadedStreamUrl = renegotiatedUrl;
+  }
+
   const prev: Partial<PlayerViewState> = playerContext.el.playerState ?? {};
   const pAudio = prev.audioTracks ?? [], pSubs = prev.subtitleTracks ?? [];
   const hasSource = hasPlayableSource(pbState, pbInfo);
   const loaded = Boolean(playerContext.loadedStreamUrl && (!pbInfo?.streamUrl || playerContext.loadedStreamUrl === pbInfo.streamUrl));
+  const audioLabels = (pbInfo?.audioTracks ?? pbInfo?.audioTrackDescriptors ?? pbState.audioTracks ?? []).map(toTrackLabel).filter(Boolean);
+  const subLabels = (pbInfo?.subtitleTracks ?? pbInfo?.subtitleTrackDescriptors ?? pbState.subtitleTracks ?? []).map(toTrackLabel).filter(Boolean);
 
   const merged = mergePlayerViewState(
     {
       ...pbState,
+      ...(audioLabels.length > 0 ? { audioTracks: audioLabels } : {}),
+      ...(subLabels.length > 0 ? { subtitleTracks: subLabels } : {}),
       status: !hasSource && pbState.status === PLAYBACK_STATUS.PLAYING ? PLAYBACK_STATUS.IDLE : pbState.status,
       subtitleTrack: loaded && pSubs.length && !pSubs.includes(pbState.subtitleTrack) ? (prev.subtitleTrack || 'off') : pbState.subtitleTrack,
     },
@@ -118,7 +131,8 @@ export const renderPlayerView = (app: ComposerApp, state: ComposerState, viewHos
       subtitlesText: pbInfo.sampleSubtitlesVtt || null, subtitlesUrl: pbInfo.subtitlesUrl ?? null,
       subtitleFallbackUrls: pbInfo.subtitleFallbackUrls ?? [],
       subtitleRequiresServerBurnIn: Boolean(pbInfo.subtitleRequiresServerBurnIn),
-      subtitleTracks: pbInfo.subtitleTrackDescriptors ?? pbInfo.subtitleTracks ?? [],
+      audioTracks: (pbInfo.audioTracks ?? pbInfo.audioTrackDescriptors ?? []).map(toTrackLabel).filter(Boolean),
+      subtitleTracks: (pbInfo.subtitleTracks ?? pbInfo.subtitleTrackDescriptors ?? []).map(toTrackLabel).filter(Boolean),
       assSubtitleUrl: pbInfo.assSubtitleUrl || null, fontAttachmentUrls: pbInfo.fontAttachmentUrls || [],
       skipSegments: pbInfo.skipSegments || [], autoSkipIntros: Boolean(state.settings?.['autoSkipIntros']), autoplay: true,
     };

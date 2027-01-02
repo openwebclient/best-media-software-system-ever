@@ -84,17 +84,39 @@ export const classifyBootFailure = (error: unknown, routePath: string): BootReac
 /** Probes live server reachability with a 1500ms timeout and `maxRetries: 0` before full boot. */
 export const verifyLiveBootReachability = async (options: {
   readonly mode: RuntimeMode; readonly serverUrl: string | null; readonly routePath: string; readonly hasSavedToken: boolean;
+  readonly accessToken?: string | null; readonly userId?: string | null;
   readonly fetchImpl?: typeof fetch | null; readonly pageProtocol?: string; readonly timeoutMs?: number;
 }): Promise<{ readonly ok: true } | BootReachabilityFailure> => {
   if (options.mode !== RUNTIME_MODE.JELLYFIN_LIVE) return { ok: true };
   const targetUrl = options.serverUrl || jellyfinConnectionStore.getConnection()?.serverUrl || 'http://localhost:8096';
-  const probeResult = await probeJellyfinServer(targetUrl, {
-    timeoutMs: options.timeoutMs ?? FAST_FAIL_BOOT_TIMEOUT_MS,
-    pageProtocol: options.pageProtocol,
-    ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
-  });
+  const timeoutMs = options.timeoutMs ?? FAST_FAIL_BOOT_TIMEOUT_MS;
+  const probeResult = await probeJellyfinServer(targetUrl, { timeoutMs, pageProtocol: options.pageProtocol, ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}) });
+
   if (!probeResult.ok) return bootFail(false, probeResult.message || targetUrl, options.routePath);
-  return options.hasSavedToken ? { ok: true } : bootFail(true, `Sign in (${probeResult.serverName ?? targetUrl})`, options.routePath);
+  if (!options.hasSavedToken) return bootFail(true, `Sign in (${probeResult.serverName ?? targetUrl})`, options.routePath);
+  if (!options.accessToken) return { ok: true };
+
+  const f = options.fetchImpl ?? (typeof fetch < 'u' ? fetch.bind(globalThis) : null);
+  if (!f) return options.userId ? { ok: true } : bootFail(true, `Sign in (${probeResult.serverName ?? targetUrl})`, options.routePath);
+
+  const auth = `MediaBrowser Client="OpenClient Media", Device="Browser Client", DeviceId="openclient-device-1", Version="0.1.0", Token="${options.accessToken.replace(/"/g, '')}"`;
+  const ctrl = typeof AbortController < 'u' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+
+  try {
+    const res = await f(`${targetUrl.replace(/\/+$/, '')}/Users/Me`, { headers: { Authorization: auth, Accept: 'application/json' }, ...(ctrl ? { signal: ctrl.signal } : {}) });
+    if (res.status === 401 || res.status === 403 || !res.ok) return bootFail(true, `Session expired (${probeResult.serverName ?? targetUrl})`, options.routePath);
+    if (!options.userId) {
+      const me: unknown = await res.json().catch(() => null);
+      const meId = me && typeof me === 'object' ? Reflect.get(me, 'Id') : null;
+      if (typeof meId !== 'string' || !meId) return bootFail(true, `Sign in (${probeResult.serverName ?? targetUrl})`, options.routePath);
+    }
+  } catch {
+    if (!options.userId) return bootFail(true, `Sign in (${probeResult.serverName ?? targetUrl})`, options.routePath);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
+  return { ok: true };
 };
 
 export type RestartWithMode = (mode: RuntimeMode, serverOverride: string | null, announceKind?: 'target' | 'backend' | 'fallback', navigateTo?: string) => Promise<void>;
@@ -112,7 +134,11 @@ export const showBootError = (root: HTMLElement | null, failure: BootReachabilit
   errorScreen.addEventListener?.('sbc-error-recovery', (event: Event) => {
     const action = Reflect.get(Reflect.get(event, 'detail') ?? {}, 'action');
     if (action === 'retry') void restartWithMode(RUNTIME_MODE.JELLYFIN_LIVE, serverUrl, undefined, failure.preservedRoutePath);
-    else if (action === 'reauth') void restartWithMode(RUNTIME_MODE.JELLYFIN, null, undefined, `/servers?next=${encodeURIComponent(failure.preservedRoutePath)}`);
-    else if (action === 'home') void restartWithMode(RUNTIME_MODE.JELLYFIN, null, 'fallback', '/');
+    else if (action === 'reauth') {
+      void restartWithMode(RUNTIME_MODE.JELLYFIN, null, undefined, `/settings?tab=servers&reauth=1&next=${encodeURIComponent(failure.preservedRoutePath)}`);
+    } else if (action === 'home') {
+      jellyfinConnectionStore.disconnect();
+      void restartWithMode(RUNTIME_MODE.JELLYFIN, null, 'fallback', '/');
+    }
   });
 };

@@ -4,12 +4,18 @@ import { renderServersView } from '../serversView.ts';
 import { createRouteTestHarness } from '../../../__tests__/routeTestHelper.ts';
 
 describe('serversView', () => {
-  it('renders <sbc-server-switcher> with saved servers or primary backend fallback', async () => {
-    const { app, viewHost, created, runWithDocument } = await createRouteTestHarness();
-    await runWithDocument(() => {
-      renderServersView({ app, view: 'servers', route: { path: '/servers', params: {}, query: {}, matched: null }, state: app.store.getState(), viewHost });
+  it('redirects /servers to /settings?tab=servers while preserving reauth and next params', async () => {
+    const { app, viewHost } = await createRouteTestHarness();
+    renderServersView({
+      app,
+      view: 'servers',
+      route: { path: '/servers', params: {}, query: { reauth: '1', next: '/player/ep-1' }, matched: null },
+      state: app.store.getState(),
+      viewHost,
     });
-    const el = created.find((e) => e.tagName === 'SBC-SERVER-SWITCHER');
-    assert.ok(el && Array.isArray(el['servers']) && el['servers'].length >= 1);
+    assert.equal(app.router.getCurrent().path, '/settings');
+    assert.equal(app.router.getCurrent().query['tab'], 'servers');
+    assert.equal(app.router.getCurrent().query['reauth'], '1');
+    assert.equal(app.router.getCurrent().query['next'], '/player/ep-1');
   });
 });

@@ -93,7 +93,9 @@ describe('bindViewEvents', () => {
     await root.dispatch('sbc-privacy-action', { action: 'clear-search-history' });
     await root.dispatch('sbc-privacy-action', { action: 'do-not-sell' });
     await root.dispatch('sbc-error-recovery', { action: 'reauth' });
-    assert.equal(app.router.getCurrent().path, '/auth');
+    assert.equal(app.router.getCurrent().path, '/settings');
+    assert.equal(app.router.getCurrent().query['tab'], 'servers');
+    assert.equal(app.router.getCurrent().query['reauth'], '1');
     await root.dispatch('sbc-dismiss-notification', { id: 'n-1' });
 
     assert.equal(selectStoreState(app.store).privacy.doNotSell, true);
@@ -128,6 +130,10 @@ describe('bindViewEvents', () => {
     await root.dispatch('sbc-select-episode', { item: scifi, episode: firstScifiEpisode });
     await new Promise((resolve) => setTimeout(resolve, 25));
     assert.equal(app.router.getCurrent().path, '/player/scifi-008-s1e1');
+
+    await root.dispatch('sbc-details-action', { action: 'play', item: { id: 'ep-202', title: 'E2', kind: 'EPISODE', seriesId: 'series-002', episodes: [episode, { id: 'ep-202', title: 'E2', kind: 'EPISODE' }] } });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    assert.equal(app.router.getCurrent().path, '/player/ep-202');
 
     unbind();
     for (const set of root.listeners.values()) assert.equal(set.size, 0);

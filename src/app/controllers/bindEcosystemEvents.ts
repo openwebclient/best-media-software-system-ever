@@ -110,7 +110,7 @@ export const bindEcosystemEvents = (app: ComposerApp, rootContainer: EventTarget
   on<{ action?: string }>(SBC_EVENT.COMPLIANCE_ACTION, (d) => {
     tr(TELEMETRY_EVENTS.COMPLIANCE_ACTION, d);
     if (d.action === COMPLIANCE_ACTION.ACCEPT_TOS) resume({ tosRequired: false });
-    else if (d.action === COMPLIANCE_ACTION.REAUTHENTICATE || d.action === COMPLIANCE_ACTION.SIGN_OUT) nav('/auth');
+    else if (d.action === COMPLIANCE_ACTION.REAUTHENTICATE || d.action === COMPLIANCE_ACTION.SIGN_OUT) nav(d.action === COMPLIANCE_ACTION.REAUTHENTICATE ? '/settings?tab=servers&reauth=1' : '/auth');
     else if (d.action === COMPLIANCE_ACTION.EXIT_APP) app.deviceContext.exitAppCallback?.();
   }, true);
   on<{ action?: string }>(SBC_EVENT.ONBOARDING_ACTION, (d) => { tr(TELEMETRY_EVENTS.ONBOARDING_ACTION, d); resume(); }, true);

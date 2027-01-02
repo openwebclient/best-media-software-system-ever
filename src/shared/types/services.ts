@@ -75,19 +75,16 @@ export interface MediaServicesBundle {
   tts: TtsEngine;
 }
 
+/** Optional per-track audio stream descriptor attached to playback payloads. */
+export interface PlaybackAudioTrackDescriptor {
+  readonly id?: string; readonly index?: number; readonly language?: string;
+  readonly label?: string; readonly displayTitle?: string; readonly codec?: string; readonly isDefault?: boolean;
+}
+
 /** Optional per-track subtitle delivery and server burn-in metadata attached to playback payloads. */
-export interface PlaybackSubtitleTrackDescriptor {
-  readonly id?: string;
-  readonly index?: number;
-  readonly language?: string;
-  readonly label?: string;
-  readonly displayTitle?: string;
-  readonly codec?: string;
-  readonly deliveryUrl?: string;
-  readonly fallbackUrls?: ReadonlyArray<string>;
-  readonly requiresServerBurnIn?: boolean;
-  readonly isDefault?: boolean;
-  readonly isExternal?: boolean;
+export interface PlaybackSubtitleTrackDescriptor extends PlaybackAudioTrackDescriptor {
+  readonly deliveryUrl?: string; readonly fallbackUrls?: ReadonlyArray<string>;
+  readonly requiresServerBurnIn?: boolean; readonly isExternal?: boolean;
 }
 
 /** Extended playback info carrying optional Jellyfin/backend sidecar subtitle URLs and burn-in flags. */
@@ -95,6 +92,7 @@ export interface PlaybackInfoWithSubtitles extends PlaybackInfoResult {
   subtitlesUrl?: string | null;
   subtitleFallbackUrls?: ReadonlyArray<string>;
   subtitleRequiresServerBurnIn?: boolean;
+  audioTrackDescriptors?: ReadonlyArray<PlaybackAudioTrackDescriptor>;
   subtitleTrackDescriptors?: ReadonlyArray<PlaybackSubtitleTrackDescriptor>;
 }
 
@@ -114,6 +112,7 @@ export interface ComposerApp extends MediaServicesBundle {
   resolveAsset(assetPath: string): string;
   getBootStages(): Array<Record<string, unknown>>;
   getLastPlaybackInfo(): PlaybackInfoWithSubtitles | null;
+  setLastPlaybackInfo?(info: PlaybackInfoWithSubtitles | null): void;
   openItemDetails(itemId: string): Promise<unknown>;
   openLibraryDetails(libraryId: string): Promise<unknown>;
   playItem(itemId: string, opts?: { upNextItem?: Record<string, unknown> | null }): Promise<unknown>;

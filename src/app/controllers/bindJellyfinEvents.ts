@@ -47,9 +47,9 @@ export const bindJellyfinEvents = (app: ComposerApp, rootContainer: EventTarget,
   }, true);
 
   on<{ item?: Record<string, unknown>; seasonId?: string }>(SBC_EVENT.SELECT_SEASON, async (d) => {
-    const itemId = String(d.item?.['id'] ?? '');
-    if (!itemId || !d.seasonId) return;
-    const episodes = (await app.backend.catalog.getEpisodes?.(itemId, d.seasonId)) ?? [];
+    const seriesId = (typeof d.item?.['seriesId'] === 'string' && d.item['seriesId']) || String(d.item?.['id'] ?? '');
+    if (!seriesId || !d.seasonId) return;
+    const episodes = (await app.backend.catalog.getEpisodes?.(seriesId, d.seasonId)) ?? [];
     app.store.dispatch(STORE_ACTIONS.STATE_PATCH, { catalog: { ...selectCatalogFromStore(app.store), selectedItem: { ...(d.item || {}), activeSeasonId: d.seasonId, episodes } } });
     renderView();
   });

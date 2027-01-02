@@ -47,7 +47,7 @@ export type {
 } from './appState.ts';
 export type {
   PlayerRouteHydrationReason, PlayerRouteHydrationResult, MediaServicesBundle,
-  PlaybackSubtitleTrackDescriptor, PlaybackInfoWithSubtitles, ComposerApp
+  PlaybackAudioTrackDescriptor, PlaybackSubtitleTrackDescriptor, PlaybackInfoWithSubtitles, ComposerApp
 } from './services.ts';
 export type {
   DisplayLayoutMode, DisplayNavChrome, DisplayDensity, DisplayHeroDensity, DisplayOverrideSource,

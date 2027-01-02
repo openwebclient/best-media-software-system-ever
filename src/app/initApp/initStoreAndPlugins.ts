@@ -33,7 +33,14 @@ export const initStoreAndPlugins = ({ targetConfig, backend, deviceContext, even
     media.createPlayerAnalyticsPlugin({ track }),
     media.createPlayerQoSPlugin({ recordMetric: (m, p) => track(`qos:${m}`, p) }),
     createAppAnalyticsPlugin({ track }),
-    media.createSkipCuesPlugin({ fetchSkipCues: async (id) => { const i = await backend.playback.resolvePlaybackInfo(id, { lowMemoryMode: deviceContext.playbackProfile?.lowMemoryMode }); return Array.isArray(i?.skipSegments) ? i.skipSegments : []; } }),
+    media.createSkipCuesPlugin({
+      fetchSkipCues: async (id) => {
+        const pbState = services.playback.getState();
+        if (pbState.item?.id !== id) return [];
+        const segs = Reflect.get(pbState, 'skipSegments');
+        return Array.isArray(segs) ? segs : [];
+      },
+    }),
     media.createStreamKeepAlivePlugin({
       intervalMs: 0, errorManager: services.errorManager,
       renewLease: async ({ itemId, sessionToken, positionSec }) => { await backend.playback.reportProgress({ ...lease(itemId, positionSec, sessionToken), state: PLAYBACK_STATUS.PLAYING }); return { ok: true }; },

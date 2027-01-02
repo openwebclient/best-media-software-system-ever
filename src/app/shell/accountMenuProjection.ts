@@ -47,7 +47,7 @@ export const buildAccountMenuContract = (
       : { kind: 'sign-in', label: resolveShellLabel(SHELL_LABEL_KEY.CONNECT_JELLYFIN, t) },
     links: [
       { label: resolveShellLabel(SHELL_LABEL_KEY.LINK_PROFILES, t), path: '/profiles' },
-      { label: resolveShellLabel(SHELL_LABEL_KEY.LINK_SERVERS, t), path: '/servers' },
+      { label: resolveShellLabel(SHELL_LABEL_KEY.LINK_SERVERS, t), path: '/settings?tab=servers' },
       { label: resolveShellLabel(SHELL_LABEL_KEY.LINK_SETTINGS, t), path: '/settings' },
       ...(jf.connected ? [] : [{ label: resolveShellLabel(SHELL_LABEL_KEY.LINK_PLANS, t), path: '/plans' }]),
     ],
