@@ -59,7 +59,8 @@ export const createPlaybackAndCatalogActions = (d: PlaybackAndCatalogDeps) => {
 
     patchCatalog({ selectedItem: { ...item, seasons, activeSeasonId, episodes } });
     track('catalog:view_details', { itemId: item.id });
-    return router.navigate(`/details/${item.id}`);
+    const targetPath = `/details/${item.id}`;
+    return router.getCurrent().path === targetPath ? router.getCurrent() : router.navigate(targetPath);
   };
 
   const openLibraryDetails = async (libraryId: string) => {

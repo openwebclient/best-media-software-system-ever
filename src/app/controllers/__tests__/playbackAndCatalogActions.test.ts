@@ -168,4 +168,19 @@ describe('playbackAndCatalogActions', () => {
     await app.playItem('ep-99');
     assert.equal(detailCalls, 1);
   });
+
+  it('skips redundant router.navigate when already on /details/:id', async () => {
+    await app.router.navigate('/details/series-002');
+    let navigateCalls = 0;
+    const origNavigate = app.router.navigate.bind(app.router);
+    const testRouter = { ...app.router, navigate: (...args: Parameters<typeof origNavigate>) => { navigateCalls += 1; return origNavigate(...args); } };
+    const actions = createPlaybackAndCatalogActions({
+      backend: app.backend, deviceContext: app.deviceContext, store: app.store, router: testRouter,
+      telemetry: app.telemetry, announcer: app.announcer, playback: app.playback, audioQueue: app.audioQueue, drm: app.drm, adBreakManager: app.adBreakManager,
+    });
+
+    await actions.openItemDetails('series-002');
+    assert.equal(navigateCalls, 0);
+    assert.equal(selectCatalogFromStore(app.store).selectedItem?.['id'], 'series-002');
+  });
 });
