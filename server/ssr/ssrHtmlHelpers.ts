@@ -3,6 +3,7 @@ import type { SeoMetadataInput } from '@openwebclient/core';
 import { trimTrailingSlashes } from '#utils';
 import { APP_ROUTES } from '../../src/app/routes.ts';
 import { DEFAULT_SSR_LABELS, SSR_LABEL_KEY, resolveSsrLabel } from './ssrCopy.ts';
+import { HTTP_STATUS, type HttpStatus } from './httpStatus.ts';
 
 /** Human-readable section titles mapped to static SSR route paths for SEO and shell headings. */
 export const STATIC_ROUTE_TITLES: Readonly<Record<string, string>> = Object.freeze({
@@ -84,17 +85,17 @@ export const buildLibrarySsrSeoAndBody = (
   matchedName: string | null,
   siteName: string,
   canonicalUrl: string,
-): { status: number; seo: SeoMetadataInput; bodyHtml: string } => {
+): { status: HttpStatus; seo: SeoMetadataInput; bodyHtml: string } => {
   if (!matchedName) {
     const notFoundLabel = resolveSsrLabel(SSR_LABEL_KEY.NOT_FOUND);
     return {
-      status: 404,
+      status: HTTP_STATUS.NOT_FOUND,
       seo: { title: `${notFoundLabel} · ${siteName}`, description: `Library ${libId} was not found.`, canonicalUrl, ogType: 'website' },
       bodyHtml: `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(notFoundLabel)}</h1><p>Library ${escapeSsrText(libId)} was not found.</p></main>`,
     };
   }
   return {
-    status: 200,
+    status: HTTP_STATUS.OK,
     seo: { title: `${matchedName} · ${siteName}`, description: `Browse ${matchedName} collection on ${siteName}`, canonicalUrl, ogType: 'website' },
     bodyHtml: `<main class="bmsse-ssr-shell"><h1>${escapeSsrText(matchedName)}</h1></main>`,
   };

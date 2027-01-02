@@ -10,6 +10,10 @@ export {
   type SsrRouteResult,
 } from './renderSsrRoute.ts';
 export {
+  HTTP_STATUS,
+  type HttpStatus,
+} from './httpStatus.ts';
+export {
   createEdgeFetchHandler,
   createSsrHttpServer,
   type SsrServerOptions,
