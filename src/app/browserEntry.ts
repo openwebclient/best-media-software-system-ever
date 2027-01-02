@@ -21,7 +21,10 @@ export {
   type BootErrorCategory, type BootReachabilityFailure, type RuntimeMode,
 } from './bootstrap/bootReachability.ts';
 export { RUNTIME_MODE, classifyBootFailure, createSelectedBackend, isRuntimeMode, parseTargetConfigPayload, verifyLiveBootReachability, withTarget };
-export { BOOT_ERROR_CODE, isBootErrorCode, type BootErrorCode } from '../shared/state/jellyfinConnectionStore.ts';
+export {
+  BOOT_ERROR_CODE, BOOT_ERROR_REGISTRY, isBootErrorCode,
+  type BootErrorCode, type BootErrorDescriptor,
+} from '../shared/state/jellyfinConnectionStore.ts';
 
 declare global { interface Window { __OPENCLIENT_CONFIG__?: OpenClientRuntimeConfig; } }
 

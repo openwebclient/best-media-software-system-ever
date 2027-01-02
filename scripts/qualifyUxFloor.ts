@@ -6,6 +6,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isRecord, safeJsonParse } from '#utils';
 import { findChromeBinary, findPageWsUrl, parseCdpMessage, recordCdpEvent, type CdpMessage, type SmokeReport } from './chromeCdpHelpers.ts';
+import { extractDevToolsPort } from './chromeCdpPatterns.ts';
 import { SCRIPT_DEFAULTS } from './config/scriptDefaults.ts';
 import {
   buildUxFloorProbeExpression, evaluateUxFloorSnapshot, QUALIFY_ROUTES, QUALIFY_VIEWPORTS,
@@ -62,8 +63,8 @@ export const runUxFloorQualification = async (distDir: string): Promise<{ ok: bo
       const timer = setTimeout(() => reject(new Error('Timed out waiting for Chrome DevTools port')), SCRIPT_DEFAULTS.SMOKE_TIMEOUT_MS);
       child.stderr.on('data', (c: Buffer) => {
         buf += c.toString();
-        const m = /DevTools listening on ws:\/\/[^:]+:(\d+)\//.exec(buf);
-        if (m?.[1]) { clearTimeout(timer); resolve(Number(m[1])); }
+        const portNum = extractDevToolsPort(buf);
+        if (portNum !== null) { clearTimeout(timer); resolve(portNum); }
       });
       child.once('exit', (code) => { clearTimeout(timer); reject(new Error(`Chrome exited (${String(code)}): ${buf}`)); });
     });

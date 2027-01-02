@@ -1,5 +1,6 @@
 import path from 'node:path';
 import type { BuiltInThemeId } from '@openwebclient/core';
+import { trimLeadingSlashes } from '#utils';
 
 /** Static file MIME content-type lookup table for the reference SSR HTTP server. */
 export const MIME_BY_EXT: Readonly<Record<string, string>> = Object.freeze({
@@ -25,7 +26,7 @@ export const BUILTIN_THEMES: Readonly<Record<string, BuiltInThemeId>> = Object.f
 
 /** Resolves a safe static asset file path inside `distDir`, rejecting path traversal attempts. */
 export const resolveSafeDistFile = (distDir: string, pathname: string): string | null => {
-  const normalized = pathname.replace(/^\/+/, '');
+  const normalized = trimLeadingSlashes(pathname);
   const resolvedRoot = path.resolve(distDir);
   const candidate = path.resolve(resolvedRoot, normalized);
 
