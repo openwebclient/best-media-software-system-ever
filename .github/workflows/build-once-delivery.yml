@@ -1,4 +1,4 @@
-name: CI
+name: CI & Deploy
 
 on:
   push:
@@ -88,7 +88,7 @@ jobs:
       dist-dir: dist
       channel-id: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'live' }}
       deploy-cli: npx --yes @build-once-spa/deploy-cli@0.6.1
-      gov-cli: npx --yes @build-once-spa/governance@0.53.1
+      gov-cli: npx --yes @build-once-spa/governance@0.57.1
       verify-expect-selector: sbc-side-nav
     secrets:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
@@ -107,7 +107,7 @@ jobs:
       dist-dir: dist
       channel-id: ${{ format('pr-{0}', github.event.pull_request.number) }}
       deploy-cli: npx --yes @build-once-spa/deploy-cli@0.6.1
-      gov-cli: npx --yes @build-once-spa/governance@0.53.1
+      gov-cli: npx --yes @build-once-spa/governance@0.57.1
     secrets:
       GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
       GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
@@ -128,7 +128,7 @@ jobs:
       verify-live-url: https://openwebclient.github.io/best-media-software-system-ever/
       verify-expect-selector: sbc-side-nav
       deploy-cli: npx --yes @build-once-spa/deploy-cli@0.6.1
-      gov-cli: npx --yes @build-once-spa/governance@0.53.1
+      gov-cli: npx --yes @build-once-spa/governance@0.57.1
     secrets:
       GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
       GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
