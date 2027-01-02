@@ -1,4 +1,7 @@
 export {
+  COMPOSER_COMPLIANCE_GATE_KIND,
+} from './complianceGate.ts';
+export {
   BACKEND_FLAVOR,
   CATALOG_FILTER_SCOPE,
   DISPLAY_FORM_FACTOR,
